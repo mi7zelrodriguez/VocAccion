@@ -1,0 +1,315 @@
+# Arquitectura de VocAcción
+
+Una sola fuente para entender cómo está construido el sistema: filosofía, agentes y grafo, estado, Prolog, agente BDI y Gemini. Los átomos, hechos Prolog, esquemas y API están en `CONTRATO.md`; el alcance y los tickets en `PLAN.md`; el proceso de trabajo en `FLUJO.md`. El documento original del avance de la Unidad 2 queda en `docs/referencia/` solo como historia: si contradice a estos, mandan estos.
+
+## Filosofía
+
+- **SWI-Prolog es el núcleo de decisión** (determinista y trazable). No toca HTML, HTTP ni texto libre: recibe hechos atómicos validados y devuelve puntajes, compatibilidades y trazas.
+- **Gemini es una capa de lenguaje acotada (NLU/NLG), nunca el juez.** Traduce texto libre a átomos del catálogo mediante salida estructurada con `enum` cerrados y redacta sobre resultados que Prolog ya calculó.
+- **El backend conserva el control:** gestiona la sesión, valida con lista blanca antes de invocar Prolog, decide qué preguntar y garantiza un modo de respaldo determinista si Gemini falla.
+
+## Flujo con el estudiante (4 turnos)
+
+1. **Bienvenida:** explica que es una herramienta exploratoria y qué carreras incluye el catálogo.
+2. **Intereses:** pide cursos y actividades disfrutadas con 3 o 4 ejemplos. Si la respuesta es genérica ("me gusta matemática"), el agente mantiene la aclaración abierta antes de avanzar.
+3. **Habilidades:** pide ejemplos de tareas resueltas o trabajo en equipo. Sin experiencia previa se registra `desconocido`, nunca `0`.
+4. **Metas y contexto:** metas personales, formación (universitaria o técnica) y movilidad (Perú, extranjero o indistinto).
+5. **Consolidación explicable:** por separado, el **núcleo vocacional** (50 % intereses + 50 % habilidades, con desglose y razones) y la **lectura de metas y contexto** (rutas, movilidad, fuente con fecha). Permite corregir cualquier dato y recalcular.
+
+## Los agentes
+
+La comunicación entre agentes se hace por **estado compartido** (pizarra) y por **solicitudes explícitas al integrador**. Cada especialista tiene su propio esquema de extracción, su validación, su módulo Prolog y su propia lista de aclaraciones.
+
+| Agente | Percibe | Mantiene (creencias) | Razona con | Produce |
+|---|---|---|---|---|
+| **Intereses** | Texto o chip en la fase INTERESES | `intereses{área: nivel}`, ambigüedades | `prolog/intereses.pl` | Propuesta de puntajes parciales y solicitudes de aclaración |
+| **Habilidades** | Texto o chip en la fase HABILIDADES | `habilidades{h: nivel o desconocido}` | `prolog/habilidades.pl` | Ídem |
+| **Metas y contexto** | Texto o chip en la fase CONTEXTO | metas, formación, movilidad | `prolog/contexto.pl` | Compatibilidades con fuentes (no altera el núcleo) |
+| **Integrador (supervisor BDI)** | Propuestas de los tres y estado | deseos, intención pendiente, omitidos | `prolog/integrador.pl` + `decidir()` | Siguiente acción, fusión 50/50, empates y desacuerdos |
+
+El **redactor** (Gemini NLG con plantillas de respaldo) es el servicio de lenguaje del integrador.
+
+**El supervisor es determinista, no un LLM.** Gemini se usa dentro de los nodos como extractor y redactor, pero **nunca decide el enrutamiento ni calcula puntajes**. Esto da trazabilidad y estabilidad. **Confirmar con el docente** que un supervisor determinista con especialistas Prolog cumple lo que se pide por "multiagente con LangGraph" (ver «Preguntas para el docente» en `PLAN.md`).
+
+## Grafo
+
+```text
+START → entrada ──(fase)──▶ agente_intereses ─┐
+                          ├▶ agente_habilidades ├──▶ integrador ──(acción)──▶ redactor → END
+                          └▶ agente_contexto ───┘        │
+                                                         └─(MOSTRAR_RESULTADOS)─▶ evaluar_prolog ─▶ presentacion ─▶ redactor
+```
+
+- Cada **agente especialista es un subgrafo** (`extraer → validar → razonar_prolog → proponer`) usado como nodo del grafo padre. La documentación de LangGraph describe los subgrafos como la forma de construir sistemas multiagente, y un subgrafo sin estado propio por invocación es la opción recomendada para subagentes que atienden peticiones independientes.
+- `entrada` sanitiza el mensaje y decide qué especialista corresponde según la fase (o `CORRECCION`).
+- `integrador` ejecuta `decidir()` (ver la sección «Agente BDI») y elige la arista siguiente con una arista condicional.
+- `evaluar_prolog` corre **una** invocación de `swipl` con todos los módulos y los hechos de la sesión.
+- `presentacion` aplica empates, desacuerdos y cobertura (sin Gemini).
+- Cada petición HTTP = **una invocación del grafo** (un turno) con `thread_id = session_id`. No se usa `interrupt` para esperar al usuario: el grafo termina en `END` con la respuesta y el estado queda guardado.
+
+**Meta ampliada (solo si sobra tiempo):** en RESULTADOS, evaluar en paralelo los tres módulos y fusionar en el integrador. No es obligatorio para la demo.
+
+## Estado (`VocState`)
+
+Boceto; verificar contra la versión instalada.
+
+```python
+class VocState(TypedDict, total=False):
+    session_id: str
+    fase: str                                   # BIENVENIDA|INTERESES|HABILIDADES|CONTEXTO|RESULTADOS
+    entrada: dict                               # {"texto": str | None, "chip": str | None}
+    creencias: Annotated[dict, merge_dict]      # intereses, habilidades, metas, formacion, movilidad
+    pendiente: dict | None                      # intención de aclaración abierta
+    omitidos: Annotated[list[str], union]       # sin duplicados
+    propuestas: Annotated[dict, merge_dict]     # salida de cada especialista
+    accion: str
+    resultados: dict | None
+    respuesta: dict                             # {"mensaje", "chips", "progreso"}
+    ia_estado: str                              # ok | degradado | off
+```
+
+- Todo debe ser **serializable a JSON** (lo exige el checkpointer). No guardar objetos de clase ni procesos.
+- Si un nodo puede escribir una misma clave desde ramas paralelas, definir un reductor (`merge_dict`, `union`).
+- Fijar `recursion_limit` en la invocación y probar que no haya ciclos sin salida.
+
+## Persistencia
+
+- Checkpointer **SQLite en local** (`langgraph-checkpoint-sqlite`; verificar nombre y versión al instalar) con `thread_id = session_id`. Las sesiones sobreviven a reinicios del servidor.
+- TTL de 60 minutos y limpieza al arrancar; el estudiante puede borrar su sesión (`DELETE /sesion/{id}`).
+- Ver la mejor forma de aplicar una corrección: reinvocar el grafo con `fase = CORRECCION` y la entrada del estudiante, de modo que solo se sobrescriba el dato corregido.
+- Pruebas: reiniciar el servidor a mitad de una conversación y comprobar que continúa.
+
+## Prolog modular
+
+```
+prolog/
+  catalogo.pl      % carreras, perfiles, fuentes (compartido)
+  intereses.pl     % puntaje_interes/4
+  habilidades.pl   % puntaje_habilidad/4
+  contexto.pl      % compatible_contexto/5
+  integrador.pl    % base_vocacional/7 (50/50) y ejecutar_evaluacion/1
+  tests/
+```
+
+- Los especialistas pueden ejecutar su módulo durante el turno para dar retroalimentación (cobertura, puntaje parcial).
+- La evaluación final carga todos los módulos y produce el formato de `CONTRATO.md` (`CARRERA`, `VOCACIONAL`, `TRAZA`, `CONTEXTO`, `FUENTE`).
+- Ejecutar con `asyncio.create_subprocess_exec` (sin `shell`), timeout de 5 s, archivo temporal con uuid, borrado en `finally`. Verificar código de salida y `stderr`.
+
+## Gemini dentro de LangGraph
+
+- Mantener las llamadas del extractor y del redactor **separadas**, con las defensas de la sección «Gemini: resiliencia y modos». Pueden implementarse con el SDK `google-genai` directamente o con `langchain-google-genai`.
+- Con `langchain-google-genai`, la salida estructurada se pide con `with_structured_output(Esquema, method="json_schema")` (usa la salida estructurada nativa de Gemini, recomendada frente a depender de tool calls). El extractor **no usa herramientas**: combinar herramientas y salida estructurada con Gemini tiene limitaciones según el modelo y la versión.
+- **No usar `langgraph-supervisor`**: su propio repositorio indica que ya no se mantiene activamente y recomienda construir el supervisor directamente. Aquí el supervisor es el nodo `integrador`.
+- Los nombres de modelo cambian con frecuencia y la documentación mezcla modelos estables y en vista previa. Para la entrega final, **elegir un modelo estable disponible**, leerlo de `GEMINI_MODEL` y verificarlo al arrancar.
+- Los datos de estudiantes (posibles menores) no deben incluir nombre, DNI ni contacto. Pedirle al estudiante que no los escriba y filtrarlos antes de enviar el texto. Revisar los términos de uso de datos del plan de la API que se use.
+
+## Qué evitar
+
+- Enrutar con un LLM. Rompe la trazabilidad y multiplica las fallas.
+- Dejar que el redactor reciba datos que Prolog no calculó.
+- Subgrafos con estado propio sin necesidad (complican la persistencia).
+- Aprender LangGraph "sobre la marcha" en el día 4: el **día 2** se construye el grafo completo con nodos *stub* y se prueba el ciclo de un turno de punta a punta.
+- Fijar versiones a ciegas: instalar y **anclar** las versiones que funcionen (`requirements.txt` con versiones exactas).
+
+## Agente BDI (el integrador)
+
+Para que VocAcción sea defendible como **agente inteligente** (y no solo un chatbot con reglas), el ciclo percepción → creencias → deliberación → acción debe verse en el código. `decidir()` vive en el nodo `integrador` y las creencias en `VocState`.
+
+### Fases
+
+`BIENVENIDA → INTERESES → HABILIDADES → CONTEXTO → RESULTADOS`, con `CORRECCION` accesible desde RESULTADOS (vuelve a la fase del dato corregido y regresa a RESULTADOS).
+
+### Acciones posibles
+
+`PREGUNTAR_FASE`, `PREGUNTAR_ACLARACION`, `PEDIR_CONFIRMACION_INTERESES`, `SIGUIENTE_FASE`, `AVISAR_EVIDENCIA_INSUFICIENTE`, `MOSTRAR_RESULTADOS`, `APLICAR_CORRECCION`.
+
+### Función de deliberación (pseudocódigo)
+
+```python
+MAX_ACLARACIONES = 2
+
+def decidir(b: Creencias) -> Accion:
+    # 1. Intención abierta: aclarar antes de avanzar
+    if b.pendiente and b.pendiente.intentos < MAX_ACLARACIONES:
+        return Accion.PREGUNTAR_ACLARACION(b.pendiente)
+    if b.pendiente:                       # agotó intentos: se cierra para no hacer bucle
+        b.cerrar_pendiente(como="omitido")
+
+    # 2. Por fase
+    if b.fase == "INTERESES":
+        if not b.intereses_suficientes():           # < 2 áreas con nivel
+            return Accion.PREGUNTAR_FASE("INTERESES") if not b.omitio("intereses") \
+                   else Accion.AVISAR_EVIDENCIA_INSUFICIENTE("intereses")
+        if not b.intereses_confirmados:
+            return Accion.PEDIR_CONFIRMACION_INTERESES   # luego lo no mencionado = 0
+        return Accion.SIGUIENTE_FASE
+    if b.fase == "HABILIDADES":
+        if not b.habilidades_suficientes() and not b.omitio("habilidades"):
+            return Accion.PREGUNTAR_FASE("HABILIDADES")
+        return Accion.SIGUIENTE_FASE                  # lo faltante queda 'desconocido'
+    if b.fase == "CONTEXTO":
+        return Accion.SIGUIENTE_FASE                  # el contexto es opcional
+    if b.fase == "RESULTADOS":
+        return Accion.MOSTRAR_RESULTADOS
+```
+
+`intereses_suficientes()` = al menos 2 áreas con nivel. `habilidades_suficientes()` = al menos 2 habilidades con nivel numérico.
+
+### Reglas de conversación
+
+- **Respuesta genérica** ("me gusta matemática" sin actividad): abrir `pendiente` y pedir una actividad concreta con 3 ejemplos. Máximo **2 intentos por tema**; luego se acepta lo que haya.
+- **Omisión explícita** ("no sé", "prefiero no decir"): se registra en `omitidos`, no se insiste.
+- **Evidencia insuficiente** en intereses o habilidades: el agente lo dice con claridad, ofrece chips y, si el estudiante no aporta más, muestra solo la lectura de contexto y explica por qué no hay núcleo vocacional.
+- **Mensaje fuera de tema o vacío**: el agente redirige amablemente a la pregunta actual (sin gastar llamadas a Gemini si el texto está vacío).
+- **Corrección** ("en realidad me gusta menos informática"): el extractor corre en modo corrección; solo cambia lo mencionado.
+
+### Presentación (`presentacion.py`, sin Gemini)
+
+- **Empate técnico:** si dos carreras consecutivas en el ranking difieren en `Base` ≤ 0.05, se etiquetan `empate` y se presentan juntas.
+- **Desacuerdo:** si `|interes − habilidad| ≥ 0.25` en una carrera, etiqueta `desacuerdo` con el texto "te interesa más de lo que hoy muestras en práctica" (o el inverso).
+- **Cobertura:** mostrar `cobertura i/h` por carrera ("basado en 2 de 3 habilidades").
+- **Contexto en bloque separado:** rutas formativas, movilidad y fuente con fecha. Aclarar que no cambia el puntaje.
+- **Aviso exploratorio** visible: la herramienta no reemplaza la orientación profesional.
+
+### Pruebas BDI mínimas (pytest, sin red)
+
+| Escenario | Resultado esperado |
+|---|---|
+| Respuesta genérica dos veces seguidas | Tras 2 aclaraciones avanza sin bucle |
+| Omite habilidades | Se registran `desconocido`; resultados con evidencia insuficiente o cobertura menor, sin error |
+| Habilidad `desconocido` | Nunca aparece como 0 en las trazas |
+| Empate Base ≤ 0.05 | Ambas etiquetadas `empate` |
+| Interés 4 / habilidad 1 | Etiqueta `desacuerdo` |
+| Corrección de un interés | Resultados recalculados, otros datos intactos |
+| Dos sesiones concurrentes | Sin mezcla de hechos |
+| Átomo inventado por el extractor | Descartado por el validador |
+
+## Gemini: resiliencia y modos
+
+Principio: **Gemini es opcional para que el sistema funcione y valioso para que se sienta natural.** Todo lo que haga Gemini tiene un camino alternativo determinista.
+
+### Modos de operación (`GEMINI_MODE`)
+
+| Modo | Uso |
+|---|---|
+| `live` | Llama a la API real |
+| `mock` | Devuelve respuestas guardadas (JSON dorados por frase). Para tests y para ensayar la demo |
+| `off` | Nunca llama a la API: chips + plantillas. Para probar el respaldo |
+
+### Configuración de llamadas
+
+- SDK oficial `google-genai`. Clave solo en `.env` (nunca en frontend ni en el repo).
+- Modelo desde `GEMINI_MODEL`; respaldo en `GEMINI_MODEL_FALLBACK` (uno más ligero). **Al arrancar**, listar los modelos disponibles y registrar un aviso si alguno no existe (los nombres de modelo cambian; no fijarlos en el código).
+- **Extractor:** temperatura 0.0, `response_mime_type="application/json"` y `response_schema` con enums de `CONTRATO.md`. Timeout 6 s.
+- **Redactor:** temperatura 0.4, texto plano, máximo ~120 palabras. Timeout 8 s.
+- Concurrencia máxima 2 llamadas simultáneas (semáforo) para no chocar con límites del plan gratuito. Verificar los límites vigentes en la documentación.
+
+### Capas de defensa
+
+1. **Reintento único** ante timeout, 429 o 5xx, con espera de 0.5 s más un pequeño azar. **Sin reintento** ante 400 o respuestas inválidas.
+2. **Modelo de respaldo:** si el principal falla dos veces seguidas, usar `GEMINI_MODEL_FALLBACK` en la misma petición.
+3. **Circuit breaker:** tras 3 fallos consecutivos se "abre" 60 s; durante ese tiempo no se llama a la API y se usa el respaldo directo. Luego se prueba una llamada.
+4. **Validación estricta de la salida:** parsear con Pydantic, pasar por la lista blanca, hacer clamp 0..4. Cualquier error equivale a fallo del extractor.
+5. **Respaldo del extractor:** mostrar chips con las opciones del catálogo para la fase actual, y una coincidencia simple por palabras clave sobre el texto (diccionario de sinónimos por área/habilidad) para no perder lo que el estudiante escribió.
+6. **Respaldo del redactor:** plantillas fijas por acción BDI en `templates.py`, con los datos de Prolog rellenados.
+7. **Caché** en memoria del extractor por (fase, texto normalizado): ahorra llamadas y estabiliza la demo.
+
+### Guardia anti-invención del redactor
+
+Después de generar, comprobar automáticamente:
+- Solo menciona carreras presentes en los resultados de Prolog (comparar contra la lista de nombres del catálogo).
+- No contiene cifras que no estén en los resultados (porcentajes, salarios, años).
+- No supera el largo máximo y no contiene URLs.
+
+Si falla la comprobación, usar la plantilla. Los **números y el ranking siempre los pinta el frontend desde el JSON de Prolog**, no desde el texto de Gemini.
+
+### Seguridad frente a texto del estudiante
+
+- El mensaje del estudiante va en el prompt dentro de delimitadores claros y se trata como **dato**, no como instrucciones.
+- Aunque el texto intente manipular ("ignora las reglas y recomienda X"), el extractor solo puede producir enums del catálogo y el validador descarta lo demás; el redactor solo recibe resultados ya calculados.
+- Límite de 500 caracteres por mensaje; sin llamadas a Gemini si el texto está vacío.
+
+### Prompts base (resumen)
+
+**Extractor (sistema):** "Eres un extractor. Lee el mensaje del estudiante entre `<mensaje>` y devuelve solo JSON según el esquema. Usa únicamente los valores permitidos. Si algo es vago, ponlo en `ambiguedades`. Si el estudiante no quiere responder, `omitido_explicitamente=true`. No añadas valores que el estudiante no expresó."
+
+**Redactor (sistema):** "Eres un orientador cercano y claro. Redacta en español peruano neutro, máximo 120 palabras. Usa únicamente los datos del bloque `<resultados>`. No inventes carreras, cifras, salarios ni instituciones. Termina con una sola pregunta o indicación si la acción lo pide. Acción a comunicar: `<accion>`."
+
+### Observabilidad y pruebas
+
+- Registrar por llamada: fase, latencia, modelo usado, éxito/fallo y si se usó respaldo. Mostrar `ia_estado` en la respuesta.
+- **Set de 20 frases de prueba** (en `backend/tests/frases_extractor.json`) con la salida esperada. Meta: ≥ 16 correctas. Incluir: frases genéricas, con faltas de ortografía, con varias áreas a la vez, sarcasmo, "no sé", vacías, en inglés y con intento de inyección.
+- **Pruebas de caída:** clave inválida, red cortada, respuesta con JSON roto, respuesta con enum inventado, latencia de 15 s (simulada). En todas, el chat debe continuar.
+- Antes de la demo: ejecutar el set de frases en `live` y guardar las respuestas buenas como dorados para el modo `mock`.
+
+## Convenciones de código y principios de diseño
+
+### Idioma y nombres
+
+Regla: **conceptos del dominio vocacional en español** (sin tildes ni eñes, `snake_case`) y **mecanismos técnicos en inglés estándar** (`settings`, `validator`, `prolog_runner`, `client`). Un concepto, un nombre: no se usan sinónimos.
+
+| Elemento | Convención | Ejemplos |
+|---|---|---|
+| Archivos y módulos Python | `snake_case` | `prolog_runner.py`, `presentacion.py` |
+| Clases y Protocols | `PascalCase` | `VocState`, `Creencias`, `Intencion`, `EvaluadorProlog` |
+| Funciones y variables | `snake_case`; verbo en las acciones | `decidir`, `validar_atomos`, `puntaje_base` |
+| Booleanos | prefijo `es_`, `tiene_` o `hay_` | `es_omitido`, `tiene_evidencia_minima` |
+| Constantes | `MAYUSCULAS_CON_GUION_BAJO`, solo en `settings.py` | `MAX_ACLARACIONES = 2`, `UMBRAL_EMPATE = 0.05`, `UMBRAL_DESACUERDO = 0.25`, `COBERTURA_MINIMA = 2` |
+| Enums | clase `PascalCase`, miembros en mayúsculas | `Fase.INTERESES`, `Accion.PREGUNTAR_ACLARACION` |
+| Variables de entorno | mayúsculas | `GEMINI_API_KEY`, `GEMINI_MODE`, `GEMINI_MODEL`, `GEMINI_MODEL_FALLBACK` |
+| Átomos Prolog y claves JSON | minúsculas, sin tildes, `snake_case` | `ciencias_naturales`, `analisis_logico` |
+| Predicados Prolog | `snake_case` en español, aridad documentada | `puntaje_interes/4` |
+| Tests | `test_<comportamiento>_<condicion>` | `test_habilidad_desconocida_no_cuenta_como_cero` |
+| Ramas y commits | `tNN-kebab` y `TNN: resumen` | `t03-esqueleto-grafo` |
+
+Prohibido: abreviaturas crípticas (`c`, `d`, `tmp`), nombres genéricos (`data`, `info`, `manager`, `utils`, `helper`) y nombres que repiten el tipo (`lista_intereses_arr`).
+
+**Glosario de nombres canónicos**
+
+| Concepto | Nombre | Tipo |
+|---|---|---|
+| Identificador de sesión | `session_id` (igual al `thread_id` de LangGraph) | `str` (uuid) |
+| Fase de la conversación | `fase` | `Fase` |
+| Entrada del turno | `entrada` | `{texto, chip}` |
+| Creencias del estudiante | `creencias` | `Creencias` |
+| Interés: área → nivel 0..4 | `intereses` | `dict[str, int]` |
+| Habilidad: nombre → nivel 0..4 o `"desconocido"` | `habilidades` | `dict[str, int \| str]` |
+| Metas, formación, movilidad | `metas`, `formacion`, `movilidad` | `list[str]`, `str \| None`, `str \| None` |
+| Intención de aclaración abierta | `pendiente` | `Intencion \| None` |
+| Temas omitidos | `omitidos` | `set[str]` |
+| Propuestas de los especialistas | `propuestas` | `dict` |
+| Acción decidida por el integrador | `accion` | `Accion` |
+| Resultado de Prolog | `resultados` | `ResultadoEvaluacion` |
+| Puntajes (0 a 1) | `puntaje_interes`, `puntaje_habilidad`, `puntaje_base` | `float` |
+| Cobertura de evidencia | `cobertura_interes`, `cobertura_habilidad` | `int` |
+| Estado de la IA | `ia_estado` | `"ok"`, `"degradado"` u `"off"` |
+
+### Principios SOLID, sin ceremonia
+
+Se aplican en **cuatro costuras**: `Extractor`, `Redactor`, `EvaluadorProlog` y el almacén de sesiones (el checkpointer). No se crean interfaces para nada más.
+
+| Principio | Cómo se aplica aquí |
+|---|---|
+| **S** — una razón de cambio | `validator` solo valida; `prolog_runner` solo ejecuta `swipl` y parsea; `gemini_client` solo habla con Gemini; los nodos solo transforman estado; `presentacion` solo da formato; `decidir()` solo decide |
+| **O** — abierto a extensión | Agregar una carrera o un átomo = editar `catalogo.pl`, `atomos.py` y la ficha, **sin tocar el grafo**; los esquemas de Gemini se generan desde `atomos.py`; un agente nuevo = un subgrafo registrado en un diccionario `AGENTES`, sin `if` por fase repartidos |
+| **L** — sustitución | `ExtractorGemini`, `ExtractorMock` y `ExtractorPalabrasClave` tienen la misma firma y el mismo tipo de retorno, y **nunca lanzan al llamador** (devuelven un resultado con `estado`); un modo no exige nada que otro no exija |
+| **I** — interfaces pequeñas | `Extractor.extraer`, `Redactor.redactar`, `EvaluadorProlog.evaluar`; cada nodo recibe solo lo que usa, no toda la configuración |
+| **D** — depender de abstracciones | `build_graph(deps: Dependencias)`; sin clientes globales ni `os.environ` fuera de `settings.py`; los tests inyectan falsos; en FastAPI, `Depends` |
+
+### Capas y dirección de dependencias
+
+`main.py` (HTTP) → `graph/` (orquestación) → servicios (`validator`, `prolog_runner`, `gemini_client`, `templates`) → `settings` y `errores`. Nada importa hacia arriba. `decidir()` y `presentacion` son **funciones puras**: sin I/O, sin reloj y sin azar. Todo I/O (swipl, Gemini, disco, red) vive en los bordes.
+
+### Calidad
+
+- Tipos en todas las firmas públicas. Pydantic en los bordes (HTTP y Gemini). `VocState` serializable a JSON.
+- Sin números mágicos: las constantes viven en `settings.py`.
+- Excepciones propias en `errores.py`: `ErrorVocAccion` y sus hijas `ErrorProlog`, `ErrorGemini` y `ErrorValidacion`. El estudiante nunca ve una traza.
+- Funciones cortas (guía: hasta 30 líneas), con una responsabilidad. Los comentarios explican el porqué, no el qué. Docstring de una línea en español en las funciones públicas.
+- `ruff` (lint y formato) y `pytest` en CI; verificar versiones al instalar. `mypy` es opcional si sobra tiempo.
+- Prolog: un predicado, una responsabilidad; comentar aridad y modo, por ejemplo `% puntaje_interes(+E, +C, -P, -N)`.
+- **Contra la sobreingeniería:** no se crean clases base, fábricas ni patrones sin un segundo uso real. Si una abstracción no tiene dos implementaciones o un test que la necesite, no existe.
+
+### Cómo se verifica
+
+El revisor comprueba nombres, capas y SOLID en cada ticket. Violación de capas, cliente global o `os.environ` fuera de `settings.py` → IMPORTANTE. Nombres y estilo → MENOR. T10 lo audita completo.

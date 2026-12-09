@@ -1,0 +1,123 @@
+# Plan y tickets
+
+Alcance, orden de trabajo, riesgos y criterios de terminado. El proceso está en `FLUJO.md`.
+
+## Alcance: producción, en local
+
+Se entrega un sistema **robusto, reproducible y verificable**, ejecutado en una máquina local. No se promete escalado, autenticación ni despliegue en la nube. El criterio de terminado está en la sección "Criterios de producción local".
+
+## Orden y tiempos
+
+Una persona, 7 días. Mapa orientativo: Día 1 → T00, T01, T02 · Día 2 → T03 · Día 3 → T04, T05 · Día 4 → T06 · Día 5 → T07 · Día 6 → T08, T09 · Día 7 → T10. Los días son una guía; lo obligatorio es el orden y el **hito 1 (T05) a más tardar el día 3**. No se empieza un ticket hasta cerrar el anterior.
+
+## Recortes (si el tiempo aprieta, en este orden)
+
+1. Paralelismo en RESULTADOS (no se hace).
+2. Docker (un script de arranque documentado en su lugar).
+3. Corrección puntual de datos → "Reiniciar".
+4. Redactor Gemini → plantillas fijas.
+5. Extractor Gemini → chips y coincidencia por palabras clave.
+
+**Nunca se recorta:** núcleo Prolog, tres agentes como subgrafos con supervisor, trazas explicables, lista blanca, chips de respaldo, tests de caída. Si el día 3 termina sin flujo completo con `GEMINI_MODE=off`, recortar antes de seguir.
+
+## Tareas que solo puede hacer el humano
+
+- Instalar SWI-Prolog (comprobar `swipl --version` y que esté en el PATH de Windows) y crear el repo en GitHub.
+- Tras el push de cada ticket, copiar `ESTADO.md` y los documentos estables modificados al Proyecto de Claude.
+- Poner la clave de Gemini en `.env` y confirmar el modelo elegido.
+- Abrir cada fuente del catálogo y confirmar carreras y pesos.
+- Hacer al docente las preguntas de la sección final, cuanto antes.
+- Probar con 3 o 4 personas reales y grabar el video de respaldo.
+- Revisar qué datos se envían a Gemini y el aviso de privacidad.
+
+## Riesgos
+
+| Riesgo | Mitigación |
+|---|---|
+| El catálogo (investigación y fuentes) se atrasa | Empezar con 3 carreras completas y agregar 2 después |
+| Curva de LangGraph | T03: grafo completo con nodos vacíos y un turno de punta a punta antes de agregar lógica |
+| Gemini cae, se limita o cambia de modelo | Modos, modelo de respaldo, breaker y plantillas (`ARQUITECTURA.md`) |
+| SWI-Prolog no instalado en la máquina de la demo | Probarlo en T00; documentar o incluir en Docker |
+| Bucle infinito de aclaraciones o ciclos en el grafo | Máximo 2 aclaraciones por tema y `recursion_limit` con test |
+| La demo falla en vivo | Video de respaldo y `GEMINI_MODE=mock` preparado |
+| Demasiado proceso para el tiempo disponible | Revisión ligera en T00, T05, T08 y T09 |
+
+## Tickets
+
+Cada ticket es una tarea grande con su propio ciclo. Los criterios de aceptación son verificables: el revisor los comprueba uno por uno. **Rev** = nivel de revisión; **Modelo** = sugerencia.
+
+### T00 — Preparación del repo y del entorno
+- **Depende de:** nada · **Rev:** ligera · **Modelo:** Sonnet
+- **Entregables:** estructura de carpetas de `CLAUDE.md`; `docs/` con los 5 documentos y `docs/referencia/`; `.gitignore` (incluye `.env`, `*.sqlite`, temporales); `.env.example`; entorno virtual y `requirements.txt` con versiones ancladas; `scripts/verificar_entorno.py`; configuración de `ruff` y `pytest`; workflow de CI que corre ambos; `docs/ESTADO.md` y la carpeta `traspasos/` (ignorada por git).
+- **Aceptación:** `python scripts/verificar_entorno.py` informa Python ≥ 3.11, `swipl`, `git`, clave de Gemini presente y modelo configurado disponible; CI en verde con un test trivial; push inicial hecho; scripts y comandos funcionan en Windows (PowerShell, ruta con espacios) y en Linux (CI).
+- **Tareas humanas:** instalar SWI-Prolog, crear el repo en GitHub, poner la clave en `.env`.
+
+### T01 — Catálogo: 5 carreras con fuentes
+- **Depende de:** T00 · **Rev:** humana + REV de consistencia · **Modelo:** Opus
+- **Entregables:** `docs/catalogo/fichas.md` con las 5 fichas (ficha de `CONTRATO.md`, sección 8); lista final de átomos (habilidades, metas) fijada en `CONTRATO.md`.
+- **Aceptación:** cada ficha completa; pesos de interés suman 1.0; 3 habilidades por carrera con justificación; cada afirmación con fuente oficial y fecha de consulta; ningún salario ni cifra sin fuente; las áreas están repartidas entre carreras.
+- **Tareas humanas:** abrir cada enlace, confirmar pesos y carreras.
+
+### T02 — Núcleo Prolog
+- **Depende de:** T01 · **Rev:** completa · **Modelo:** Opus
+- **Entregables:** `prolog/catalogo.pl`, `intereses.pl`, `habilidades.pl`, `contexto.pl`, `integrador.pl` según `CONTRATO.md`; 6 perfiles ficticios con ranking esperado; runner de pruebas (script que ejecuta `swipl` y compara contra lo esperado); CI lo ejecuta.
+- **Aceptación:** salida con el formato exacto de `CONTRATO.md` (`CARRERA`, `VOCACIONAL`, `TRAZA`, `CONTEXTO`, `FUENTE`); `desconocido` nunca cuenta como 0; carrera con evidencia insuficiente aparece en `CARRERA` y no en `VOCACIONAL`; los 6 perfiles dan el ranking esperado; el código de salida de `swipl` es 0 en éxito y distinto de 0 en error.
+
+### T03 — Esqueleto LangGraph, estado y persistencia
+- **Depende de:** T02 · **Rev:** completa · **Modelo:** Opus
+- **Entregables:** `VocState`, grafo completo con nodos stub y subgrafos vacíos, checkpointer SQLite, `prolog_runner` asíncrono (uuid, timeout, `finally`), `settings.py`, `log_config.py`, `errores.py`, `puertos.py` (Protocols y contenedor `Dependencias`), endpoints `/sesion`, `/mensaje`, `/salud` y `DELETE /sesion/{id}`; `docs/grafo.md` con el diagrama Mermaid del grafo real (exportado del grafo compilado; verificar el método en la versión instalada de LangGraph) que se regenera cada vez que cambia el grafo.
+- **Aceptación:** un turno recorre el grafo de punta a punta; dos sesiones concurrentes no se mezclan; reiniciar el servidor conserva la sesión; timeout de `swipl` manejado sin romper la sesión; `recursion_limit` configurado y probado; versiones de LangGraph verificadas en la documentación y ancladas; `docs/grafo.md` coincide con el grafo implementado.
+
+### T04 — Agentes especialistas y supervisor (sin Gemini)
+- **Depende de:** T03 · **Rev:** completa · **Modelo:** Opus diseña, Sonnet implementa
+- **Entregables:** tres subgrafos (`extraer → validar → razonar_prolog → proponer`), `validator.py` y `atomos.py`, `decidir()` en el nodo integrador, `presentacion` (empates ≤ 0.05, desacuerdos ≥ 0.25, cobertura, evidencia insuficiente), `templates.py`, chips por fase, extractor de respaldo por palabras clave.
+- **Aceptación:** pasan las pruebas BDI de `ARQUITECTURA.md`; flujo de 4 turnos completo por API con `GEMINI_MODE=off`; máximo 2 aclaraciones por tema; un test falla si `atomos.py` difiere de `catalogo.pl`; átomos inventados son descartados.
+
+### T05 — Frontend v1 y Hito 1
+- **Depende de:** T04 · **Rev:** ligera · **Modelo:** Sonnet
+- **Entregables:** `index.html`, `app.js`, `styles.css` servidos por FastAPI; chat con chips; panel de resultados (núcleo vocacional y contexto por separado); prueba del flujo completo por HTTP.
+- **Aceptación:** una persona completa el flujo en el navegador con `GEMINI_MODE=off`, sin errores en consola. Etiqueta `hito-1-sin-gemini`.
+
+### T06 — Integración con Gemini
+- **Depende de:** T05 · **Rev:** completa · **Modelo:** Opus
+- **Entregables:** `gemini_client.py` con extractor por agente (salida estructurada), redactor con guardia anti-invención, modelo de respaldo, circuit breaker, caché, modos `live`/`mock`/`off`; `backend/tests/frases_extractor.json` (20 frases con esperado); respuestas guardadas para `mock`; pruebas de caída.
+- **Aceptación:** con `live`, ≥ 16 de 20 frases correctas (lo ejecutas tú y pegas el resultado); con clave inválida, red cortada, JSON roto, enum inventado y latencia alta, el flujo continúa sin error visible; la guardia rechaza una carrera inventada; `mock` es determinista; el nombre del modelo se lee del entorno y se valida al arrancar.
+
+### T07 — Robustez, seguridad y observabilidad
+- **Depende de:** T06 · **Rev:** completa · **Modelo:** Opus
+- **Entregables:** logs estructurados (`session_id`, `trace_id`, latencia por nodo, respaldo usado) sin texto completo del estudiante; límites de longitud; CORS restringido; limitación de tasa por sesión; TTL y limpieza; borrado de sesión; pruebas de grafo (rutas, ciclos), de concurrencia y de caída; medición de latencia p50 y p95.
+- **Aceptación:** checklist de seguridad, privacidad y observabilidad de la sección «Criterios de producción local» cumplido punto por punto; sin `shell=True`; nombres temporales generados por el servidor.
+
+### T08 — Frontend final y corrección de datos
+- **Depende de:** T07 · **Rev:** ligera + humana · **Modelo:** Sonnet
+- **Entregables:** panel "lo que entendí", edición de datos con recálculo, desglose con trazas, fuentes con fecha, aviso exploratorio y de privacidad, mensajes de error amables, indicador discreto de `ia_estado`, diseño responsivo básico.
+- **Aceptación:** una persona ajena completa el flujo sin ayuda; corregir un dato recalcula y no altera lo demás; el aviso es visible; sin errores en consola.
+
+### T09 — Empaquetado y documentación
+- **Depende de:** T08 · **Rev:** ligera · **Modelo:** Sonnet
+- **Entregables:** `README` con instalación y uso; `Dockerfile` (con SWI-Prolog) y/o script de arranque; CI completo; diagrama del grafo; una página de decisiones de arquitectura; limitaciones conocidas.
+- **Aceptación:** tú clonas el repo en una carpeta limpia, sigues solo el README y la aplicación arranca y completa el flujo.
+
+### T10 — Evaluación y cierre
+- **Depende de:** T09 · **Rev:** completa (auditoría final) · **Modelo:** Opus
+- **Entregables:** informe de evaluación (6 perfiles ficticios y 3 o 4 personas reales: precisión de extracción, tasa de respaldo, p50 y p95); correcciones; congelamiento; video de respaldo; etiqueta `v1.0-final`.
+- **Aceptación:** checklist de «Criterios de producción local» (más abajo) completa y verificada por el REV punto por punto; ningún BLOQUEANTE ni IMPORTANTE abierto; convenciones y principios de diseño de `ARQUITECTURA.md` auditados.
+- **Tareas humanas:** pruebas con personas, grabar el video, preguntas del docente respondidas.
+
+## Criterios de producción local
+
+- [ ] **Configuración** por variables de entorno (`pydantic-settings`), `.env.example`, ningún secreto en el repo.
+- [ ] **Reproducible:** versiones ancladas, `Dockerfile` o script de arranque con SWI-Prolog incluido, README con pasos de instalación probados en una máquina limpia.
+- [ ] **Resiliencia:** funciona con `GEMINI_MODE=off`; pruebas con clave inválida, red cortada, JSON roto, enum inventado y latencia alta.
+- [ ] **Pruebas:** unitarias (validador, presentación, `decidir`), de grafo (rutas, límite de recursión, concurrencia), de Prolog (perfiles ficticios con ranking esperado), de extractor (20 frases) y de punta a punta. Todas en CI de GitHub Actions.
+- [ ] **Evaluación documentada:** tabla con precisión de extracción, tasa de fallback y tiempos de respuesta (p50 y p95) medidos.
+- [ ] **Observabilidad local:** logs estructurados con `session_id` y `trace_id`, latencia por nodo, modelo usado y si hubo respaldo. Por defecto **no** registrar el texto completo del estudiante. Si se usa LangSmith u otro trazado externo, dejarlo apagado por defecto, porque enviaría conversaciones a un tercero.
+- [ ] **Seguridad:** límite de longitud, validación por lista blanca, sin `shell=True`, nombres de archivo temporal generados por el servidor, CORS restringido a localhost, limitación de tasa simple por sesión.
+- [ ] **Privacidad:** aviso de uso exploratorio y de datos, no pedir datos personales, TTL y borrado de sesión. Revisar con el docente qué exige la normativa peruana de protección de datos personales (Ley 29733) para un trabajo con posibles menores.
+- [ ] **Documentación:** README, diagrama del grafo, decisiones de arquitectura (una página), `CONTRATO.md` al día, limitaciones conocidas.
+
+## Preguntas para el docente
+
+1. ¿Se espera que los agentes sean **dirigidos por LLM** (por ejemplo, agentes ReAct con herramientas) o basta un grafo de agentes especialistas con razonamiento simbólico y supervisor determinista?
+2. ¿Qué patrón multiagente de LangGraph piden (supervisor, jerárquico, red)? Si piden "supervisor", el nodo `integrador` lo cumple.
+3. ¿Está permitido usar la API de Gemini con datos de estudiantes reales, o solo con perfiles ficticios?
