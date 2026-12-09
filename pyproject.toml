@@ -1,0 +1,29 @@
+[project]
+name = "vocaccion"
+version = "0.1.0"
+description = "Agente multiagente de orientación vocacional preuniversitaria"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["backend", "scripts"]
+
+[tool.ruff.lint.per-file-ignores]
+# El verificador comprueba la versión de Python antes de importar el resto.
+"scripts/verificar_entorno.py" = ["E402"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+# La raíz del repo en sys.path: los imports son backend.app.* (igual que
+# uvicorn backend.app.main:app) y scripts.* para el verificador.
+pythonpath = ["."]
+addopts = "-q --import-mode=importlib"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

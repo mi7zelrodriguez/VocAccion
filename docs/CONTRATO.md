@@ -161,7 +161,7 @@ Notas:
 |---|---|---|---|
 | POST | `/sesion` | — | `{session_id, mensaje, chips, progreso}` |
 | POST | `/mensaje` | `{session_id, texto?, chip?}` | `{accion, mensaje, chips[], progreso, resultados?, ia_estado}` |
-| POST | `/corregir` | `{session_id, campo, valor}` | igual que `/mensaje`, con resultados recalculados |
+| ~~POST~~ | ~~`/corregir`~~ | — | **fuera de alcance (D18)**; Reiniciar = `DELETE /sesion/{id}` y nueva sesión |
 | GET | `/sesion/{id}` | — | creencias actuales (para el panel "lo que entendí") |
 | DELETE | `/sesion/{id}` | — | borra la sesión |
 | GET | `/salud` | — | `{swipl: ok/error, gemini: live/degradado/off}` |

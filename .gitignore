@@ -1,11 +1,26 @@
+# Secretos y configuración local
 .env
+.env.*
+!.env.example
+
+# Entorno de Python
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Base SQLite de sesiones (checkpointer)
 *.sqlite
 *.sqlite3
 *.db
-traspasos/
-.pytest_cache/
+
+# Temporales de Prolog: el servidor los crea en el directorio temporal del
+# sistema (tempfile) con el prefijo vocaccion_; este patrón es una defensa por
+# si alguno acaba dentro del repo.
+vocaccion_*.pl
 *.tmp
 /tmp/
+
+# Cierres y revisiones de tickets (solo locales)
+traspasos/

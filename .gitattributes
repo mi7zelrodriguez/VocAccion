@@ -1,1 +1,24 @@
-* text=auto
+# Finales de línea LF en el repo y en la copia de trabajo (Windows y Linux).
+* text=auto eol=lf
+
+*.py   text eol=lf
+*.pl   text eol=lf
+*.md   text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.txt  text eol=lf
+*.html text eol=lf
+*.css  text eol=lf
+*.js   text eol=lf
+*.json text eol=lf
+.env.example text eol=lf
+
+# Scripts de PowerShell con CRLF
+*.ps1 text eol=crlf
+
+# Binarios
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary

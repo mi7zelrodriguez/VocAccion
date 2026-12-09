@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    env:
+      GEMINI_MODE: "off"
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Python 3.13
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Instalar SWI-Prolog (PPA oficial swi-prolog/stable)
+        run: |
+          sudo apt-add-repository --yes ppa:swi-prolog/stable
+          sudo apt-get update
+          sudo apt-get install --yes swi-prolog-nox
+          swipl --version
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+          pip check
+
+      - name: Ruff (lint)
+        run: ruff check .
+
+      - name: Ruff (formato)
+        run: ruff format --check .
+
+      - name: Pytest
+        run: pytest
+
+      - name: Verificar entorno (sin red)
+        run: python scripts/verificar_entorno.py --sin-red

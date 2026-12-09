@@ -83,6 +83,7 @@ git push
 git branch -D t03-esqueleto-grafo
 ```
 
+- Se permite `git push` de la rama del ticket solo para correr CI; tras el squash se borra la rama remota (`git push origin --delete tNN-...`).
 - Nunca subir `.env`, la base SQLite de sesiones, archivos temporales de Prolog ni `traspasos/` (ya están en `.gitignore`).
 - Etiquetas: `hito-1-sin-gemini` al cerrar T05; `v1.0-final` al cerrar T10. Antes de un ticket grande, `git tag antes-tNN` local.
 
@@ -102,9 +103,9 @@ Los traspasos son locales: los lee el revisor desde el mismo disco. Si algún d�
 
 ## 8. Niveles de revisión
 
-- **Completa:** chat REV con el modelo más capaz; diff, tests, principios y documentación. Para T02, T03, T04, T06, T07 y T10.
-- **Ligera:** tú revisas el diff y ejecutas el flujo; un REV corto es opcional. Para T00, T05, T08 y T09.
-- **Humana + REV:** T01. Tú abres cada fuente y confirmas pesos; el REV solo verifica consistencia con el contrato.
+- **Completa:** chat REV con el modelo más capaz; diff, tests, principios y documentación. Para T02, T04, T06 y T10 (D19).
+- **Ligera:** tú revisas el diff y ejecutas el flujo; un REV corto es opcional. Para T00, T03, T05, T07, T08 y T09 (D19).
+- **Ligera + humana:** T01. Tú abres cada fuente y confirmas pesos; un REV corto de consistencia con el contrato es opcional (D19).
 
 ## 9. Modelos y reglas anti-desastre
 

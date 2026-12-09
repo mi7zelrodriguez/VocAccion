@@ -50,15 +50,15 @@ El primer prompt fija tu rol con `ROL: IMPLEMENTADOR` o `ROL: REVISOR`. Si no ap
 - Python 3.11+, FastAPI, Pydantic, `pydantic-settings`, LangGraph 1.x, `google-genai` o `langchain-google-genai`, checkpointer SQLite, pytest, httpx.
 - SWI-Prolog por `asyncio.create_subprocess_exec` (timeout 5 s).
 - Frontend: HTML + CSS + JS vanilla, sin build.
-- Versiones **ancladas** en `requirements.txt`; Dockerfile o script de arranque; CI con GitHub Actions.
+- Versiones **ancladas** en `requirements.txt`; script de arranque (PowerShell y bash); CI con GitHub Actions.
 - Verifica versiones, nombres de paquetes y de modelos en la documentación vigente; no los supongas.
 
 ## Estructura
 
 ```
 vocaccion/
-  CLAUDE.md  README.md  .env.example  .gitignore  requirements.txt  Dockerfile
-  .github/workflows/ci.yml   scripts/verificar_entorno.py
+  CLAUDE.md  README.md  .env.example  .gitignore  requirements.txt
+  .github/workflows/ci.yml   scripts/verificar_entorno.py  scripts/arrancar.ps1  scripts/arrancar.sh
   prolog/  catalogo.pl intereses.pl habilidades.pl contexto.pl integrador.pl  tests/
   backend/
     app/main.py  settings.py  log_config.py  errores.py  puertos.py

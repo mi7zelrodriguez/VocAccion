@@ -14,7 +14,7 @@ Una sola fuente para entender cómo está construido el sistema: filosofía, age
 2. **Intereses:** pide cursos y actividades disfrutadas con 3 o 4 ejemplos. Si la respuesta es genérica ("me gusta matemática"), el agente mantiene la aclaración abierta antes de avanzar.
 3. **Habilidades:** pide ejemplos de tareas resueltas o trabajo en equipo. Sin experiencia previa se registra `desconocido`, nunca `0`.
 4. **Metas y contexto:** metas personales, formación (universitaria o técnica) y movilidad (Perú, extranjero o indistinto).
-5. **Consolidación explicable:** por separado, el **núcleo vocacional** (50 % intereses + 50 % habilidades, con desglose y razones) y la **lectura de metas y contexto** (rutas, movilidad, fuente con fecha). Permite corregir cualquier dato y recalcular.
+5. **Consolidación explicable:** por separado, el **núcleo vocacional** (50 % intereses + 50 % habilidades, con desglose y razones) y la **lectura de metas y contexto** (rutas, movilidad, fuente con fecha). Corrección puntual de datos: **fuera de alcance (D18)**; Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
 
 ## Los agentes
 
@@ -41,7 +41,7 @@ START → entrada ──(fase)──▶ agente_intereses ─┐
 ```
 
 - Cada **agente especialista es un subgrafo** (`extraer → validar → razonar_prolog → proponer`) usado como nodo del grafo padre. La documentación de LangGraph describe los subgrafos como la forma de construir sistemas multiagente, y un subgrafo sin estado propio por invocación es la opción recomendada para subagentes que atienden peticiones independientes.
-- `entrada` sanitiza el mensaje y decide qué especialista corresponde según la fase (o `CORRECCION`).
+- `entrada` sanitiza el mensaje y decide qué especialista corresponde según la fase (la fase `CORRECCION` está **fuera de alcance, D18**).
 - `integrador` ejecuta `decidir()` (ver la sección «Agente BDI») y elige la arista siguiente con una arista condicional.
 - `evaluar_prolog` corre **una** invocación de `swipl` con todos los módulos y los hechos de la sesión.
 - `presentacion` aplica empates, desacuerdos y cobertura (sin Gemini).
@@ -76,7 +76,7 @@ class VocState(TypedDict, total=False):
 
 - Checkpointer **SQLite en local** (`langgraph-checkpoint-sqlite`; verificar nombre y versión al instalar) con `thread_id = session_id`. Las sesiones sobreviven a reinicios del servidor.
 - TTL de 60 minutos y limpieza al arrancar; el estudiante puede borrar su sesión (`DELETE /sesion/{id}`).
-- Ver la mejor forma de aplicar una corrección: reinvocar el grafo con `fase = CORRECCION` y la entrada del estudiante, de modo que solo se sobrescriba el dato corregido.
+- Corrección con `fase = CORRECCION`: **fuera de alcance (D18)**. Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
 - Pruebas: reiniciar el servidor a mitad de una conversación y comprobar que continúa.
 
 ## Prolog modular
@@ -117,11 +117,11 @@ Para que VocAcción sea defendible como **agente inteligente** (y no solo un cha
 
 ### Fases
 
-`BIENVENIDA → INTERESES → HABILIDADES → CONTEXTO → RESULTADOS`, con `CORRECCION` accesible desde RESULTADOS (vuelve a la fase del dato corregido y regresa a RESULTADOS).
+`BIENVENIDA → INTERESES → HABILIDADES → CONTEXTO → RESULTADOS`. La fase `CORRECCION` está **fuera de alcance (D18)**: Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
 
 ### Acciones posibles
 
-`PREGUNTAR_FASE`, `PREGUNTAR_ACLARACION`, `PEDIR_CONFIRMACION_INTERESES`, `SIGUIENTE_FASE`, `AVISAR_EVIDENCIA_INSUFICIENTE`, `MOSTRAR_RESULTADOS`, `APLICAR_CORRECCION`.
+`PREGUNTAR_FASE`, `PREGUNTAR_ACLARACION`, `PEDIR_CONFIRMACION_INTERESES`, `SIGUIENTE_FASE`, `AVISAR_EVIDENCIA_INSUFICIENTE`, `MOSTRAR_RESULTADOS`. (`APLICAR_CORRECCION`: **fuera de alcance, D18**; Reiniciar = `DELETE /sesion/{id}` y nueva sesión.)
 
 ### Función de deliberación (pseudocódigo)
 
@@ -161,7 +161,7 @@ def decidir(b: Creencias) -> Accion:
 - **Omisión explícita** ("no sé", "prefiero no decir"): se registra en `omitidos`, no se insiste.
 - **Evidencia insuficiente** en intereses o habilidades: el agente lo dice con claridad, ofrece chips y, si el estudiante no aporta más, muestra solo la lectura de contexto y explica por qué no hay núcleo vocacional.
 - **Mensaje fuera de tema o vacío**: el agente redirige amablemente a la pregunta actual (sin gastar llamadas a Gemini si el texto está vacío).
-- **Corrección** ("en realidad me gusta menos informática"): el extractor corre en modo corrección; solo cambia lo mencionado.
+- **Corrección:** **fuera de alcance (D18)**. Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
 
 ### Presentación (`presentacion.py`, sin Gemini)
 
@@ -180,7 +180,7 @@ def decidir(b: Creencias) -> Accion:
 | Habilidad `desconocido` | Nunca aparece como 0 en las trazas |
 | Empate Base ≤ 0.05 | Ambas etiquetadas `empate` |
 | Interés 4 / habilidad 1 | Etiqueta `desacuerdo` |
-| Corrección de un interés | Resultados recalculados, otros datos intactos |
+| ~~Corrección de un interés~~ (**fuera de alcance, D18**) | Reiniciar = `DELETE /sesion/{id}` y nueva sesión: la sesión anterior se borra y la nueva empieza sin datos |
 | Dos sesiones concurrentes | Sin mezcla de hechos |
 | Átomo inventado por el extractor | Descartado por el validador |
 
@@ -203,6 +203,7 @@ Principio: **Gemini es opcional para que el sistema funcione y valioso para que 
 - **Extractor:** temperatura 0.0, `response_mime_type="application/json"` y `response_schema` con enums de `CONTRATO.md`. Timeout 6 s.
 - **Redactor:** temperatura 0.4, texto plano, máximo ~120 palabras. Timeout 8 s.
 - Concurrencia máxima 2 llamadas simultáneas (semáforo) para no chocar con límites del plan gratuito. Verificar los límites vigentes en la documentación.
+- Modelos vigentes en D21 (`ESTADO.md`).
 
 ### Capas de defensa
 
