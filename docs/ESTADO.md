@@ -2,14 +2,14 @@
 
 **Fuente de verdad del estado.** Vive en el repo y se actualiza **siempre, antes del commit** de cada ticket. Tras el push se copia a mano al Proyecto de Claude, reemplazando la copia anterior. Regla completa en `FLUJO.md`, sección 4.
 
-**Última sincronización:** T00 CERRADO · 2026-12-09
+**Última sincronización:** T01 CERRADO · 2026-12-09
 
 **Estados:** `PENDIENTE` · `EN CURSO` · `EN REVISIÓN` · `CAMBIOS` · `CERRADO`
 
 | Ticket | Nombre | Estado | Rev | Ronda |
 |---|---|---|---|---|
 | T00 | Preparación del repo y del entorno | CERRADO | ligera | 1 |
-| T01 | Catálogo: 5 carreras con fuentes | PENDIENTE | ligera + humana | — |
+| T01 | Catálogo: 5 carreras con fuentes | CERRADO | ligera + humana | 1 |
 | T02 | Núcleo Prolog | PENDIENTE | completa | — |
 | T03 | Esqueleto LangGraph, estado y persistencia | PENDIENTE | ligera | — |
 | T04 | Agentes especialistas y supervisor (sin Gemini) | PENDIENTE | completa | — |
@@ -21,18 +21,22 @@
 | T10 | Evaluación y cierre | PENDIENTE | completa | — |
 
 ## Ticket actual
-Ninguno (T00 cerrado; siguiente: T01).
+Ninguno (T01 cerrado; siguiente: T02).
 
 ## Deuda técnica abierta
 - MENOR · T00 · `PYTHON_MINIMO` vive en `scripts/verificar_entorno.py` y no en `settings.py` (justificado: se comprueba antes de importar settings).
+- MENOR · T01 (R3) → T02 · `movilidad_ok(indistinto, C)` solo funciona con `C` ligada; T02 lo blinda con `carrera(C)` y añade un test.
+- MENOR · T01 · Fuentes más sólidas para Enfermería (solo plan de estudios), Comunicación (UNICA, Ica) y Diseño (UTP, Lima, sin fecha visible); tras T02, si sobra tiempo.
+- MENOR · T06 · Verificar con el SDK instalado si el esquema exige tipos en minúscula (los bloques de §5 usan `OBJECT`; no se tocaron).
+- DISEÑO · T02 · `compatible_contexto` exige meta, formación y movilidad a la vez: si falta uno de los tres, desaparece la compatibilidad de meta. Se decide al abrir T02.
 
 ## Bloqueos
 (ninguno)
 
 ## Última sesión
-2026-12-09 · T00 · IMPL (Sonnet): estructura, `.gitignore`/`.gitattributes`, requirements anclados (Python 3.13), `pyproject.toml` (ruff + pytest), `settings.py` mínimo, `scripts/verificar_entorno.py` y CI.
-50 tests y ruff en verde en local; `verificar_entorno.py` probado con `off`, `live`, `mock` y `--sin-red`.
-Cerrado: revisión ligera humana (ronda 1), CI en verde en la rama y `verificar_entorno` sin FALLA en modo live.
+2026-12-09 · T01 · IMPL (Opus): catálogo de 5 carreras en `docs/catalogo/fichas.md` (ing_sistemas, enfermeria, administracion, comunicacion_social, diseno_grafico), con 9 fuentes oficiales abiertas el 2026-12-09 y una tabla resumen para T02.
+`CONTRATO.md`: §1 átomos CONGELADOS, §5 esquema de la fase intereses, §4 regla de `indistinto` (`movilidad_ok/2`), §0 fila 7. Decisiones D22–D31.
+Revisión ligera + humana: APROBADO en la ronda 1 (0 bloqueantes, 0 importantes, 4 menores: R1–R3 corregidos y R4 en este cierre; R3 pasa a deuda de T02). 50 tests y ruff en verde.
 
 ## Mapa del código
 
@@ -47,7 +51,7 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `pyproject.toml` | Configuración de `ruff` y `pytest` (imports `backend.app.*` desde la raíz) | T00 | ESTABLE |
 | `.gitignore`, `.gitattributes` | Archivos ignorados (secretos, SQLite, temporales, `traspasos/`) y finales de línea LF | T00 | ESTABLE |
 | `backend/tests/test_humo.py` | Humo: imports, estructura de carpetas, `.env.example`, versiones exactas | T00 | ESTABLE |
-| `docs/catalogo/fichas.md` | Fichas de las 5 carreras con fuentes | T01 | PLANEADO |
+| `docs/catalogo/fichas.md` | Fichas de las 5 carreras con fuentes | T01 | ESTABLE |
 | `prolog/catalogo.pl` | Datos: carreras, perfiles, rutas, fuentes | T02 | PLANEADO |
 | `prolog/intereses.pl` | `puntaje_interes/4` | T02 | PLANEADO |
 | `prolog/habilidades.pl` | `puntaje_habilidad/4` | T02 | PLANEADO |
@@ -102,3 +106,13 @@ Una línea por decisión: `ID · fecha · ticket · decisión — motivo`.
 - D19 · 2026-12-09 · T00 · Revisión completa solo en T02, T04, T06 y T10; el resto es ligera — plazo.
 - D20 · 2026-12-09 · T00 · La clave y el modelo de Gemini son obligatorios solo con GEMINI_MODE=live; con off o mock solo avisan. Se permite subir la rama del ticket para correr la CI y se borra tras el squash — principio de funcionamiento sin Gemini y CI verificable antes de aprobar.
 - D21 · 2026-12-09 · T00 · Modelos Gemini: GEMINI_MODEL=gemini-3.5-flash-lite y GEMINI_MODEL_FALLBACK=gemini-3.1-flash-lite (estables; 500 RPD cada uno en el nivel gratuito según AI Studio el 2026-12-09); descartados 3.8 Flash y 4 Hydrogen (20 RPD) y Argon, Carbon y Neon (sin cuota gratuita) — cuota suficiente para pruebas y demo. Solo perfiles ficticios en live: el nivel gratuito permite a Google usar los datos para mejorar sus productos.
+- D22 · 2026-12-09 · T01 · Ningún id de carrera puede coincidir con un átomo de §1: `comunicacion` pasa a `comunicacion_social` — evita ambigüedad en la lista blanca única (`atomos.py`).
+- D23 · 2026-12-09 · T01 · `indistinto` es un valor solo del estudiante y nunca aparece en el catálogo; es compatible con cualquier carrera que tenga al menos un `soporta_movilidad` (CONTRATO §4, boceto `movilidad_ok/2`, sintaxis validada con swipl; T02 lo implementa y prueba) — sin esta regla nadie con `indistinto` obtiene contexto.
+- D24 · 2026-12-09 · T01 · En el esquema de intereses (CONTRATO §5), `nivel` es INTEGER sin `minimum`/`maximum` y fuera de `required` — el backend hace clamp y pregunta el nivel con chips cuando falta; coherente con habilidades.
+- D25 · 2026-12-09 · T01 · Fuentes sustitutas: dpaunt.edu.pe no resuelve, y el catálogo usa UNICA (Plan 2021) para comunicación y el plan de estudios de ULADECH para enfermería. UNS no se cita (portal SPA sin página citable) y su oferta queda solo en Hallazgos; la malla de UTP (404) tampoco — solo fuentes oficiales abiertas y leídas el 2026-12-09.
+- D26 · 2026-12-09 · T01 · `buen_ingreso` y `estabilidad_laboral` se mantienen como átomos válidos sin carrera relacionada (ninguna fuente las respalda sin cifras); el sistema las entiende y responde que no hay datos respaldados. T04 debe cubrir la plantilla de "meta sin datos".
+- D27 · 2026-12-09 · T01 · Ninguna carrera declara `extranjero` (sin respaldo explícito); el catálogo solo soporta `peru` y el contexto para `extranjero` responde "sin datos".
+- D28 · 2026-12-09 · T01 · `programacion_tecnica` significa solo programar; cada átomo conserva un único significado en todo el catálogo — evita sesgar el ranking.
+- D29 · 2026-12-09 · T01 · `trabajo_equipo` puede aparecer en hasta 4 carreras (las demás habilidades, en 1 a 3) — tiene respaldo explícito en 4 fuentes; el límite era una heurística de discriminación, no del contrato.
+- D30 · 2026-12-09 · T01 · Nombre visible de `comunicacion_social`: "Ciencias de la Comunicación", el de la fuente; el id es solo técnico.
+- D31 · 2026-12-09 · T01 · Los pesos de interés son criterio del equipo, respaldados cualitativamente por las fuentes y no tomados de ellas; múltiplos de 0.05 y 2 o 3 áreas por carrera por la cobertura mínima de §4 — T02 los pone a prueba con los 6 perfiles ficticios.

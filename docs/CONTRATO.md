@@ -12,8 +12,9 @@ Este documento es la **fuente de verdad** de átomos, hechos Prolog, formato de 
 | 4 | Empates (≤ 0.05) y desacuerdos (≥ 0.25) solo descritos. | Se implementan en `presentacion.py`, no en Prolog. |
 | 5 | `session_id` del cliente usado en nombre de archivo. | El servidor genera uuid propio para el archivo temporal. |
 | 6 | Nombre del modelo Gemini fijado en el texto. | Se lee de variable de entorno y se verifica al arrancar. |
+| 7 | `movilidad(e1, indistinto)` nunca casaba con `soporta_movilidad/2`: una persona sin preferencia de movilidad quedaba **sin ninguna carrera compatible** en el bloque de contexto. | `indistinto` es un valor solo del estudiante y nunca aparece en el catálogo; es compatible con toda carrera que tenga al menos un `soporta_movilidad` (cláusula `movilidad_ok/2`, sección 4). |
 
-## 1. Átomos válidos (PROPUESTA: congelar el día 1)
+## 1. Átomos válidos (CONGELADA (T01))
 
 Todo en minúsculas, sin tildes, con guion bajo.
 
@@ -23,6 +24,8 @@ Todo en minúsculas, sin tildes, con guion bajo.
 - **Formación:** `universitaria`, `tecnica`
 - **Movilidad:** `peru`, `extranjero`, `indistinto`
 - **Nivel:** entero 0..4 (0 = nada, 4 = mucho). Para habilidades además `desconocido` (nunca se convierte en 0).
+
+`indistinto` es un valor **solo del estudiante**: nunca aparece en `soporta_movilidad/2` del catálogo (ver sección 4). Los ids de carrera no pueden coincidir con un átomo de área (por eso `comunicacion_social` y no `comunicacion`). Carreras y fuentes del catálogo: `docs/catalogo/fichas.md`.
 
 Estos mismos átomos alimentan los `enum` del esquema Gemini, los chips del frontend y el validador. **Una sola lista** (`backend/app/atomos.py`) generada o verificada contra `catalogo.pl`; un test debe fallar si difieren.
 
@@ -60,6 +63,8 @@ soporta_movilidad(ing_sistemas, extranjero).
 fuente(ing_sistemas, src_ejemplo_1).
 fuente_doc(src_ejemplo_1, 'Título de la fuente', 'https://...', '2026-12-01').
 ```
+
+El bloque anterior es **ilustrativo** (formato de los hechos). Los valores reales de cada carrera (por ejemplo, `ing_sistemas` no lleva `extranjero` ni `buen_ingreso`) son los de la tabla resumen de `docs/catalogo/fichas.md`.
 
 Reglas de contenido y ficha: sección 8.
 
@@ -100,6 +105,7 @@ compatible_contexto(E, C, Meta, Formacion, Movilidad) :-
     meta(E, Meta),            relacion_meta(C, Meta),
     prefiere_formacion(E, Formacion), ruta(C, Formacion),
     movilidad(E, Movilidad),  soporta_movilidad(C, Movilidad).
+    % T02 sustituye la última línea por: movilidad(E, Movilidad), movilidad_ok(Movilidad, C).
 
 % SALIDA para el backend
 ejecutar_evaluacion(E) :-
@@ -119,15 +125,37 @@ ejecutar_evaluacion(E) :-
            format('FUENTE|~w|~w|~w|~w~n', [Id, T, U, Fe])).
 ```
 
+**Movilidad `indistinto` (T01).** `indistinto` es un valor solo del estudiante y **nunca** aparece en el catálogo. Una persona con `movilidad(e1, indistinto)` es compatible con cualquier carrera que tenga al menos un `soporta_movilidad/2`. Boceto de la cláusula, **sin ejecutar; T02 la valida con swipl**:
+
+```prolog
+movilidad_ok(indistinto, C) :- !, once(soporta_movilidad(C, _)).
+movilidad_ok(M, C) :- soporta_movilidad(C, M).
+```
+
+Nota (revisión T01, R3): el boceto solo es correcto con `C` y `M` ligadas, como ocurre dentro de `compatible_contexto`. **T02: ligar C con carrera(C) y añadir un test** (por ejemplo, `movilidad_ok(indistinto, C) :- !, carrera(C), once(soporta_movilidad(C, _)).`).
+
+En `CONTEXTO|...` la columna de movilidad muestra el valor del estudiante (`indistinto`).
+
 Ejecución: `swipl -q -s catalogo.pl -s reglas.pl -s <carpeta_temporal>/<uuid>.pl -g "ejecutar_evaluacion(e1)" -t halt`. El archivo temporal se crea con `tempfile` (nunca una ruta `/tmp` fija: el desarrollo es en Windows). Verificar **código de salida** y `stderr`; timeout 5 s. Si falla, el backend responde con un mensaje amable y conserva la sesión.
 
 Interpretación en backend: una carrera en `CARRERA` y no en `VOCACIONAL` = "evidencia insuficiente" (se informa, no se oculta). Ordenar por `Base` descendente, desempatar por nombre.
 
 ## 5. Esquemas del extractor Gemini (uno por fase)
 
-Fase intereses (ver documento original) y las otras dos:
+Uno por fase (intereses transcrito en T01 desde `docs/referencia/01-arquitectura-hibrida.md`, §3.1, ajustado a la sección 1 y al estilo de las otras dos fases):
 
 ```json
+// FASE intereses
+{"type":"OBJECT","properties":{
+  "intereses_detectados":{"type":"ARRAY","items":{"type":"OBJECT","properties":{
+    "area":{"type":"STRING","enum":["matematica","informatica","comunicacion","ciencias_naturales","gestion","arte_diseno"]},
+    "nivel":{"type":"INTEGER"},
+    "actividad_concreta":{"type":"STRING"}},
+    "required":["area"]}},
+  "ambiguedades":{"type":"ARRAY","items":{"type":"STRING"}},
+  "omitido_explicitamente":{"type":"BOOLEAN"}},
+ "required":["intereses_detectados","ambiguedades","omitido_explicitamente"]}
+
 // FASE habilidades
 {"type":"OBJECT","properties":{
   "habilidades_detectadas":{"type":"ARRAY","items":{"type":"OBJECT","properties":{
@@ -152,6 +180,8 @@ Fase intereses (ver documento original) y las otras dos:
 
 Notas:
 - No confiar en `minimum`/`maximum` del esquema: **el backend hace clamp a 0..4** y descarta lo inválido. Verificar en la documentación vigente qué palabras clave del esquema soporta el modelo elegido.
+  - Consultado el 2026-12-09 (https://ai.google.dev/gemini-api/docs/structured-output): la salida estructurada admite un subconjunto de JSON Schema que incluye `enum`, `required`, `items` y, para enteros, `minimum`/`maximum`. Los ejemplos vigentes usan tipos en minúscula (`"object"`, `"string"`) en el campo de esquema JSON; los bloques de arriba usan el estilo en mayúscula (`"OBJECT"`). T06 confirma qué estilo acepta el SDK elegido y adapta los bloques sin cambiar su contenido.
+- `nivel` no es obligatorio en ninguna fase (no está en `required`): si falta, se aplica la nota de abajo.
 - `evidencia` y `actividad_concreta` son texto libre solo para mostrar; **nunca** entran a Prolog.
 - Si `nivel` falta pero hay mención positiva, el backend pregunta nivel con chips (0..4) en vez de inventarlo.
 
