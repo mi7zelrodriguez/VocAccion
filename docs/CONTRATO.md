@@ -274,14 +274,31 @@ Notas:
 
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
-| POST | `/sesion` | — | `{session_id, mensaje, chips, progreso}` |
-| POST | `/mensaje` | `{session_id, texto?, chip?}` | `{accion, mensaje, chips[], progreso, resultados?, ia_estado}` |
+| POST | `/sesion` | — | `200 {session_id, mensaje, chips, progreso}` |
+| POST | `/mensaje` | `{session_id, texto?, chip?}` | `200 {accion, mensaje, chips, progreso, resultados?, ia_estado}` |
 | ~~POST~~ | ~~`/corregir`~~ | — | **fuera de alcance (D18)**; Reiniciar = `DELETE /sesion/{id}` y nueva sesión |
-| GET | `/sesion/{id}` | — | creencias actuales (para el panel "lo que entendí") |
-| DELETE | `/sesion/{id}` | — | borra la sesión |
-| GET | `/salud` | — | `{swipl: ok/error, gemini: live/degradado/off}` |
+| GET | `/sesion/{id}` | — | `200 {session_id, fase, creencias}` (para el panel "lo que entendí") |
+| DELETE | `/sesion/{id}` | — | `204` sin cuerpo; borra el hilo del checkpointer |
+| GET | `/salud` | — | `200 {swipl: "ok"\|"error", gemini: "live"\|"degradado"\|"off"}` |
 
-`ia_estado`: `ok`, `degradado` (se usó respaldo) o `off`. El frontend lo muestra de forma discreta.
+Tipos y reglas (T03):
+
+- `session_id`: uuid generado por el servidor en `POST /sesion` (igual al `thread_id` del checkpointer).
+- `POST /sesion` invoca el grafo con la entrada vacía: la sesión nace en `BIENVENIDA` y la respuesta trae el mensaje de bienvenida.
+- Petición de `/mensaje`: `texto` (opcional, máximo 500 caracteres) y `chip` (opcional, el `id` de un chip, máximo 500 caracteres). Campos desconocidos o tipos inválidos → `422`. Sin `texto` ni `chip` (o solo espacios) → `200` sin avanzar de fase (el agente repite la pregunta).
+- `chips`: `[{"id": str, "texto": str}]`. En T03 siempre es `[]`; los chips por fase llegan en T04.
+- `progreso`: `{"fase": str, "paso": int, "total": 4}`, con `paso` de 0 (`BIENVENIDA`) a 4 (`RESULTADOS`).
+- `accion`: valor de `Accion` (ARQUITECTURA, «Acciones posibles»).
+- `resultados`: **se omite en la respuesta HTTP hasta T04** (queda guardado en el estado de la sesión).
+- `session_id` inexistente o borrado → `404 {"detalle": "La sesión no existe o fue borrada."}` en `/mensaje`, `GET` y `DELETE`.
+- Cuerpo inválido (JSON mal formado, campo desconocido, tipo incorrecto, `texto` o `chip` de más de 500 caracteres, `session_id` ausente o que no es texto) → `422 {"detalle": "La petición no es válida. Revisa los datos enviados."}`.
+- **Toda respuesta de error tiene la forma `{"detalle": <texto fijo>}`** (también 404 de ruta y 405) y nunca devuelve contenido de la petición: ni el texto, ni el id, ni `input`, `ctx` o mensajes derivados del valor.
+- Error interno → `500 {"detalle": "Algo salió mal de nuestro lado. Intenta de nuevo en un momento."}`; el estudiante nunca ve una traza. Si Prolog falla, `/mensaje` responde `200` con un mensaje amable, la sesión sigue utilizable y el siguiente turno reintenta.
+- `/salud`: `swipl` es `ok` si una evaluación vacía termina bien; `gemini` es `off` mientras no exista el cliente (T06).
+- Dos turnos simultáneos de la misma sesión se ejecutan uno tras otro (un candado por sesión). Un id inexistente no crea candado y `DELETE` libera el de la sesión borrada.
+- Los logs nunca incluyen el texto del mensaje.
+
+`ia_estado`: `ok`, `degradado` (se usó respaldo) o `off` (siempre `off` hasta T06). El frontend lo muestra de forma discreta.
 `resultados`: `{nucleo:[{carrera, nombre, interes, habilidad, base, cobertura:{i,h}, etiquetas:[empate|desacuerdo], trazas:[...]}], contexto:[{carrera, dimension, valor, estado}], fuentes:[{carrera, id, titulo, url, fecha}], insuficientes:[...]}`.
 `contexto` y `fuentes` reflejan las líneas `CONTEXTO` y `FUENTE` de la sección 4 (D33): `estado` es `coincide`, `no_registrado` o `sin_datos`; `fuentes` lleva todas las fuentes de cada carrera.
 

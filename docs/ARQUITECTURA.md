@@ -46,17 +46,20 @@ START → entrada ──(fase)──▶ agente_intereses ─┐
 - `evaluar_prolog` corre **una** invocación de `swipl` con todos los módulos y los hechos de la sesión.
 - `presentacion` aplica empates, desacuerdos y cobertura (sin Gemini).
 - Cada petición HTTP = **una invocación del grafo** (un turno) con `thread_id = session_id`. No se usa `interrupt` para esperar al usuario: el grafo termina en `END` con la respuesta y el estado queda guardado.
+- En `BIENVENIDA` y `RESULTADOS`, `entrada` va directo a `integrador` (no hay especialista de esa fase). Las aristas condicionales son `ruta_por_fase` (`entrada.py`) y `ruta_por_accion` (`integrador.py`); los especialistas se registran en el diccionario `AGENTES` de `build.py`.
+- **Diagrama real:** `docs/grafo.md`, generado con `python scripts/exportar_grafo.py` desde el grafo compilado (`get_graph(xray=True).draw_mermaid()`, con los subgrafos). Se regenera cada vez que cambia el grafo; `test_grafo.py` falla si no coincide.
+- **Estado de T03:** todos los nodos son stub salvo `evaluar_prolog` (swipl real). El integrador avanza una fase por turno con texto o chip, no avanza con la entrada vacía y en `RESULTADOS` decide `MOSTRAR_RESULTADOS`; cada subgrafo deja `propuestas[<agente>] = {"ejecutado": true}`; `presentacion` es un passthrough definido en `build.py` (su módulo llega en T04); el redactor usa un texto fijo por fase.
 
 **Meta ampliada (solo si sobra tiempo):** en RESULTADOS, evaluar en paralelo los tres módulos y fusionar en el integrador. No es obligatorio para la demo.
 
 ## Estado (`VocState`)
 
-Boceto; verificar contra la versión instalada.
+Vigente desde T03 en `backend/app/graph/state.py` (LangGraph 1.3.0).
 
 ```python
 class VocState(TypedDict, total=False):
     session_id: str
-    fase: str                                   # BIENVENIDA|INTERESES|HABILIDADES|CONTEXTO|RESULTADOS
+    fase: str                                   # valor de Fase: BIENVENIDA|INTERESES|HABILIDADES|CONTEXTO|RESULTADOS
     entrada: dict                               # {"texto": str | None, "chip": str | None}
     creencias: Annotated[dict, merge_dict]      # intereses, habilidades, metas, formacion, movilidad
     pendiente: dict | None                      # intención de aclaración abierta
@@ -68,13 +71,17 @@ class VocState(TypedDict, total=False):
     ia_estado: str                              # ok | degradado | off
 ```
 
-- Todo debe ser **serializable a JSON** (lo exige el checkpointer). No guardar objetos de clase ni procesos.
-- Si un nodo puede escribir una misma clave desde ramas paralelas, definir un reductor (`merge_dict`, `union`).
-- Fijar `recursion_limit` en la invocación y probar que no haya ciclos sin salida.
+- Todo debe ser **serializable a JSON** (lo exige el checkpointer). No guardar objetos de clase ni procesos: `Fase` y `Accion` son `StrEnum` y en el estado se guarda su valor `str`.
+- Reductores puros e idempotentes: `merge_dict` combina en profundidad (un subdiccionario no reemplaza al anterior; `None` conserva lo previo) y `union` une listas sin duplicados en orden estable. La idempotencia es necesaria porque un subgrafo devuelve al padre todas las claves compartidas y el padre las vuelve a reducir.
+- `recursion_limit` sale de `settings.recursion_limit` (`RECURSION_LIMIT`, por defecto `RECURSION_LIMIT_POR_DEFECTO = 12`; un turno usa 6 pasos del grafo padre) y se pasa en **cada** invocación con `config_turno(session_id, recursion_limit)` de `build.py`. Un test comprueba que un límite insuficiente corta el turno con `GraphRecursionError` (500 genérico en la API).
 
 ## Persistencia
 
-- Checkpointer **SQLite en local** (`langgraph-checkpoint-sqlite`; verificar nombre y versión al instalar) con `thread_id = session_id`. Las sesiones sobreviven a reinicios del servidor.
+- Checkpointer **SQLite en local**: `AsyncSqliteSaver` (`langgraph-checkpoint-sqlite` 3.1.3) sobre una conexión `aiosqlite` abierta en el `lifespan` de FastAPI, con `thread_id = session_id`. Ruta en `settings.ruta_sesiones` (`RUTA_SESIONES`, archivo `*.sqlite`). Las sesiones sobreviven a reinicios del servidor (probado en `test_api.py`).
+- **Serializador estricto:** `JsonPlusSerializer(allowed_msgpack_modules=None)` (`langgraph-checkpoint` 4.3.2): al leer solo deserializa los tipos seguros de LangGraph. Equivale a `LANGGRAPH_STRICT_MSGPACK=true` sin tocar `os.environ`. El estado solo tiene tipos primitivos, así que no hace falta ampliar la lista.
+- **Un `asyncio.Lock` por sesión** (`Sesiones.candados` en `main.py`): dos turnos simultáneos de la misma sesión se ejecutan uno tras otro (sin candado, el segundo leería el mismo checkpoint y se perdería un turno). El candado solo se crea para una sesión que existe en el checkpointer (un id inexistente no deja entrada) y se libera dentro del propio candado al borrar: un turno que esperaba ve la sesión borrada y responde 404. Como los `session_id` son uuid del servidor y no se reutilizan, liberar no permite dos turnos simultáneos de una misma sesión. La limpieza por TTL es de T07.
+- `DELETE /sesion/{id}` usa `adelete_thread(session_id)` del checkpointer.
+- Los subgrafos se compilan sin checkpointer propio y heredan el del padre en cada invocación.
 - TTL de 60 minutos y limpieza al arrancar; el estudiante puede borrar su sesión (`DELETE /sesion/{id}`).
 - Corrección con `fase = CORRECCION`: **fuera de alcance (D18)**. Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
 - Pruebas: reiniciar el servidor a mitad de una conversación y comprobar que continúa.
@@ -95,7 +102,9 @@ prolog/
 - Los especialistas pueden ejecutar su módulo durante el turno para dar retroalimentación (cobertura, puntaje parcial).
 - La evaluación final carga todos los módulos y produce el formato de `CONTRATO.md`, sección 4 (`CARRERA`, `VOCACIONAL`, `TRAZA`, `CONTEXTO`, `FUENTE`; D33), en UTF-8.
 - Comando y códigos de salida: `CONTRATO.md`, sección 4 (D34: `--on-error=status --on-warning=status -f none -F none`; un error nunca termina con código 0).
-- Ejecutar con `asyncio.create_subprocess_exec` (sin `shell`), timeout de 5 s, archivo temporal con uuid, borrado en `finally`. Verificar código de salida y `stderr`.
+- `backend/app/prolog_runner.py` (`PrologRunner`, implementa `EvaluadorProlog`): `subprocess.run` con lista de argumentos, sin `shell` y con `timeout` (5 s, `TIMEOUT_PROLOG_S`), ejecutado dentro de `asyncio.to_thread` (decisión de T03; reemplaza a `asyncio.create_subprocess_exec`: en Windows este exige el bucle Proactor y su cancelación es frágil, mientras que `run` mata y recoge el proceso al vencer el tiempo). Rutas absolutas, salida en UTF-8 y parseo con `splitlines()`.
+- Archivo temporal `vocaccion_<uuid4>.pl` en el directorio de `tempfile` (D16), creado en modo exclusivo y borrado en `finally`. Antes de escribirlo se comprueba la forma de cada dato: átomos `^[a-z][a-z0-9_]*$` y niveles enteros 0..4 (o `desconocido` solo en habilidades); si no, `ErrorValidacion` y no se crea el archivo. No es la lista blanca de T04 (`validator.py`).
+- Código distinto de 0, `stderr` no vacío, timeout o línea fuera del formato D33 → `ErrorProlog` y se descarta toda la salida. El nodo `evaluar_prolog` no propaga el error: deja `resultados = None`, el redactor responde con un mensaje amable y el siguiente turno en `RESULTADOS` reintenta.
 
 ## Gemini dentro de LangGraph
 

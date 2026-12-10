@@ -1,13 +1,13 @@
 """Configuración de VocAcción: único módulo que lee el entorno y el archivo .env.
 
-T00 deja lo mínimo (Gemini y logging); T03 añade las constantes del grafo.
+T00 deja lo mínimo (Gemini y logging); T03 añade Prolog, el grafo, la API y las sesiones.
 """
 
 from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
@@ -17,6 +17,37 @@ ARCHIVO_ENV = RAIZ_REPO / ".env"
 TIMEOUT_COMANDO_S = 5
 # Tiempo máximo para listar los modelos de Gemini, en segundos.
 TIMEOUT_LISTAR_MODELOS_S = 10
+
+# --- Prolog (CONTRATO §4, D34) ---
+DIR_PROLOG = RAIZ_REPO / "prolog"
+SWIPL_EJECUTABLE = "swipl"
+# Módulos en el orden del comando D34; el archivo de hechos de sesión va al final.
+MODULOS_PROLOG = ("catalogo.pl", "intereses.pl", "habilidades.pl", "contexto.pl", "integrador.pl")
+OPCIONES_SWIPL = ("--on-error=status", "--on-warning=status", "-q", "-f", "none", "-F", "none")
+OBJETIVO_EVALUACION = "ejecutar_evaluacion(e1)"
+# Tiempo máximo de una evaluación de swipl, en segundos.
+TIMEOUT_PROLOG_S = 5.0
+# Prefijo de los archivos temporales de hechos (D16).
+PREFIJO_TEMPORAL = "vocaccion_"
+ESTUDIANTE = "e1"
+NIVEL_MINIMO = 0
+NIVEL_MAXIMO = 4
+NIVEL_DESCONOCIDO = "desconocido"
+# Forma de un átomo Prolog seguro: no admite comillas, paréntesis, puntos ni espacios.
+PATRON_ATOMO = r"[a-z][a-z0-9_]*"
+
+# --- API y grafo ---
+MAX_LARGO_MENSAJE = 500
+# Pasos del grafo padre en un turno: entrada, agente, integrador, evaluar, presentacion,
+# redactor (6). El margen cubre cambios de T04 sin permitir ciclos sin salida.
+RECURSION_LIMIT_POR_DEFECTO = 12
+TOTAL_PASOS = 4
+RUTA_SESIONES_POR_DEFECTO = RAIZ_REPO / "sesiones.sqlite"
+SUFIJO_SESIONES = ".sqlite"
+MENSAJE_ERROR_INTERNO = "Algo salió mal de nuestro lado. Intenta de nuevo en un momento."
+# Textos fijos de error: nunca incluyen contenido de la petición (CONTRATO §6).
+MENSAJE_PETICION_INVALIDA = "La petición no es válida. Revisa los datos enviados."
+MENSAJE_SIN_SESION = "La sesión no existe o fue borrada."
 
 NivelLog = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
@@ -44,6 +75,16 @@ class Settings(BaseSettings):
     gemini_model: str = ""
     gemini_model_fallback: str = ""
     log_level: NivelLog = "INFO"
+    ruta_sesiones: Path = RUTA_SESIONES_POR_DEFECTO
+    recursion_limit: int = Field(default=RECURSION_LIMIT_POR_DEFECTO, gt=0)
+
+    @field_validator("ruta_sesiones")
+    @classmethod
+    def _ruta_sesiones_sqlite(cls, ruta: Path) -> Path:
+        """Exige un archivo *.sqlite (lo ignora .gitignore)."""
+        if ruta.suffix != SUFIJO_SESIONES:
+            raise ValueError(f"RUTA_SESIONES debe terminar en {SUFIJO_SESIONES}")
+        return ruta
 
 
 def cargar_settings() -> Settings:

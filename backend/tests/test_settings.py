@@ -6,9 +6,22 @@ from pathlib import Path
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from backend.app.settings import ModoGemini, Settings
+from backend.app.settings import (
+    RECURSION_LIMIT_POR_DEFECTO,
+    RUTA_SESIONES_POR_DEFECTO,
+    ModoGemini,
+    Settings,
+)
 
-VARIABLES = ("GEMINI_API_KEY", "GEMINI_MODE", "GEMINI_MODEL", "GEMINI_MODEL_FALLBACK", "LOG_LEVEL")
+VARIABLES = (
+    "GEMINI_API_KEY",
+    "GEMINI_MODE",
+    "GEMINI_MODEL",
+    "GEMINI_MODEL_FALLBACK",
+    "LOG_LEVEL",
+    "RUTA_SESIONES",
+    "RECURSION_LIMIT",
+)
 
 
 @pytest.fixture
@@ -73,3 +86,30 @@ def test_settings_lee_archivo_env_en_ruta_con_espacios(
         archivo.write_text("GEMINI_MODE=mock\n", encoding="utf-8")
         settings = Settings(_env_file=archivo)
     assert settings.gemini_mode is ModoGemini.MOCK
+
+
+def test_settings_t03_por_defecto(entorno_limpio: pytest.MonkeyPatch) -> None:
+    settings = Settings(_env_file=None)
+    assert settings.ruta_sesiones == RUTA_SESIONES_POR_DEFECTO
+    assert settings.recursion_limit == RECURSION_LIMIT_POR_DEFECTO
+
+
+def test_settings_lee_ruta_y_limite_del_entorno(entorno_limpio: pytest.MonkeyPatch) -> None:
+    ruta = Path(tempfile.gettempdir()) / "otra carpeta" / "sesiones.sqlite"
+    entorno_limpio.setenv("RUTA_SESIONES", str(ruta))
+    entorno_limpio.setenv("RECURSION_LIMIT", "7")
+    settings = Settings(_env_file=None)
+    assert settings.ruta_sesiones == ruta
+    assert settings.recursion_limit == 7
+
+
+@pytest.mark.parametrize(
+    ("variable", "valor"),
+    [("RUTA_SESIONES", "sesiones.db"), ("RECURSION_LIMIT", "0"), ("RECURSION_LIMIT", "x")],
+)
+def test_settings_t03_invalidos(
+    entorno_limpio: pytest.MonkeyPatch, variable: str, valor: str
+) -> None:
+    entorno_limpio.setenv(variable, valor)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)

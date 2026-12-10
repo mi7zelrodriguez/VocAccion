@@ -48,7 +48,7 @@ El primer prompt fija tu rol con `ROL: IMPLEMENTADOR` o `ROL: REVISOR`. Si no ap
 ## Stack
 
 - Python 3.11+, FastAPI, Pydantic, `pydantic-settings`, LangGraph 1.x, `google-genai` o `langchain-google-genai`, checkpointer SQLite, pytest, httpx.
-- SWI-Prolog por `asyncio.create_subprocess_exec` (timeout 5 s).
+- SWI-Prolog por `subprocess.run` (lista de argumentos, sin shell) dentro de `asyncio.to_thread` (timeout 5 s).
 - Frontend: HTML + CSS + JS vanilla, sin build.
 - Versiones **ancladas** en `requirements.txt`; script de arranque (PowerShell y bash); CI con GitHub Actions.
 - Verifica versiones, nombres de paquetes y de modelos en la documentación vigente; no los supongas.

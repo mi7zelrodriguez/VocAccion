@@ -2,7 +2,7 @@
 
 **Fuente de verdad del estado.** Vive en el repo y se actualiza **siempre, antes del commit** de cada ticket. Tras el push se copia a mano al Proyecto de Claude, reemplazando la copia anterior. Regla completa en `FLUJO.md`, sección 4.
 
-**Última sincronización:** T02 CERRADO · 2026-12-09
+**Última sincronización:** T03 CERRADO · 2026-12-09
 
 **Estados:** `PENDIENTE` · `EN CURSO` · `EN REVISIÓN` · `CAMBIOS` · `CERRADO`
 
@@ -11,7 +11,7 @@
 | T00 | Preparación del repo y del entorno | CERRADO | ligera | 1 |
 | T01 | Catálogo: 5 carreras con fuentes | CERRADO | ligera + humana | 1 |
 | T02 | Núcleo Prolog | CERRADO | completa | 2 |
-| T03 | Esqueleto LangGraph, estado y persistencia | PENDIENTE | ligera | — |
+| T03 | Esqueleto LangGraph, estado y persistencia | CERRADO | ligera | 2 |
 | T04 | Agentes especialistas y supervisor (sin Gemini) | PENDIENTE | completa | — |
 | T05 | Frontend v1 y Hito 1 | PENDIENTE | ligera | — |
 | T06 | Integración con Gemini | PENDIENTE | completa | — |
@@ -21,21 +21,24 @@
 | T10 | Evaluación y cierre | PENDIENTE | completa | — |
 
 ## Ticket actual
-Ninguno (T02 cerrado; siguiente: T03).
+Ninguno (T03 cerrado; siguiente: T04).
 
 ## Deuda técnica abierta
 - MENOR · T00 · `PYTHON_MINIMO` vive en `scripts/verificar_entorno.py` y no en `settings.py` (justificado: se comprueba antes de importar settings).
 - MENOR · T01 · Fuentes más sólidas para Enfermería (solo plan de estudios), Comunicación (UNICA, Ica) y Diseño (UTP, Lima, sin fecha visible); tras T02, si sobra tiempo.
 - MENOR · T04 · cobertura_minima está en catalogo.pl; test que verifique que coincide con COBERTURA_MINIMA de settings.py.
 - MENOR · T06 · Verificar con el SDK instalado si el esquema exige tipos en minúscula (los bloques de §5 usan `OBJECT`; no se tocaron).
+- MENOR · T06 · (T03 R6) El valor `"off"` de `ia_estado`/`gemini` está repetido en `GEMINI_SIN_CLIENTE` e `IA_ESTADO_INICIAL` (`main.py`) e `IA_ESTADO_OFF` (`redactor.py`); unificar en una constante de `settings.py` o un `StrEnum` cuando T06 introduzca el estado real.
+- MENOR · T07 · (T03 R7) Un cuerpo JSON con UTF-8 inválido responde `400 {"detalle": "There was an error parsing the body"}` (HTTPException interno de FastAPI, sin eco): mapearlo a `MENSAJE_PETICION_INVALIDA` o documentar el 400 en CONTRATO §6.
+- MENOR · T07 · (T03 R8) `test_delete_concurrente_con_turnos_no_deja_candado` no fuerza el entrelazado (orden de `asyncio.gather` no determinista); convertir los escenarios con `asyncio.Event` del revisor en tests deterministas.
 
 ## Bloqueos
 (ninguno)
 
 ## Última sesión
-2026-12-09 · T02 · IMPL (Sonnet), REV (Opus): núcleo Prolog en 5 archivos (`catalogo.pl`, `intereses.pl`, `habilidades.pl`, `contexto.pl` con `evaluar_contexto/5`, `integrador.pl`), 7 perfiles con `esperado.json` y `prolog/tests/test_nucleo.py` (56 tests; 106 en total). D32–D36.
-Revisión completa: ronda 1 CAMBIOS_REQUERIDOS (R1 importante: hechos intercalados daban código ≠ 0 → D36 `discontiguous`; R2–R5 menores); ronda 2 APROBADO. R6 (CONTRATO afirma CI Linux) cerrado sin cambios: CI Linux en verde, verificada por el usuario.
-Documentos: CONTRATO (§2, §3, §4, §6, §8), ARQUITECTURA (Prolog modular, tabla de agentes), PLAN (T02: 7 perfiles), fichas (`ing_sistemas`, D35), CLAUDE.md (comando D34).
+2026-12-09 · T03 · IMPL (Sonnet), REV (Opus): grafo LangGraph 1.3.0 de punta a punta con 3 subgrafos stub (`extraer → validar → razonar_prolog → proponer`), integrador y redactor stub y `evaluar_prolog` con swipl real; `VocState` con reductores `merge_dict` y `union` idempotentes; `PrologRunner` (`subprocess.run` en `to_thread`, temporal uuid borrado en `finally`, forma de hechos, D33 estricto); `AsyncSqliteSaver` con msgpack estricto y candado por sesión; API `/sesion`, `/mensaje`, `GET`/`DELETE /sesion/{id}`, `/salud`; `docs/grafo.md` generado por `scripts/exportar_grafo.py`. 186 tests. D37–D42.
+Revisión ligera: ronda 1 CAMBIOS_REQUERIDOS (R1 importante: el 422 devolvía el texto del estudiante; R2–R6 menores); ronda 2 APROBADO con R1–R5 corregidos, R6 como deuda (T06) y R7–R8 nuevos menores (T07). CI Linux en verde en `2d484b3`, verificada por el usuario.
+Documentos: CONTRATO (§6), ARQUITECTURA (Grafo, Estado, Persistencia, Prolog modular), CLAUDE.md (Stack: `subprocess.run` en `to_thread`), `docs/grafo.md` (nuevo).
 
 ## Mapa del código
 
@@ -45,11 +48,12 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 |---|---|---|---|
 | `scripts/verificar_entorno.py` | Comprueba Python, swipl, git, clave y modelo | T00 | ESTABLE |
 | `.github/workflows/ci.yml` | Corre `ruff`, `pytest` y `verificar_entorno.py --sin-red` (Python 3.13, SWI-Prolog por PPA) | T00 | ESTABLE |
-| `requirements.txt`, `.env.example` | Dependencias ancladas y variables de entorno | T00 | ESTABLE |
+| `requirements.txt`, `.env.example` | Dependencias ancladas (T03: `langgraph-checkpoint`, `aiosqlite`) y variables de entorno (T03: `RUTA_SESIONES`, `RECURSION_LIMIT`) | T00, T03 | ESTABLE |
 | `requirements-dev.txt` | Dependencias de desarrollo y CI ancladas (`pytest`, `pytest-asyncio`, `ruff`) | T00 | ESTABLE |
 | `pyproject.toml` | Configuración de `ruff` y `pytest` (imports `backend.app.*` desde la raíz; `testpaths` incluye `prolog/tests`) | T00, T02 | ESTABLE |
 | `.gitignore`, `.gitattributes` | Archivos ignorados (secretos, SQLite, temporales, `traspasos/`) y finales de línea LF | T00 | ESTABLE |
 | `backend/tests/test_humo.py` | Humo: imports, estructura de carpetas, `.env.example`, versiones exactas | T00 | ESTABLE |
+| `scripts/exportar_grafo.py` | Regenera `docs/grafo.md` desde el grafo compilado (`get_graph(xray=True)`) | T03 | ESTABLE |
 | `docs/catalogo/fichas.md` | Fichas de las 5 carreras con fuentes (pesos de `ing_sistemas` ajustados en T02, D35) | T01, T02 | ESTABLE |
 | `prolog/catalogo.pl` | Datos: carreras, perfiles, metas, rutas, movilidad, fuentes, `cobertura_minima/1`, `nivel_maximo/1` | T02 | ESTABLE |
 | `prolog/intereses.pl` | `evidencia_interes/5`, `puntaje_interes/4` | T02 | ESTABLE |
@@ -57,26 +61,26 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `prolog/contexto.pl` | `movilidad_ok/2`, `evaluar_contexto/5` (meta, formacion, movilidad) | T02 | ESTABLE |
 | `prolog/integrador.pl` | `base_vocacional/7` y `ejecutar_evaluacion/1` (salida D33 en UTF-8) | T02 | ESTABLE |
 | `prolog/tests/` | `perfiles/p1..p7.pl`, `esperado.json` y `test_nucleo.py` (pytest lanza `swipl` con el comando D34) | T02 | ESTABLE |
-| `backend/app/settings.py` | Configuración desde entorno y constantes (`MAX_ACLARACIONES`, umbrales) | T00→T03 | CREADO |
-| `backend/app/errores.py` | Jerarquía de excepciones propias | T03 | PLANEADO |
-| `backend/app/puertos.py` | Protocols (`Extractor`, `Redactor`, `EvaluadorProlog`) y contenedor `Dependencias` | T03 | PLANEADO |
-| `backend/app/log_config.py` | Logging estructurado | T03→T07 | PLANEADO |
-| `backend/app/main.py` | Endpoints HTTP; sin lógica de negocio | T03→T08 | PLANEADO |
-| `backend/app/prolog_runner.py` | Ejecuta `swipl` y parsea la salida | T03 | PLANEADO |
-| `backend/app/graph/state.py` | `VocState` y reductores | T03 | PLANEADO |
-| `backend/app/graph/build.py` | Construye el grafo con dependencias inyectadas | T03→T04 | PLANEADO |
-| `backend/app/graph/entrada.py` | Sanitiza y elige agente según la fase | T03→T04 | PLANEADO |
-| `backend/app/graph/agentes/*.py` | Subgrafos de intereses, habilidades y contexto | T03→T04 | PLANEADO |
-| `backend/app/graph/integrador.py` | `decidir()` (función pura) y enrutamiento | T03→T04 | PLANEADO |
-| `backend/app/graph/evaluar.py` | Nodo que llama a Prolog | T03→T04 | PLANEADO |
+| `backend/app/settings.py` | Configuración desde entorno y constantes (Prolog, API, grafo, textos de error; `ruta_sesiones`, `recursion_limit`) | T00→T03 | ESTABLE |
+| `backend/app/errores.py` | Jerarquía de excepciones propias (`ErrorVocAccion`, `ErrorProlog`, `ErrorGemini`, `ErrorValidacion`) | T03 | ESTABLE |
+| `backend/app/puertos.py` | Protocols (`Extractor`, `Redactor`, `EvaluadorProlog`), `ResultadoEvaluacion` y contenedor `Dependencias` | T03 | ESTABLE |
+| `backend/app/log_config.py` | Logging `clave=valor`, sin texto del estudiante | T03→T07 | CREADO |
+| `backend/app/main.py` | `crear_app`, lifespan (SQLite + checkpointer estricto), candados por sesión (solo sesiones existentes), endpoints `/sesion`, `/mensaje`, `/salud`, errores `{"detalle"}` sin eco; sin lógica de negocio | T03→T08 | CREADO |
+| `backend/app/prolog_runner.py` | `PrologRunner`: forma de los hechos, `swipl` en `to_thread`, temporal con uuid (fallo de escritura → `ErrorProlog`), parseo D33 | T03 | ESTABLE |
+| `backend/app/graph/state.py` | `VocState`, `Fase`, `Accion` y reductores `merge_dict`, `union` | T03 | ESTABLE |
+| `backend/app/graph/build.py` | `build_graph`, registro `AGENTES`, `presentacion` passthrough, `config_turno` | T03→T04 | CREADO |
+| `backend/app/graph/entrada.py` | Normaliza la entrada y elige agente según la fase (`ruta_por_fase`) | T03→T04 | CREADO |
+| `backend/app/graph/agentes/*.py` | Subgrafos stub de intereses, habilidades y contexto (`ensamblar_subgrafo` en `__init__.py`) | T03→T04 | CREADO |
+| `backend/app/graph/integrador.py` | Stub que avanza fases y `ruta_por_accion`; `decidir()` en T04 | T03→T04 | CREADO |
+| `backend/app/graph/evaluar.py` | Nodo que llama a Prolog; ante fallo deja `resultados=None` | T03→T04 | CREADO |
 | `backend/app/graph/presentacion.py` | Empates, desacuerdos y cobertura (funciones puras) | T04 | PLANEADO |
-| `backend/app/graph/redactor.py` | Nodo redactor | T03→T06 | PLANEADO |
+| `backend/app/graph/redactor.py` | Nodo redactor (texto fijo por fase y progreso) | T03→T06 | CREADO |
 | `backend/app/atomos.py` | Fuente única de átomos válidos | T04 | PLANEADO |
 | `backend/app/validator.py` | Lista blanca, clamp y sanitización | T04 | PLANEADO |
 | `backend/app/templates.py` | Textos de respaldo | T04 | PLANEADO |
 | `backend/app/gemini_client.py` | Extractor y redactor Gemini, breaker, caché, modos | T06 | PLANEADO |
-| `backend/tests/` | Tests unitarios, de grafo y de caída | T03→T07 | PLANEADO |
-| `docs/grafo.md` | Diagrama Mermaid del grafo real | T03 | PLANEADO |
+| `backend/tests/` | Tests unitarios, de grafo y de caída (T03: `test_prolog_runner`, `test_grafo`, `test_api`) | T03→T07 | CREADO |
+| `docs/grafo.md` | Diagrama Mermaid del grafo real (generado por `scripts/exportar_grafo.py`) | T03 | ESTABLE |
 | `frontend/index.html`, `app.js`, `styles.css` | Interfaz de chat | T05→T08 | PLANEADO |
 | `scripts/arrancar.ps1`, `scripts/arrancar.sh`, `README.md` | Arranque en un paso y guía de instalación | T09 | PLANEADO |
 
@@ -120,3 +124,9 @@ Una línea por decisión: `ID · fecha · ticket · decisión — motivo`.
 - D34 · 2026-12-09 · T02 · Un error de carga o de ejecución nunca termina con código 0: `swipl --on-error=status --on-warning=status -q -f none -F none -s … -g "ejecutar_evaluacion(e1)" -t halt` (validado con 11.0.2: inexistente y sintaxis rota → 1, objetivo que falla → 1, excepción → 2) — el backend distingue fallo de resultado vacío.
 - D35 · 2026-12-09 · T02 · `ing_sistemas` pasa a `[informatica-0.5, gestion-0.35, matematica-0.15]` (habilidades sin cambios), justificado con el objetivo II, la competencia específica a y los cursos de gestión de la fuente; criterio del equipo (D31) — los 7 perfiles dan el ranking esperado.
 - D36 · 2026-12-09 · T02 · El orden de los hechos de sesión es libre: los hechos intercalados no causan avisos ni error (cada especialista declara `discontiguous` los 5 predicados de sesión); `--on-warning=status` se mantiene — el estado de LangGraph acumula hechos en el orden de la conversación y un orden válido no es una entrada rota (revisión T02, R1; decisión del COORD).
+- D37 · 2026-12-09 · T03 · `prolog_runner` usa `subprocess.run` (lista de argumentos, sin shell, timeout) dentro de `asyncio.to_thread` en lugar de `asyncio.create_subprocess_exec`; un fallo al escribir el temporal también es `ErrorProlog` — en Windows `create_subprocess_exec` exige el bucle Proactor y su cancelación es frágil; `run` mata y recoge el proceso al vencer el tiempo (probado: sin proceso ni temporal huérfano).
+- D38 · 2026-12-09 · T03 · Checkpointer `AsyncSqliteSaver` con `JsonPlusSerializer(allowed_msgpack_modules=None)` (msgpack estricto), con test que lo fija — al leer solo deserializa tipos seguros; el estado solo tiene primitivos; sin tocar `os.environ`.
+- D39 · 2026-12-09 · T03 · Un `asyncio.Lock` por sesión en `main.py`, solo para sesiones que existen en el checkpointer; la existencia se vuelve a comprobar dentro del candado y `DELETE` lo libera dentro del propio candado — dos turnos simultáneos de la misma sesión leerían el mismo checkpoint y se perdería uno (comprobado); los ids inexistentes no dejan entrada, y como los `session_id` son uuid del servidor nunca reutilizados, liberar no permite turnos simultáneos.
+- D40 · 2026-12-09 · T03 · `recursion_limit` configurable (`RECURSION_LIMIT`, defecto 12; un turno usa 6 pasos del grafo padre) y pasado en cada invocación con `config_turno`; `RUTA_SESIONES` configurable y debe terminar en `.sqlite` — límite probado y base fuera del control de versiones.
+- D41 · 2026-12-09 · T03 · API: toda respuesta de error es `{"detalle": <texto fijo>}` sin eco de la petición (422 de validación o JSON mal formado, 404 de sesión o ruta, 405, 500); `DELETE` responde 204; un fallo de Prolog es 200 con mensaje amable; `GET /sesion/{id}` devuelve `{session_id, fase, creencias}` (CONTRATO §6) — el estudiante nunca ve una traza ni su propio texto reflejado (revisión T03, R1).
+- D42 · 2026-12-09 · T03 · Anclar `langgraph-checkpoint==4.3.2` y `aiosqlite==0.22.1` como dependencias directas — se importan en `main.py` (D15).
