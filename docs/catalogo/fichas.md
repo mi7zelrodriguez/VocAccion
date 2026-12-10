@@ -19,10 +19,10 @@ Fuente de los hechos de `prolog/catalogo.pl` (T02). Formato de ficha: `CONTRATO.
 - **Carrera (id Prolog):** `ing_sistemas`
 - **Nombre visible:** Ingeniería de Sistemas
 - **Institución(es) / ciudad:** ULADECH Católica, Chimbote (`src_ing_sistemas_1`); Minedu, Catálogo Nacional de la Oferta Formativa, alcance nacional (`src_ing_sistemas_2`).
-- **Intereses y pesos:** `informatica-0.6, matematica-0.25, gestion-0.15`
-  - `informatica-0.6`: el objetivo académico II y las competencias específicas a, c y d giran en torno a gestionar y optimizar las TIC en las organizaciones; el perfil de egreso (puntos 2 y 4) repite el uso de TIC (`src_ing_sistemas_1`, §1.4, §1.6 y §1.8, pág. 12–14).
-  - `matematica-0.25`: el perfil de ingreso pide conocimientos básicos de Matemática (§1.7, pág. 13); el plan incluye Matemática y lógica, Estadística, Cálculo diferencial e integral y Física I–II (§1.9.1, pág. 14–15), en parte **inferido de nombres de curso** (`src_ing_sistemas_1`).
-  - `gestion-0.15`: el objetivo II habla de optimizar procesos organizacionales y la competencia específica a de automatizar procesos de las organizaciones (§1.4 y §1.6, pág. 12–13); el plan suma Administración de empresas, Inteligencia de negocios y Gestión de ERP (pág. 15–16) (`src_ing_sistemas_1`).
+- **Intereses y pesos:** `informatica-0.5, gestion-0.35, matematica-0.15` (ajustado en T02, D35; criterio del equipo, D31)
+  - `informatica-0.5`: el objetivo académico II y las competencias específicas a, c y d giran en torno a gestionar y optimizar las TIC en las organizaciones; el perfil de egreso (puntos 2 y 4) repite el uso de TIC (`src_ing_sistemas_1`, §1.4, §1.6 y §1.8, pág. 12–14).
+  - `gestion-0.35`: segunda área por prominencia: el objetivo II pone las TIC al servicio de optimizar los procesos organizacionales y la competencia específica a pide automatizar procesos de las organizaciones (§1.4 y §1.6, pág. 12–13); el plan suma Administración de empresas, Inteligencia de negocios y Gestión de ERP (pág. 15–16) (`src_ing_sistemas_1`). La orientación de la fuente es la ingeniería de sistemas aplicada a la organización, no solo la técnica.
+  - `matematica-0.15`: el perfil de ingreso pide conocimientos básicos de Matemática (§1.7, pág. 13); el plan incluye Matemática y lógica, Estadística, Cálculo diferencial e integral y Física I–II (§1.9.1, pág. 14–15), en parte **inferido de nombres de curso** (`src_ing_sistemas_1`). Es base instrumental, no el eje de los objetivos ni de las competencias específicas.
 - **Habilidades (3):** `analisis_logico, programacion_tecnica, trabajo_equipo`
   - `analisis_logico`: cursos Matemática y lógica y Algoritmos y estructura de datos (§1.9.1, pág. 14), **inferido de nombres de curso**; la competencia genérica C pide proponer alternativas para resolver problemas (§1.5, pág. 12) (`src_ing_sistemas_1`).
   - `programacion_tecnica`: cursos Técnicas de programación, Programación visual I–II e Ingeniería de software I–II (§1.9.1, pág. 14–15), **inferido de nombres de curso** (`src_ing_sistemas_1`); la unidad de competencia 5 del programa técnico es programar componentes de soluciones TI (`src_ing_sistemas_2`, PDF p. 5).
@@ -165,7 +165,7 @@ Fuente de los hechos de `prolog/catalogo.pl` (T02). Formato de ficha: `CONTRATO.
 
 | id | perfil_interes | perfil_habilidad | metas | rutas | movilidad | fuentes |
 |---|---|---|---|---|---|---|
-| ing_sistemas | [informatica-0.6, matematica-0.25, gestion-0.15] | [analisis_logico, programacion_tecnica, trabajo_equipo] | innovar_tecnologia, investigar | universitaria, tecnica | peru | src_ing_sistemas_1, src_ing_sistemas_2 |
+| ing_sistemas | [informatica-0.5, gestion-0.35, matematica-0.15] | [analisis_logico, programacion_tecnica, trabajo_equipo] | innovar_tecnologia, investigar | universitaria, tecnica | peru | src_ing_sistemas_1, src_ing_sistemas_2 |
 | enfermeria | [ciencias_naturales-0.8, comunicacion-0.2] | [comunicacion_oral, organizacion_liderazgo, analisis_logico] | ayudar_personas, investigar | universitaria, tecnica | peru | src_enfermeria_1, src_enfermeria_2 |
 | administracion | [gestion-0.7, matematica-0.15, comunicacion-0.15] | [organizacion_liderazgo, trabajo_equipo, comunicacion_oral] | emprender, investigar | universitaria, tecnica | peru | src_administracion_1, src_administracion_2 |
 | comunicacion_social | [comunicacion-0.65, gestion-0.2, arte_diseno-0.15] | [comunicacion_oral, trabajo_equipo, creatividad] | emprender, investigar | universitaria | peru | src_comunicacion_social_1 |

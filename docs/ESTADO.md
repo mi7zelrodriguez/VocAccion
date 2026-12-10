@@ -2,7 +2,7 @@
 
 **Fuente de verdad del estado.** Vive en el repo y se actualiza **siempre, antes del commit** de cada ticket. Tras el push se copia a mano al Proyecto de Claude, reemplazando la copia anterior. Regla completa en `FLUJO.md`, sección 4.
 
-**Última sincronización:** T01 CERRADO · 2026-12-09
+**Última sincronización:** T02 CERRADO · 2026-12-09
 
 **Estados:** `PENDIENTE` · `EN CURSO` · `EN REVISIÓN` · `CAMBIOS` · `CERRADO`
 
@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | T00 | Preparación del repo y del entorno | CERRADO | ligera | 1 |
 | T01 | Catálogo: 5 carreras con fuentes | CERRADO | ligera + humana | 1 |
-| T02 | Núcleo Prolog | PENDIENTE | completa | — |
+| T02 | Núcleo Prolog | CERRADO | completa | 2 |
 | T03 | Esqueleto LangGraph, estado y persistencia | PENDIENTE | ligera | — |
 | T04 | Agentes especialistas y supervisor (sin Gemini) | PENDIENTE | completa | — |
 | T05 | Frontend v1 y Hito 1 | PENDIENTE | ligera | — |
@@ -21,22 +21,21 @@
 | T10 | Evaluación y cierre | PENDIENTE | completa | — |
 
 ## Ticket actual
-Ninguno (T01 cerrado; siguiente: T02).
+Ninguno (T02 cerrado; siguiente: T03).
 
 ## Deuda técnica abierta
 - MENOR · T00 · `PYTHON_MINIMO` vive en `scripts/verificar_entorno.py` y no en `settings.py` (justificado: se comprueba antes de importar settings).
-- MENOR · T01 (R3) → T02 · `movilidad_ok(indistinto, C)` solo funciona con `C` ligada; T02 lo blinda con `carrera(C)` y añade un test.
 - MENOR · T01 · Fuentes más sólidas para Enfermería (solo plan de estudios), Comunicación (UNICA, Ica) y Diseño (UTP, Lima, sin fecha visible); tras T02, si sobra tiempo.
+- MENOR · T04 · cobertura_minima está en catalogo.pl; test que verifique que coincide con COBERTURA_MINIMA de settings.py.
 - MENOR · T06 · Verificar con el SDK instalado si el esquema exige tipos en minúscula (los bloques de §5 usan `OBJECT`; no se tocaron).
-- DISEÑO · T02 · `compatible_contexto` exige meta, formación y movilidad a la vez: si falta uno de los tres, desaparece la compatibilidad de meta. Se decide al abrir T02.
 
 ## Bloqueos
 (ninguno)
 
 ## Última sesión
-2026-12-09 · T01 · IMPL (Opus): catálogo de 5 carreras en `docs/catalogo/fichas.md` (ing_sistemas, enfermeria, administracion, comunicacion_social, diseno_grafico), con 9 fuentes oficiales abiertas el 2026-12-09 y una tabla resumen para T02.
-`CONTRATO.md`: §1 átomos CONGELADOS, §5 esquema de la fase intereses, §4 regla de `indistinto` (`movilidad_ok/2`), §0 fila 7. Decisiones D22–D31.
-Revisión ligera + humana: APROBADO en la ronda 1 (0 bloqueantes, 0 importantes, 4 menores: R1–R3 corregidos y R4 en este cierre; R3 pasa a deuda de T02). 50 tests y ruff en verde.
+2026-12-09 · T02 · IMPL (Sonnet), REV (Opus): núcleo Prolog en 5 archivos (`catalogo.pl`, `intereses.pl`, `habilidades.pl`, `contexto.pl` con `evaluar_contexto/5`, `integrador.pl`), 7 perfiles con `esperado.json` y `prolog/tests/test_nucleo.py` (56 tests; 106 en total). D32–D36.
+Revisión completa: ronda 1 CAMBIOS_REQUERIDOS (R1 importante: hechos intercalados daban código ≠ 0 → D36 `discontiguous`; R2–R5 menores); ronda 2 APROBADO. R6 (CONTRATO afirma CI Linux) cerrado sin cambios: CI Linux en verde, verificada por el usuario.
+Documentos: CONTRATO (§2, §3, §4, §6, §8), ARQUITECTURA (Prolog modular, tabla de agentes), PLAN (T02: 7 perfiles), fichas (`ing_sistemas`, D35), CLAUDE.md (comando D34).
 
 ## Mapa del código
 
@@ -48,16 +47,16 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `.github/workflows/ci.yml` | Corre `ruff`, `pytest` y `verificar_entorno.py --sin-red` (Python 3.13, SWI-Prolog por PPA) | T00 | ESTABLE |
 | `requirements.txt`, `.env.example` | Dependencias ancladas y variables de entorno | T00 | ESTABLE |
 | `requirements-dev.txt` | Dependencias de desarrollo y CI ancladas (`pytest`, `pytest-asyncio`, `ruff`) | T00 | ESTABLE |
-| `pyproject.toml` | Configuración de `ruff` y `pytest` (imports `backend.app.*` desde la raíz) | T00 | ESTABLE |
+| `pyproject.toml` | Configuración de `ruff` y `pytest` (imports `backend.app.*` desde la raíz; `testpaths` incluye `prolog/tests`) | T00, T02 | ESTABLE |
 | `.gitignore`, `.gitattributes` | Archivos ignorados (secretos, SQLite, temporales, `traspasos/`) y finales de línea LF | T00 | ESTABLE |
 | `backend/tests/test_humo.py` | Humo: imports, estructura de carpetas, `.env.example`, versiones exactas | T00 | ESTABLE |
-| `docs/catalogo/fichas.md` | Fichas de las 5 carreras con fuentes | T01 | ESTABLE |
-| `prolog/catalogo.pl` | Datos: carreras, perfiles, rutas, fuentes | T02 | PLANEADO |
-| `prolog/intereses.pl` | `puntaje_interes/4` | T02 | PLANEADO |
-| `prolog/habilidades.pl` | `puntaje_habilidad/4` | T02 | PLANEADO |
-| `prolog/contexto.pl` | `compatible_contexto/5` | T02 | PLANEADO |
-| `prolog/integrador.pl` | `base_vocacional/7` y `ejecutar_evaluacion/1` | T02 | PLANEADO |
-| `prolog/tests/` | Perfiles ficticios y runner de pruebas | T02 | PLANEADO |
+| `docs/catalogo/fichas.md` | Fichas de las 5 carreras con fuentes (pesos de `ing_sistemas` ajustados en T02, D35) | T01, T02 | ESTABLE |
+| `prolog/catalogo.pl` | Datos: carreras, perfiles, metas, rutas, movilidad, fuentes, `cobertura_minima/1`, `nivel_maximo/1` | T02 | ESTABLE |
+| `prolog/intereses.pl` | `evidencia_interes/5`, `puntaje_interes/4` | T02 | ESTABLE |
+| `prolog/habilidades.pl` | `evidencia_habilidad/4`, `puntaje_habilidad/4` | T02 | ESTABLE |
+| `prolog/contexto.pl` | `movilidad_ok/2`, `evaluar_contexto/5` (meta, formacion, movilidad) | T02 | ESTABLE |
+| `prolog/integrador.pl` | `base_vocacional/7` y `ejecutar_evaluacion/1` (salida D33 en UTF-8) | T02 | ESTABLE |
+| `prolog/tests/` | `perfiles/p1..p7.pl`, `esperado.json` y `test_nucleo.py` (pytest lanza `swipl` con el comando D34) | T02 | ESTABLE |
 | `backend/app/settings.py` | Configuración desde entorno y constantes (`MAX_ACLARACIONES`, umbrales) | T00→T03 | CREADO |
 | `backend/app/errores.py` | Jerarquía de excepciones propias | T03 | PLANEADO |
 | `backend/app/puertos.py` | Protocols (`Extractor`, `Redactor`, `EvaluadorProlog`) y contenedor `Dependencias` | T03 | PLANEADO |
@@ -116,3 +115,8 @@ Una línea por decisión: `ID · fecha · ticket · decisión — motivo`.
 - D29 · 2026-12-09 · T01 · `trabajo_equipo` puede aparecer en hasta 4 carreras (las demás habilidades, en 1 a 3) — tiene respaldo explícito en 4 fuentes; el límite era una heurística de discriminación, no del contrato.
 - D30 · 2026-12-09 · T01 · Nombre visible de `comunicacion_social`: "Ciencias de la Comunicación", el de la fuente; el id es solo técnico.
 - D31 · 2026-12-09 · T01 · Los pesos de interés son criterio del equipo, respaldados cualitativamente por las fuentes y no tomados de ellas; múltiplos de 0.05 y 2 o 3 áreas por carrera por la cobertura mínima de §4 — T02 los pone a prueba con los 6 perfiles ficticios.
+- D32 · 2026-12-09 · T02 · `evaluar_contexto(+E, ?C, -Dimension, -Valor, -Estado)` reemplaza a `compatible_contexto/5`: meta, formación y movilidad independientes (sin hecho del estudiante no hay línea); estados `coincide`, `no_registrado` y `sin_datos`; con `indistinto` es `coincide` si `movilidad_ok` y se muestra `indistinto` — antes, si faltaba un dato desaparecía todo el contexto.
+- D33 · 2026-12-09 · T02 · Formato de salida: `CARRERA|id|nombre`, `VOCACIONAL|id|interes|habilidad|base|ni|nh`, `TRAZA|id|interes|area|valor|peso`, `TRAZA|id|habilidad|hab|valor|-`, `CONTEXTO|id|dimension|valor|estado` y `FUENTE|id_carrera|id_fuente|titulo|url|fecha` (todas las fuentes); en la API, `contexto:[{carrera,dimension,valor,estado}]` y `fuentes:[{carrera,id,titulo,url,fecha}]` — el nombre visible y las fuentes por carrera llegan de Prolog, sin duplicar el catálogo en el backend.
+- D34 · 2026-12-09 · T02 · Un error de carga o de ejecución nunca termina con código 0: `swipl --on-error=status --on-warning=status -q -f none -F none -s … -g "ejecutar_evaluacion(e1)" -t halt` (validado con 11.0.2: inexistente y sintaxis rota → 1, objetivo que falla → 1, excepción → 2) — el backend distingue fallo de resultado vacío.
+- D35 · 2026-12-09 · T02 · `ing_sistemas` pasa a `[informatica-0.5, gestion-0.35, matematica-0.15]` (habilidades sin cambios), justificado con el objetivo II, la competencia específica a y los cursos de gestión de la fuente; criterio del equipo (D31) — los 7 perfiles dan el ranking esperado.
+- D36 · 2026-12-09 · T02 · El orden de los hechos de sesión es libre: los hechos intercalados no causan avisos ni error (cada especialista declara `discontiguous` los 5 predicados de sesión); `--on-warning=status` se mantiene — el estado de LangGraph acumula hechos en el orden de la conversación y un orden válido no es una entrada rota (revisión T02, R1; decisión del COORD).

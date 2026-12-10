@@ -74,7 +74,7 @@ vocaccion/
 ## Comandos (ajustar si el repo cambia)
 
 ```bash
-swipl -q -s prolog/catalogo.pl -s prolog/intereses.pl -s prolog/habilidades.pl -s prolog/contexto.pl -s prolog/integrador.pl -s prolog/tests/perfil_ejemplo.pl -g "ejecutar_evaluacion(e1)" -t halt
+swipl --on-error=status --on-warning=status -q -f none -F none -s prolog/catalogo.pl -s prolog/intereses.pl -s prolog/habilidades.pl -s prolog/contexto.pl -s prolog/integrador.pl -s prolog/tests/perfiles/p1.pl -g "ejecutar_evaluacion(e1)" -t halt
 uvicorn backend.app.main:app --reload
 pytest -q   # conftest.py fuerza GEMINI_MODE=mock
 python scripts/verificar_entorno.py

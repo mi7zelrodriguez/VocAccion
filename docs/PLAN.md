@@ -60,8 +60,8 @@ Cada ticket es una tarea grande con su propio ciclo. Los criterios de aceptació
 
 ### T02 — Núcleo Prolog
 - **Depende de:** T01 · **Rev:** completa · **Modelo:** Opus
-- **Entregables:** `prolog/catalogo.pl`, `intereses.pl`, `habilidades.pl`, `contexto.pl`, `integrador.pl` según `CONTRATO.md`; 6 perfiles ficticios con ranking esperado; runner de pruebas (script que ejecuta `swipl` y compara contra lo esperado); CI lo ejecuta.
-- **Aceptación:** salida con el formato exacto de `CONTRATO.md` (`CARRERA`, `VOCACIONAL`, `TRAZA`, `CONTEXTO`, `FUENTE`); `desconocido` nunca cuenta como 0; carrera con evidencia insuficiente aparece en `CARRERA` y no en `VOCACIONAL`; los 6 perfiles dan el ranking esperado; el código de salida de `swipl` es 0 en éxito y distinto de 0 en error.
+- **Entregables:** `prolog/catalogo.pl`, `intereses.pl`, `habilidades.pl`, `contexto.pl`, `integrador.pl` según `CONTRATO.md`; 7 perfiles ficticios con ranking esperado; runner de pruebas (script que ejecuta `swipl` y compara contra lo esperado); CI lo ejecuta.
+- **Aceptación:** salida con el formato exacto de `CONTRATO.md` (`CARRERA`, `VOCACIONAL`, `TRAZA`, `CONTEXTO`, `FUENTE`); `desconocido` nunca cuenta como 0; carrera con evidencia insuficiente aparece en `CARRERA` y no en `VOCACIONAL`; los 7 perfiles dan el ranking esperado; el código de salida de `swipl` es 0 en éxito y distinto de 0 en error.
 
 ### T03 — Esqueleto LangGraph, estado y persistencia
 - **Depende de:** T02 · **Rev:** ligera (D19) · **Modelo:** Opus

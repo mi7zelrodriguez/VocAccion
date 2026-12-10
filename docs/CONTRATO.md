@@ -42,6 +42,8 @@ prefiere_formacion(e1, universitaria).
 movilidad(e1, peru).
 ```
 
+**Formato del archivo (T02, D36).** Hechos sin variables y en UTF-8. **El orden es libre**: los hechos de distintos predicados pueden ir intercalados (por ejemplo, en el orden de la conversación) sin avisos ni error, porque cada especialista declara `discontiguous` los 5 predicados de sesión (sección 4); `--on-warning=status` se mantiene. Un hecho repetido no cuenta dos veces (sección 4).
+
 Política de datos faltantes:
 - **Intereses:** lo no mencionado, **después de que el estudiante confirme su lista** ("¿algo más que te guste?"), se registra con nivel 0. Antes de confirmar, no se escribe nada.
 - **Habilidades:** lo no mencionado o sin experiencia se registra como `desconocido`.
@@ -60,83 +62,166 @@ ruta(ing_sistemas, universitaria).
 ruta(ing_sistemas, tecnica).
 soporta_movilidad(ing_sistemas, peru).
 soporta_movilidad(ing_sistemas, extranjero).
-fuente(ing_sistemas, src_ejemplo_1).
+fuente(ing_sistemas, src_ejemplo_1).            % una carrera puede tener varias fuente/2
+fuente(ing_sistemas, src_ejemplo_2).
 fuente_doc(src_ejemplo_1, 'Título de la fuente', 'https://...', '2026-12-01').
+fuente_doc(src_ejemplo_2, 'Otra fuente', 'https://...', '2026-12-01').
+
+cobertura_minima(2).   % evidencias mínimas por especialista (sección 4)
+nivel_maximo(4).       % nivel máximo de interés y habilidad (sección 1)
 ```
 
-El bloque anterior es **ilustrativo** (formato de los hechos). Los valores reales de cada carrera (por ejemplo, `ing_sistemas` no lleva `extranjero` ni `buen_ingreso`) son los de la tabla resumen de `docs/catalogo/fichas.md`.
+El bloque anterior es **ilustrativo** (formato de los hechos). Los valores reales de cada carrera (por ejemplo, `ing_sistemas` no lleva `extranjero` ni `buen_ingreso`) son los de la tabla resumen de `docs/catalogo/fichas.md`, transcrita literalmente a `prolog/catalogo.pl` (un test lo comprueba campo a campo). El catálogo nunca contiene `indistinto` ni `extranjero` (D23, D27).
 
 Reglas de contenido y ficha: sección 8.
 
-## 4. Reglas (`reglas.pl`) — versión corregida
+## 4. Reglas (`intereses.pl`, `habilidades.pl`, `contexto.pl`, `integrador.pl`)
 
-> Aviso: escrito sin poder ejecutar SWI-Prolog. **Validar el día 1** con `swipl` y los perfiles de prueba antes de construir encima.
+Código real de `prolog/` (comentarios de cabecera omitidos), validado con SWI-Prolog 11.0.2 en T02 (Windows y CI Linux) con los 7 perfiles de `prolog/tests/perfiles/`. Los archivos no usan `module/2`: todos se cargan en `user`. **Cada especialista declara `dynamic` los hechos de sesión que usa y `discontiguous` los 5 predicados de sesión** (también los de otros agentes, D36), para poder cargarse solo con `catalogo.pl` y una sesión completa en cualquier orden, sin errores ni avisos. `cobertura_minima/1` y `nivel_maximo/1` viven en `catalogo.pl`.
+
+**Hechos repetidos.** Un hecho de sesión repetido (o dos niveles para la misma área o habilidad) cuenta **una sola vez**: la evidencia se toma con `once/1` por área o habilidad, y el contexto con `distinct/2` por valor.
 
 ```prolog
-:- dynamic interes/3, habilidad/3, meta/2, prefiere_formacion/2, movilidad/2.
+% intereses.pl — AGENTE 1: promedio ponderado solo sobre evidencia conocida (renormaliza pesos)
+:- dynamic interes/3.
+:- discontiguous interes/3, habilidad/3, meta/2, prefiere_formacion/2, movilidad/2.  % D36
 
-cobertura_minima(2).
-
-% AGENTE 1: promedio ponderado solo sobre evidencia conocida (renormaliza pesos)
-puntaje_interes(E, C, P, N) :-
+% evidencia_interes(+E, ?C, -Area, -Peso, -V): área del perfil de C con nivel numérico.
+evidencia_interes(E, C, Area, Peso, V) :-
     perfil_interes(C, Pares),
-    findall(Peso-V, (member(Area-Peso, Pares), interes(E, Area, V), number(V)), Ev),
+    member(Area-Peso, Pares),
+    once(( interes(E, Area, V), number(V) )).
+
+% puntaje_interes(+E, ?C, -P, -N)
+puntaje_interes(E, C, P, N) :-
+    carrera(C),
+    findall(Peso-V, evidencia_interes(E, C, _, Peso, V), Ev),
     length(Ev, N), cobertura_minima(Min), N >= Min,
+    nivel_maximo(Max),
     findall(Peso, member(Peso-_, Ev), Ps), sum_list(Ps, SP),
-    findall(X, (member(Peso-V, Ev), X is Peso * V / 4.0), Xs), sum_list(Xs, SX),
+    findall(X, ( member(Peso-V, Ev), X is Peso * V / Max ), Xs), sum_list(Xs, SX),
     P is SX / SP.
 
-% AGENTE 2: promedio sobre habilidades con nivel conocido; 'desconocido' no cuenta
-puntaje_habilidad(E, C, P, N) :-
-    perfil_habilidad(C, Hs),
-    findall(V, (member(Hab, Hs), habilidad(E, Hab, V), number(V)), Vs),
-    length(Vs, N), cobertura_minima(Min), N >= Min,
-    sum_list(Vs, S),
-    P is S / (4.0 * N).
+% habilidades.pl — AGENTE 2: promedio sobre habilidades con nivel conocido; 'desconocido' no cuenta
+:- dynamic habilidad/3.
+:- discontiguous interes/3, habilidad/3, meta/2, prefiere_formacion/2, movilidad/2.  % D36
 
-% INTEGRADOR: núcleo vocacional 50/50
+% evidencia_habilidad(+E, ?C, -Hab, -V): habilidad del perfil de C con nivel numérico.
+evidencia_habilidad(E, C, Hab, V) :-
+    perfil_habilidad(C, Hs),
+    member(Hab, Hs),
+    once(( habilidad(E, Hab, V), number(V) )).
+
+% puntaje_habilidad(+E, ?C, -P, -N)
+puntaje_habilidad(E, C, P, N) :-
+    carrera(C),
+    findall(V, evidencia_habilidad(E, C, _, V), Vs),
+    length(Vs, N), cobertura_minima(Min), N >= Min,
+    nivel_maximo(Max), sum_list(Vs, S),
+    P is S / (Max * N).
+
+% contexto.pl — AGENTE 3: contexto por dimensión, separado del núcleo (no altera el puntaje)
+:- dynamic meta/2, prefiere_formacion/2, movilidad/2.
+:- discontiguous interes/3, habilidad/3, meta/2, prefiere_formacion/2, movilidad/2.  % D36
+
+% movilidad_ok(?M, ?C): 'indistinto' (solo del estudiante) vale para toda carrera con alguna movilidad.
+movilidad_ok(M, C) :- M == indistinto, !, carrera(C), once(soporta_movilidad(C, _)).
+movilidad_ok(M, C) :- soporta_movilidad(C, M).
+
+% valor_estudiante(+E, ?Dimension, -Valor)
+valor_estudiante(E, meta, V)      :- distinct(V, meta(E, V)).
+valor_estudiante(E, formacion, V) :- distinct(V, prefiere_formacion(E, V)).
+valor_estudiante(E, movilidad, V) :- distinct(V, movilidad(E, V)).
+
+% registra(+Dimension, ?C, +Valor): la carrera C registra ese valor en el catálogo.
+registra(meta, C, V)      :- relacion_meta(C, V).
+registra(formacion, C, V) :- ruta(C, V).
+registra(movilidad, C, V) :- movilidad_ok(V, C).
+
+% estado_contexto(+Dimension, +C, +Valor, -Estado)
+estado_contexto(D, C, V, coincide)      :- once(registra(D, C, V)), !.
+estado_contexto(D, _, V, no_registrado) :- once(registra(D, _, V)), !.
+estado_contexto(_, _, _, sin_datos).
+
+% evaluar_contexto(+E, ?C, -Dimension, -Valor, -Estado)
+evaluar_contexto(E, C, Dimension, Valor, Estado) :-
+    carrera(C),
+    valor_estudiante(E, Dimension, Valor),
+    estado_contexto(Dimension, C, Valor, Estado).
+
+% integrador.pl — INTEGRADOR: núcleo vocacional 50/50 y salida para el backend
+% base_vocacional(+E, ?C, -Base, -I, -H, -NI, -NH)
 base_vocacional(E, C, Base, I, H, NI, NH) :-
     puntaje_interes(E, C, I, NI),
     puntaje_habilidad(E, C, H, NH),
-    Base is 0.5 * I + 0.5 * H.
+    Base is (I + H) / 2.
 
-% AGENTE 3: contexto, separado del núcleo (no altera el puntaje)
-compatible_contexto(E, C, Meta, Formacion, Movilidad) :-
-    meta(E, Meta),            relacion_meta(C, Meta),
-    prefiere_formacion(E, Formacion), ruta(C, Formacion),
-    movilidad(E, Movilidad),  soporta_movilidad(C, Movilidad).
-    % T02 sustituye la última línea por: movilidad(E, Movilidad), movilidad_ok(Movilidad, C).
-
-% SALIDA para el backend
+% ejecutar_evaluacion(+E): escribe en user_output (UTF-8) el formato de abajo; falla si una
+% carrera no tiene nombre o una fuente no tiene documento (código de salida distinto de 0).
 ejecutar_evaluacion(E) :-
-    forall(carrera(C), format('CARRERA|~w~n', [C])),
+    set_stream(user_output, encoding(utf8)),
+    emitir_carreras, emitir_vocacional(E), emitir_trazas(E), emitir_contexto(E), emitir_fuentes.
+
+emitir_carreras :-
+    forall(carrera(C), ( once(nombre_carrera(C, Nombre)),
+                         format('CARRERA|~w|~w~n', [C, Nombre]) )).
+emitir_vocacional(E) :-
     forall(base_vocacional(E, C, Base, I, H, NI, NH),
-           format('VOCACIONAL|~w|~4f|~4f|~4f|~w|~w~n', [C, I, H, Base, NI, NH])),
-    forall(( perfil_interes(C, Pares), member(Area-Peso, Pares),
-             interes(E, Area, V), number(V) ),
+           format('VOCACIONAL|~w|~4f|~4f|~4f|~w|~w~n', [C, I, H, Base, NI, NH])).
+emitir_trazas(E) :-   % la misma evidencia que los puntajes: 'desconocido' nunca aparece
+    forall(evidencia_interes(E, C, Area, Peso, V),
            format('TRAZA|~w|interes|~w|~w|~2f~n', [C, Area, V, Peso])),
-    forall(( perfil_habilidad(C, Hs), member(Hab, Hs),
-             habilidad(E, Hab, V), number(V) ),
-           format('TRAZA|~w|habilidad|~w|~w|-~n', [C, Hab, V])),
-    forall(compatible_contexto(E, C, M, F, Mo),
-           ( ( fuente(C, Fid) -> true ; Fid = sin_fuente ),
-             format('CONTEXTO|~w|~w|~w|~w|~w~n', [C, M, F, Mo, Fid]) )),
-    forall(fuente_doc(Id, T, U, Fe),
-           format('FUENTE|~w|~w|~w|~w~n', [Id, T, U, Fe])).
+    forall(evidencia_habilidad(E, C, Hab, V),
+           format('TRAZA|~w|habilidad|~w|~w|-~n', [C, Hab, V])).
+emitir_contexto(E) :-
+    forall(evaluar_contexto(E, C, Dimension, Valor, Estado),
+           format('CONTEXTO|~w|~w|~w|~w~n', [C, Dimension, Valor, Estado])).
+emitir_fuentes :-     % todas las fuentes de cada carrera
+    forall(( carrera(C), fuente(C, Fid) ),
+           ( once(fuente_doc(Fid, Titulo, Url, Fecha)),
+             format('FUENTE|~w|~w|~w|~w|~w~n', [C, Fid, Titulo, Url, Fecha]) )).
 ```
 
-**Movilidad `indistinto` (T01).** `indistinto` es un valor solo del estudiante y **nunca** aparece en el catálogo. Una persona con `movilidad(e1, indistinto)` es compatible con cualquier carrera que tenga al menos un `soporta_movilidad/2`. Boceto de la cláusula, **sin ejecutar; T02 la valida con swipl**:
+**Contexto por dimensión (D32).** `evaluar_contexto/5` sustituye a `compatible_contexto/5`. Las tres dimensiones (`meta`, `formacion`, `movilidad`) son independientes: si falta un hecho del estudiante, esa dimensión no produce línea y las demás siguen. Una línea por carrera, dimensión y valor del estudiante (varias metas, varias líneas). Estados:
 
-```prolog
-movilidad_ok(indistinto, C) :- !, once(soporta_movilidad(C, _)).
-movilidad_ok(M, C) :- soporta_movilidad(C, M).
+| Estado | Significa |
+|---|---|
+| `coincide` | La carrera registra ese valor en el catálogo. |
+| `no_registrado` | Otra carrera lo registra, esta no. |
+| `sin_datos` | Ninguna carrera lo registra (por ejemplo, `buen_ingreso`, `extranjero`). |
+
+Con `movilidad(e1, indistinto)` el estado es `coincide` en toda carrera con `movilidad_ok` y el valor mostrado es `indistinto`. `movilidad_ok/2` usa la guarda `M == indistinto` (no unifica en la cabeza): con `C` libre devuelve cada carrera una vez, y con `M` libre no fuerza `indistinto`.
+
+### Formato de salida (D33)
+
+Una línea por hecho, campos separados por `|`, sin `|` dentro de los campos. Número exacto de campos por tipo:
+
+| Línea | Campos | Ejemplo |
+|---|---|---|
+| `CARRERA\|id\|nombre` | 3 | `CARRERA\|ing_sistemas\|Ingeniería de Sistemas` |
+| `VOCACIONAL\|id\|interes\|habilidad\|base\|ni\|nh` | 7 | `VOCACIONAL\|ing_sistemas\|0.6125\|0.8333\|0.7229\|3\|3` (4 decimales) |
+| `TRAZA\|id\|interes\|area\|valor\|peso` | 6 | `TRAZA\|ing_sistemas\|interes\|informatica\|4\|0.50` |
+| `TRAZA\|id\|habilidad\|hab\|valor\|-` | 6 | `TRAZA\|ing_sistemas\|habilidad\|analisis_logico\|4\|-` |
+| `CONTEXTO\|id\|dimension\|valor\|estado` | 5 | `CONTEXTO\|enfermeria\|meta\|innovar_tecnologia\|no_registrado` |
+| `FUENTE\|id_carrera\|id_fuente\|titulo\|url\|fecha` | 6 | una línea por cada `fuente/2` de cada carrera (todas) |
+
+`TRAZA` solo lleva evidencia numérica: `desconocido` nunca aparece. La salida es UTF-8 en Windows y Linux, también con `LC_ALL=C` (lo fuerza `set_stream/2`); en Windows las líneas terminan en `\r\n` y el backend debe usar `splitlines()`.
+
+### Ejecución y códigos de salida (D34)
+
+Comando real, validado con SWI-Prolog 11.0.2 (ejecutar con `cwd` en `prolog/` o pasar rutas absolutas; cada ruta es un argumento aparte, sin `shell`):
+
+```
+swipl --on-error=status --on-warning=status -q -f none -F none -s catalogo.pl -s intereses.pl -s habilidades.pl -s contexto.pl -s integrador.pl -s <carpeta_temporal>/<uuid>.pl -g "ejecutar_evaluacion(e1)" -t halt
 ```
 
-Nota (revisión T01, R3): el boceto solo es correcto con `C` y `M` ligadas, como ocurre dentro de `compatible_contexto`. **T02: ligar C con carrera(C) y añadir un test** (por ejemplo, `movilidad_ok(indistinto, C) :- !, carrera(C), once(soporta_movilidad(C, _)).`).
+- `-f none -F none`: no carga archivos de inicio del usuario ni del sistema (resultado reproducible).
+- `--on-error=status --on-warning=status`: un error o aviso al cargar (sintaxis rota, archivo inexistente) hace que `halt` termine con código distinto de 0.
+- Un objetivo `-g` que falla termina con código 1 y uno que lanza una excepción con código 2.
+- **Regla:** un error de carga o de ejecución nunca termina con código 0. El backend verifica código de salida y `stderr` (vacío en éxito); timeout 5 s.
+- **Con código distinto de 0 el backend descarta TODA la salida** (`stdout` completo), aunque contenga líneas válidas: un error en tiempo de ejecución puede dejar líneas parciales (por ejemplo, `CARRERA`, `VOCACIONAL` y `TRAZA` antes de fallar en el contexto).
 
-En `CONTEXTO|...` la columna de movilidad muestra el valor del estudiante (`indistinto`).
-
-Ejecución: `swipl -q -s catalogo.pl -s reglas.pl -s <carpeta_temporal>/<uuid>.pl -g "ejecutar_evaluacion(e1)" -t halt`. El archivo temporal se crea con `tempfile` (nunca una ruta `/tmp` fija: el desarrollo es en Windows). Verificar **código de salida** y `stderr`; timeout 5 s. Si falla, el backend responde con un mensaje amable y conserva la sesión.
+El archivo temporal se crea con `tempfile` (nunca una ruta `/tmp` fija: el desarrollo es en Windows). Si falla, el backend responde con un mensaje amable y conserva la sesión.
 
 Interpretación en backend: una carrera en `CARRERA` y no en `VOCACIONAL` = "evidencia insuficiente" (se informa, no se oculta). Ordenar por `Base` descendente, desempatar por nombre.
 
@@ -197,7 +282,8 @@ Notas:
 | GET | `/salud` | — | `{swipl: ok/error, gemini: live/degradado/off}` |
 
 `ia_estado`: `ok`, `degradado` (se usó respaldo) o `off`. El frontend lo muestra de forma discreta.
-`resultados`: `{nucleo:[{carrera, nombre, interes, habilidad, base, cobertura:{i,h}, etiquetas:[empate|desacuerdo], trazas:[...]}], contexto:[...], fuentes:[...], insuficientes:[...]}`.
+`resultados`: `{nucleo:[{carrera, nombre, interes, habilidad, base, cobertura:{i,h}, etiquetas:[empate|desacuerdo], trazas:[...]}], contexto:[{carrera, dimension, valor, estado}], fuentes:[{carrera, id, titulo, url, fecha}], insuficientes:[...]}`.
+`contexto` y `fuentes` reflejan las líneas `CONTEXTO` y `FUENTE` de la sección 4 (D33): `estado` es `coincide`, `no_registrado` o `sin_datos`; `fuentes` lleva todas las fuentes de cada carrera.
 
 ## 7. Estado de sesión (referencia; el estado vigente es `VocState` en `ARQUITECTURA.md`)
 
@@ -262,4 +348,4 @@ Revisado por:
 - [ ] Ningún átomo fuera de la lista congelada.
 - [ ] Cada carrera tiene `fuente/2` y su `fuente_doc/4`.
 - [ ] Las áreas están repartidas: ningún área domina todas las carreras.
-- [ ] 6 perfiles ficticios (uno por cada carrera más uno "mixto") producen el ranking esperado por el equipo.
+- [ ] 7 perfiles ficticios (`prolog/tests/perfiles/p1..p7.pl`, esperado en `prolog/tests/esperado.json`) producen el ranking esperado por el equipo (T02).

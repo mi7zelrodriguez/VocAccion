@@ -20,7 +20,7 @@ known-first-party = ["backend", "scripts"]
 "scripts/verificar_entorno.py" = ["E402"]
 
 [tool.pytest.ini_options]
-testpaths = ["backend/tests"]
+testpaths = ["backend/tests", "prolog/tests"]
 # La raíz del repo en sys.path: los imports son backend.app.* (igual que
 # uvicorn backend.app.main:app) y scripts.* para el verificador.
 pythonpath = ["."]

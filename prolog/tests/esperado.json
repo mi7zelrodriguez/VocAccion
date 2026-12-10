@@ -1,0 +1,30 @@
+{
+  "p1": {
+    "ranking": ["ing_sistemas", "enfermeria", "administracion", "comunicacion_social"],
+    "insuficientes": ["diseno_grafico"]
+  },
+  "p2": {
+    "ranking": ["enfermeria", "administracion"],
+    "insuficientes": ["ing_sistemas", "comunicacion_social", "diseno_grafico"]
+  },
+  "p3": {
+    "ranking": ["administracion", "comunicacion_social", "enfermeria", "diseno_grafico"],
+    "insuficientes": ["ing_sistemas"]
+  },
+  "p4": {
+    "ranking": ["comunicacion_social", "diseno_grafico", "administracion"],
+    "insuficientes": ["ing_sistemas", "enfermeria"]
+  },
+  "p5": {
+    "ranking": ["diseno_grafico", "comunicacion_social", "administracion"],
+    "insuficientes": ["ing_sistemas", "enfermeria"]
+  },
+  "p6": {
+    "ranking": ["diseno_grafico", "comunicacion_social", "ing_sistemas"],
+    "insuficientes": ["enfermeria", "administracion"]
+  },
+  "p7": {
+    "ranking": ["ing_sistemas", "administracion", "diseno_grafico", "enfermeria"],
+    "insuficientes": ["comunicacion_social"]
+  }
+}

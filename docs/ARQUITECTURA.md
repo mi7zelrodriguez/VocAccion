@@ -24,7 +24,7 @@ La comunicación entre agentes se hace por **estado compartido** (pizarra) y por
 |---|---|---|---|---|
 | **Intereses** | Texto o chip en la fase INTERESES | `intereses{área: nivel}`, ambigüedades | `prolog/intereses.pl` | Propuesta de puntajes parciales y solicitudes de aclaración |
 | **Habilidades** | Texto o chip en la fase HABILIDADES | `habilidades{h: nivel o desconocido}` | `prolog/habilidades.pl` | Ídem |
-| **Metas y contexto** | Texto o chip en la fase CONTEXTO | metas, formación, movilidad | `prolog/contexto.pl` | Compatibilidades con fuentes (no altera el núcleo) |
+| **Metas y contexto** | Texto o chip en la fase CONTEXTO | metas, formación, movilidad | `prolog/contexto.pl` | Estado por dimensión (`coincide`, `no_registrado`, `sin_datos`); no altera el núcleo |
 | **Integrador (supervisor BDI)** | Propuestas de los tres y estado | deseos, intención pendiente, omitidos | `prolog/integrador.pl` + `decidir()` | Siguiente acción, fusión 50/50, empates y desacuerdos |
 
 El **redactor** (Gemini NLG con plantillas de respaldo) es el servicio de lenguaje del integrador.
@@ -83,16 +83,18 @@ class VocState(TypedDict, total=False):
 
 ```
 prolog/
-  catalogo.pl      % carreras, perfiles, fuentes (compartido)
-  intereses.pl     % puntaje_interes/4
-  habilidades.pl   % puntaje_habilidad/4
-  contexto.pl      % compatible_contexto/5
+  catalogo.pl      % carreras, perfiles, fuentes, cobertura_minima/1, nivel_maximo/1 (compartido)
+  intereses.pl     % evidencia_interes/5, puntaje_interes/4
+  habilidades.pl   % evidencia_habilidad/4, puntaje_habilidad/4
+  contexto.pl      % movilidad_ok/2, evaluar_contexto/5 (meta, formacion, movilidad por separado)
   integrador.pl    % base_vocacional/7 (50/50) y ejecutar_evaluacion/1
-  tests/
+  tests/           % perfiles/p1..p7.pl, esperado.json, test_nucleo.py (pytest)
 ```
 
+- Archivos sin `module/2`, cargados en `user`. Cada especialista declara `dynamic` los hechos de sesión que usa y `discontiguous` los 5 predicados de sesión (D36: orden libre de los hechos), así que carga solo con `catalogo.pl` y una sesión completa intercalada, sin errores ni avisos (lo prueba `test_nucleo.py`).
 - Los especialistas pueden ejecutar su módulo durante el turno para dar retroalimentación (cobertura, puntaje parcial).
-- La evaluación final carga todos los módulos y produce el formato de `CONTRATO.md` (`CARRERA`, `VOCACIONAL`, `TRAZA`, `CONTEXTO`, `FUENTE`).
+- La evaluación final carga todos los módulos y produce el formato de `CONTRATO.md`, sección 4 (`CARRERA`, `VOCACIONAL`, `TRAZA`, `CONTEXTO`, `FUENTE`; D33), en UTF-8.
+- Comando y códigos de salida: `CONTRATO.md`, sección 4 (D34: `--on-error=status --on-warning=status -f none -F none`; un error nunca termina con código 0).
 - Ejecutar con `asyncio.create_subprocess_exec` (sin `shell`), timeout de 5 s, archivo temporal con uuid, borrado en `finally`. Verificar código de salida y `stderr`.
 
 ## Gemini dentro de LangGraph
