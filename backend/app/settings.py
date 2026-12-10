@@ -49,6 +49,26 @@ MENSAJE_ERROR_INTERNO = "Algo salió mal de nuestro lado. Intenta de nuevo en un
 MENSAJE_PETICION_INVALIDA = "La petición no es válida. Revisa los datos enviados."
 MENSAJE_SIN_SESION = "La sesión no existe o fue borrada."
 
+# --- Agente BDI (T04, ARQUITECTURA «Agente BDI») ---
+# Intentos de una aclaración abierta (`pendiente`) antes de cerrarla con lo que haya.
+MAX_ACLARACIONES = 2
+# Repreguntas de una fase con entrada no vacía antes de avanzar o avisar.
+MAX_REPREGUNTAS = 2
+# Áreas de interés con las que ya se pide confirmación sin repreguntar.
+MIN_INTERESES = 2
+# Habilidades con nivel numérico con las que la fase avanza sola.
+MIN_HABILIDADES_AVANCE = 3
+# Nivel de una mención positiva en texto sin marcador de intensidad (CONTRATO §5).
+NIVEL_MENCION_POSITIVA = 3
+# Evidencias mínimas por especialista; igual a cobertura_minima/1 de catalogo.pl (test_atomos).
+COBERTURA_MINIMA = 2
+
+# --- Presentación (ARQUITECTURA «Presentación») ---
+UMBRAL_EMPATE = 0.05
+UMBRAL_DESACUERDO = 0.25
+# Decimales con que se comparan los puntajes de Prolog (salen con 4 decimales, D33).
+DECIMALES_COMPARACION = 4
+
 NivelLog = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 

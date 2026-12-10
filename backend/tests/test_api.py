@@ -30,6 +30,41 @@ RECURSION_LIMIT_INSUFICIENTE = 3
 CODIGO_SIN_SESION = 404
 SECRETO = "SECRETO_DEL_ESTUDIANTE_7c1"
 IDS_FALSOS = 50
+TEXTOS_A1 = (
+    "Me encanta programar y me gusta la matemática",
+    "eso es todo",
+    "Soy muy bueno en lógica, trabajo bien en equipo y se me da bien programar",
+    "quiero innovar en tecnología, universidad, en Perú",
+)
+# A2: el mismo recorrido solo con chips.
+CHIPS_A2 = (
+    "interes:informatica",
+    "nivel:4",
+    "interes:matematica",
+    "nivel:3",
+    "confirmar",
+    "habilidad:analisis_logico",
+    "nivel:4",
+    "habilidad:programacion_tecnica",
+    "nivel:3",
+    "habilidad:trabajo_equipo",
+    "nivel:3",
+    "meta:innovar_tecnologia",
+    "formacion:universitaria",
+    "movilidad:peru",
+    "continuar",
+)
+BASE_A1 = 0.7229
+OTRAS_CARRERAS = {"enfermeria", "administracion", "comunicacion_social", "diseno_grafico"}
+CHIPS_INTERESES = [
+    "interes:matematica",
+    "interes:informatica",
+    "interes:comunicacion",
+    "interes:ciencias_naturales",
+    "interes:gestion",
+    "interes:arte_diseno",
+    "omitir",
+]
 
 
 def crear_settings(tmp_path: Path, **valores: Any) -> Settings:
@@ -81,32 +116,73 @@ async def test_crear_sesion_empieza_en_bienvenida(settings: Settings) -> None:
     async with abrir_cliente(settings) as cliente:
         cuerpo = (await cliente.post("/sesion")).json()
         assert set(cuerpo) == {"session_id", "mensaje", "chips", "progreso"}
-        assert cuerpo["chips"] == []
+        assert [chip["id"] for chip in cuerpo["chips"]] == CHIPS_INTERESES
+        assert all(chip["texto"] for chip in cuerpo["chips"])
+        assert "datos personales" in cuerpo["mensaje"]
+        assert "Ingeniería de Sistemas" in cuerpo["mensaje"]
         assert cuerpo["progreso"] == {"fase": "BIENVENIDA", "paso": 0, "total": 4}
         estado = (await cliente.get(f"/sesion/{cuerpo['session_id']}")).json()
         assert estado == {"session_id": cuerpo["session_id"], "fase": "BIENVENIDA", "creencias": {}}
 
 
-async def test_recorrido_llega_a_resultados_con_swipl_real(settings: Settings) -> None:
-    """A1: cuatro turnos por API, tres subgrafos y una evaluación real de swipl."""
+def comprobar_resultados_a1(cuerpo: dict[str, Any]) -> None:
+    """ing_sistemas en el núcleo con base 0.7229 y las otras 4 en insuficientes."""
+    assert cuerpo["accion"] == "MOSTRAR_RESULTADOS"
+    resultados = cuerpo["resultados"]
+    assert set(resultados) == {"nucleo", "contexto", "fuentes", "insuficientes", "avisos"}
+    assert [(i["carrera"], i["base"]) for i in resultados["nucleo"]] == [("ing_sistemas", BASE_A1)]
+    assert {item["carrera"] for item in resultados["insuficientes"]} == OTRAS_CARRERAS
+    assert resultados["nucleo"][0]["nota"] is None  # los null anidados se conservan
+    assert "Ingeniería de Sistemas" in cuerpo["mensaje"]
+    assert cuerpo["chips"] == []
+
+
+async def test_recorrido_a1_por_texto_con_swipl_real(settings: Settings) -> None:
+    """A1: cuatro POST /mensaje en texto llegan a resultados con swipl real."""
     async with abrir_cliente(settings) as cliente:
         session_id = await crear_sesion(cliente)
-        for numero, fase in enumerate(FASES, start=1):
-            respuesta = await mensaje(cliente, session_id, texto="me gusta programar")
+        for numero, (fase, texto) in enumerate(zip(FASES, TEXTOS_A1, strict=True), start=1):
+            respuesta = await mensaje(cliente, session_id, texto=texto)
             assert respuesta.status_code == 200
             cuerpo = respuesta.json()
             assert cuerpo["progreso"] == {"fase": fase, "paso": numero, "total": 4}
             assert cuerpo["ia_estado"] == "off"
-            assert "resultados" not in cuerpo
-        assert cuerpo["accion"] == "MOSTRAR_RESULTADOS"
-        assert "5 carreras" in cuerpo["mensaje"]
+            if numero < len(FASES):
+                assert "resultados" not in cuerpo
+        comprobar_resultados_a1(cuerpo)
+        creencias = (await cliente.get(f"/sesion/{session_id}")).json()["creencias"]
+        assert creencias["intereses_confirmados"] is True
+        assert "control" not in creencias
+
+
+async def test_recorrido_a2_solo_con_chips(settings: Settings) -> None:
+    """A2: el mismo recorrido solo con chips llega a RESULTADOS."""
+    async with abrir_cliente(settings) as cliente:
+        session_id = await crear_sesion(cliente)
+        for chip in CHIPS_A2:
+            respuesta = await mensaje(cliente, session_id, chip=chip)
+            assert respuesta.status_code == 200
+            ofrecidos = [c["id"] for c in respuesta.json()["chips"]]
+            assert len(ofrecidos) == len(set(ofrecidos))
+        comprobar_resultados_a1(respuesta.json())
 
 
 async def test_chip_tambien_avanza(settings: Settings) -> None:
     async with abrir_cliente(settings) as cliente:
         session_id = await crear_sesion(cliente)
-        await mensaje(cliente, session_id, chip="continuar")
+        cuerpo = (await mensaje(cliente, session_id, chip="interes:gestion")).json()
         assert await fase_de(cliente, session_id) == "INTERESES"
+        assert cuerpo["accion"] == "PREGUNTAR_ACLARACION"
+        assert [chip["id"] for chip in cuerpo["chips"]] == [f"nivel:{n}" for n in range(5)]
+
+
+async def test_chip_fuera_de_contexto_no_avanza(settings: Settings) -> None:
+    async with abrir_cliente(settings) as cliente:
+        session_id = await crear_sesion(cliente)
+        for chip in ("continuar", "nivel:2", "interes:astrologia"):
+            cuerpo = (await mensaje(cliente, session_id, chip=chip)).json()
+            assert cuerpo["accion"] == "PREGUNTAR_FASE"
+        assert await fase_de(cliente, session_id) == "BIENVENIDA"
 
 
 async def test_sin_texto_ni_chip_responde_200_sin_avanzar(settings: Settings) -> None:
@@ -123,10 +199,11 @@ async def test_sesiones_concurrentes_intercaladas_no_se_mezclan(settings: Settin
     """A2: dos sesiones con turnos simultáneos e intercalados."""
     async with abrir_cliente(settings) as cliente:
         sesion_a, sesion_b = await crear_sesion(cliente), await crear_sesion(cliente)
-        await asyncio.gather(*(mensaje(cliente, sesion_a, texto="a") for _ in range(1)))
-        for _ in range(2):
+        await mensaje(cliente, sesion_a, texto=TEXTOS_A1[0])
+        for numero in (1, 2):
             await asyncio.gather(
-                mensaje(cliente, sesion_a, texto="a"), mensaje(cliente, sesion_b, texto="b")
+                mensaje(cliente, sesion_a, texto=TEXTOS_A1[numero]),
+                mensaje(cliente, sesion_b, texto=TEXTOS_A1[numero - 1]),
             )
         assert await fase_de(cliente, sesion_a) == "CONTEXTO"
         assert await fase_de(cliente, sesion_b) == "HABILIDADES"
@@ -140,18 +217,19 @@ async def test_turnos_simultaneos_de_la_misma_sesion_no_se_pisan(settings: Setti
             *(mensaje(cliente, session_id, texto="x") for _ in range(3))
         )
         assert all(respuesta.status_code == 200 for respuesta in respuestas)
-        assert await fase_de(cliente, session_id) == "CONTEXTO"
+        # Tres mensajes sin sentido en serie: 2 repreguntas y el aviso que pasa de fase.
+        assert await fase_de(cliente, session_id) == "HABILIDADES"
 
 
 async def test_sesion_sobrevive_al_reinicio_de_la_app(settings: Settings) -> None:
     """A3: otra app sobre la misma base SQLite continúa la sesión."""
     async with abrir_cliente(settings) as cliente:
         session_id = await crear_sesion(cliente)
-        await mensaje(cliente, session_id, texto="hola")
-        await mensaje(cliente, session_id, texto="me gusta dibujar")
+        await mensaje(cliente, session_id, texto=TEXTOS_A1[0])
+        await mensaje(cliente, session_id, texto=TEXTOS_A1[1])
     async with abrir_cliente(settings) as cliente:
         assert await fase_de(cliente, session_id) == "HABILIDADES"
-        respuesta = await mensaje(cliente, session_id, texto="trabajo en equipo")
+        respuesta = await mensaje(cliente, session_id, texto=TEXTOS_A1[2])
         assert respuesta.json()["progreso"]["fase"] == "CONTEXTO"
 
 
@@ -164,10 +242,11 @@ async def test_timeout_de_swipl_no_rompe_la_sesion(settings: Settings, tmp_path:
     runner = PrologRunner(modulos=[modulo], timeout_s=TIMEOUT_CORTO_S, dir_temporal=dir_hechos)
     async with abrir_cliente(settings, Dependencias(evaluador=runner)) as cliente:
         session_id = await crear_sesion(cliente)
-        for _ in FASES:
-            respuesta = await mensaje(cliente, session_id, texto="hola")
+        for texto in TEXTOS_A1:
+            respuesta = await mensaje(cliente, session_id, texto=texto)
         assert respuesta.status_code == 200
         assert "intenta" in respuesta.json()["mensaje"].lower()
+        assert "resultados" not in respuesta.json()
         otra = await mensaje(cliente, session_id, texto="otra vez")
         assert otra.status_code == 200
         assert otra.json()["progreso"]["fase"] == "RESULTADOS"
@@ -318,7 +397,7 @@ async def test_tras_reiniciar_turnos_simultaneos_siguen_en_serie(settings: Setti
     async with abrir_app(settings) as (app, cliente):
         assert app.state.sesiones.candados == {}
         await asyncio.gather(*(mensaje(cliente, session_id, texto="x") for _ in range(3)))
-        assert await fase_de(cliente, session_id) == "CONTEXTO"
+        assert await fase_de(cliente, session_id) == "HABILIDADES"
 
 
 # --- R4: serializador estricto ---

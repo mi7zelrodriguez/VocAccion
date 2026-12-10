@@ -20,6 +20,7 @@ from backend.app.graph.integrador import (
     nodo_integrador,
     ruta_por_accion,
 )
+from backend.app.graph.presentacion import presentar
 from backend.app.graph.redactor import nodo_redactor
 from backend.app.graph.state import VocState
 from backend.app.puertos import Dependencias
@@ -27,7 +28,7 @@ from backend.app.puertos import Dependencias
 NODO_ENTRADA = "entrada"
 NODO_PRESENTACION = "presentacion"
 # Registro de especialistas: un agente nuevo es una entrada aquí (ARQUITECTURA, SOLID «O»).
-AGENTES: dict[str, Callable[[], CompiledStateGraph]] = {
+AGENTES: dict[str, Callable[[Dependencias], CompiledStateGraph]] = {
     "agente_intereses": intereses.construir_subgrafo,
     "agente_habilidades": habilidades.construir_subgrafo,
     "agente_contexto": contexto.construir_subgrafo,
@@ -35,18 +36,21 @@ AGENTES: dict[str, Callable[[], CompiledStateGraph]] = {
 
 
 def nodo_presentacion(state: VocState) -> dict[str, Any]:
-    """Passthrough en T03; T04 aplica empates, desacuerdos y cobertura (`presentacion.py`)."""
-    return {}
+    """Convierte la salida de Prolog en `resultados` (CONTRATO §6) con `presentacion.py`."""
+    return {"resultados": presentar(state.get("resultados"))}
 
 
 def build_graph(
     deps: Dependencias, checkpointer: BaseCheckpointSaver | None = None
 ) -> CompiledStateGraph:
-    """Compila el grafo de un turno; `thread_id` = `session_id` en cada invocación."""
+    """Compila el grafo de un turno; `thread_id` = `session_id` en cada invocación.
+
+    Sin extractor inyectado, los especialistas usan `ExtractorPalabrasClave` (GEMINI_MODE=off).
+    """
     grafo = StateGraph(VocState)
     grafo.add_node(NODO_ENTRADA, nodo_entrada)
     for nombre, construir in AGENTES.items():
-        grafo.add_node(nombre, construir())
+        grafo.add_node(nombre, construir(deps))
         grafo.add_edge(nombre, NODO_INTEGRADOR)
     grafo.add_node(NODO_INTEGRADOR, nodo_integrador)
     grafo.add_node(NODO_EVALUAR, crear_nodo_evaluar(deps.evaluador))

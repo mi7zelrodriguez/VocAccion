@@ -1,6 +1,7 @@
 """Costuras inyectables (ARQUITECTURA, SOLID): Protocols y contenedor de dependencias.
 
-Las firmas de `Extractor` y `Redactor` son provisionales: T04 y T06 las completan.
+`Extractor` lo implementa `ExtractorPalabrasClave` (T04); la firma de `Redactor` es
+provisional hasta T06.
 """
 
 from dataclasses import dataclass
@@ -29,7 +30,10 @@ class Extractor(Protocol):
     """Traduce el texto del estudiante a átomos del catálogo (T04 y T06)."""
 
     async def extraer(self, fase: str, texto: str) -> dict[str, Any]:
-        """Devuelve la extracción de la fase; nunca lanza al llamador."""
+        """Devuelve la extracción de la fase (forma de CONTRATO §5); nunca lanza al llamador.
+
+        La salida no es de confianza: siempre pasa por `validator.validar_extraccion`.
+        """
         ...
 
 
@@ -43,7 +47,11 @@ class Redactor(Protocol):
 
 @dataclass(frozen=True)
 class Dependencias:
-    """Servicios que recibe `build_graph`; en T03 el extractor y el redactor son opcionales."""
+    """Servicios que recibe `build_graph`.
+
+    Sin `extractor`, el grafo usa `ExtractorPalabrasClave`; el `redactor` no se usa hasta T06
+    (en T04 el nodo redactor solo usa `templates.py`).
+    """
 
     evaluador: EvaluadorProlog
     extractor: Extractor | None = None

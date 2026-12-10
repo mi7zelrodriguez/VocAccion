@@ -1,44 +1,60 @@
-"""Agente de metas y contexto: subgrafo extraer → validar → razonar_prolog → proponer.
+"""Agente de metas y contexto: percibe metas, formación y movilidad. No altera el núcleo.
 
-T03: nodos stub; `proponer` deja una marca de ejecución. T04 añade la lógica real.
+Subgrafo extraer → validar → razonar_prolog → proponer (fábrica en `agentes/__init__.py`).
 """
 
+from collections.abc import Mapping
 from typing import Any
 
 from langgraph.graph.state import CompiledStateGraph
 
-from backend.app.graph.agentes import ensamblar_subgrafo
-from backend.app.graph.state import VocState
+from backend.app.graph.agentes import ChipValidado, Especialista, Percepcion, crear_subgrafo
+from backend.app.graph.state import Fase
+from backend.app.puertos import Dependencias, ResultadoEvaluacion
+from backend.app.validator import NO_INDICA
 
 AGENTE = "contexto"
+# Tipo de chip → dimensión de creencias.
+DIMENSION_POR_CHIP = {"meta": "metas", "formacion": "formacion", "movilidad": "movilidad"}
 
 
-def extraer(state: VocState) -> dict[str, Any]:
-    """Stub: T04 extrae átomos del texto o del chip."""
-    return {}
+def percibir(
+    state: Mapping[str, Any],
+    extraccion: dict[str, Any],
+    chip: ChipValidado | None,
+    texto: str | None,
+) -> Percepcion:
+    """Interpreta el turno: el chip tiene prioridad sobre el texto."""
+    if chip is not None:
+        tipo, valor = chip
+        if tipo in DIMENSION_POR_CHIP:
+            registro = ((DIMENSION_POR_CHIP[tipo], valor, None),)
+            return Percepcion(registro=registro, reconocido=True)
+        return Percepcion(reconocido=True, omitio=tipo == "omitir", continuo=tipo == "continuar")
+    registro = [("metas", meta, None) for meta in extraccion["metas"]]
+    for dimension in ("formacion", "movilidad"):
+        if extraccion[dimension] != NO_INDICA:
+            registro.append((dimension, extraccion[dimension], None))
+    omitio = extraccion["omitido_explicitamente"]
+    return Percepcion(registro=tuple(registro), reconocido=bool(registro) or omitio, omitio=omitio)
 
 
-def validar(state: VocState) -> dict[str, Any]:
-    """Stub: T04 pasa la extracción por la lista blanca."""
-    return {}
+def contar_contexto(resultado: ResultadoEvaluacion) -> dict[str, int]:
+    """Cobertura del contexto: líneas CONTEXTO por carrera."""
+    conteo = {fila["carrera"]: 0 for fila in resultado["carreras"]}
+    for fila in resultado["contexto"]:
+        conteo[fila["carrera"]] = conteo.get(fila["carrera"], 0) + 1
+    return conteo
 
 
-def razonar_prolog(state: VocState) -> dict[str, Any]:
-    """Stub: T04 consulta el módulo Prolog del agente."""
-    return {}
+ESPECIALISTA = Especialista(
+    agente=AGENTE,
+    fase=Fase.CONTEXTO.value,
+    percibir=percibir,
+    contar_cobertura=contar_contexto,
+)
 
 
-def proponer(state: VocState) -> dict[str, Any]:
-    """Deja la propuesta del agente para el integrador (en T03, solo la marca)."""
-    return {"propuestas": {AGENTE: {"ejecutado": True}}}
-
-
-def construir_subgrafo() -> CompiledStateGraph:
+def construir_subgrafo(deps: Dependencias) -> CompiledStateGraph:
     """Subgrafo compilado del agente, sin checkpointer propio."""
-    nodos = {
-        "extraer": extraer,
-        "validar": validar,
-        "razonar_prolog": razonar_prolog,
-        "proponer": proponer,
-    }
-    return ensamblar_subgrafo(f"agente_{AGENTE}", nodos)
+    return crear_subgrafo(ESPECIALISTA, deps)

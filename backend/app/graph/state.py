@@ -66,3 +66,6 @@ class VocState(TypedDict, total=False):
     resultados: dict[str, Any] | None
     respuesta: dict[str, Any]  # {"mensaje", "chips", "progreso"}
     ia_estado: str  # ok | degradado | off
+    # Contadores del integrador (T04): {"intentos": {fase: n}, "confirmacion_pedida": bool,
+    # "confirmacion_repetida": bool}. No se expone en la API.
+    control: Annotated[dict[str, Any], merge_dict]

@@ -268,7 +268,20 @@ Notas:
   - Consultado el 2026-12-09 (https://ai.google.dev/gemini-api/docs/structured-output): la salida estructurada admite un subconjunto de JSON Schema que incluye `enum`, `required`, `items` y, para enteros, `minimum`/`maximum`. Los ejemplos vigentes usan tipos en minúscula (`"object"`, `"string"`) en el campo de esquema JSON; los bloques de arriba usan el estilo en mayúscula (`"OBJECT"`). T06 confirma qué estilo acepta el SDK elegido y adapta los bloques sin cambiar su contenido.
 - `nivel` no es obligatorio en ninguna fase (no está en `required`): si falta, se aplica la nota de abajo.
 - `evidencia` y `actividad_concreta` son texto libre solo para mostrar; **nunca** entran a Prolog.
-- Si `nivel` falta pero hay mención positiva, el backend pregunta nivel con chips (0..4) en vez de inventarlo.
+- **Nivel faltante (T04).** Toda salida de un extractor pasa por `validator.py` (descarta lo desconocido, clamp 0..4). Si `nivel` falta:
+  - **En texto**, una mención de área o habilidad sin marcador de intensidad cuenta como mención positiva: `NIVEL_MENCION_POSITIVA = 3` (`settings.py`). Excepción: si el mensaje trae **exactamente un área y es genérica** (sin `actividad_concreta`), no se registra aún: se abre `pendiente` `actividad_interes` con `nivel_provisional` = la intensidad expresada (o ninguna) y se pide una actividad concreta.
+  - **Por chip** (`interes:<area>` o `habilidad:<h>`), el nivel nunca se supone: se abre `pendiente` `nivel_interes` o `nivel_habilidad` y se pregunta con chips `nivel:0..4` (y `sin_experiencia` en habilidades).
+  - Una aclaración agotada (`MAX_ACLARACIONES = 2` intentos) se cierra con `nivel_provisional` o, si no hay, con 3.
+- **Re-mención (T04, R6).** Una mención sin marcador explícito no cambia un nivel ya registrado; con marcador o negación sí. `desconocido` siempre se puede sobrescribir. Un área genérica ya registrada no reabre la aclaración, y tampoco un área genérica negada ("no me gusta el arte" registra 0).
+- **Aclaración abierta (T04, R2).** Solo la resuelve un nivel **libre**: un marcador que no acompaña a ninguna otra mención ("mucho", "no", o "mucho, pero odio la biología" → 4 para el objetivo). "odio la biología" registra biología en 0 y cuenta un intento más para el objetivo.
+- El extractor de respaldo (`extractor_respaldo.py`, `GEMINI_MODE=off`) devuelve exactamente esta forma con `ambiguedades: []`. Reglas (ronda 2 de T04):
+  - **Cláusulas** por `. , ; : ! ?`, "pero" y "aunque"; nada cruza una cláusula. **Segmentos** dentro de la cláusula por "y", "e" y "ni".
+  - Un segmento con marcador propio lo usa (anterior más cercano y, si no hay, el siguiente); un intensificador pegado se une al marcador ("me gusta mucho" = 4). Un segmento sin marcador lo hereda del vecino de la misma cláusula: del anterior si allí el marcador iba antes de la mención, del siguiente si iba después ("programar y dibujar me encantan" = 4 y 4).
+  - **Negación** ("no", "ni", "tampoco", "nunca"): niega el marcador siguiente del segmento; si no hay, la mención siguiente; si no hay nada a su derecha (**pospuesta**: "la matemática no", "exponer tampoco"), la mención anterior del mismo segmento. Un segmento que empieza por "ni" va negado (negación **antepuesta**, que se propaga: "no me gusta ni dibujar ni pintar" = 0). Un segmento con negación propia **nunca hereda** el marcador de un vecino, y la negación pospuesta no sale de su segmento ("me encanta programar y la matemática no" = 4 y 0). Nunca da 2 o más: intereses 0 ("no me gusta"), o 1 si niega "mucho"/"tanto" ("no me gusta mucho"); habilidades 1 ("no soy muy bueno"), y sin experiencia se mantiene. No niegan "no solo" ni "no me cuesta" (= 3).
+  - "no sé <actividad>": en intereses no se registra; en habilidades es `sin_experiencia` ("no se me da bien" sí es negación).
+  - **Omisión explícita** ("no sé", "paso", "prefiero no decir", "ni idea") solo si es el mensaje entero.
+  - "ciencias de la comunicación" → `comunicacion` y "ciencias de la computación" → `informatica`; "ciencias" solo vale `ciencias_naturales` sola o como "ciencias naturales".
+  - En habilidades, sin aclaración abierta, una frase de cierre con el mensaje entero ("eso es todo", "nada más", "listo", "no") equivale a `continuar`.
 
 ## 6. API REST
 
@@ -281,15 +294,20 @@ Notas:
 | DELETE | `/sesion/{id}` | — | `204` sin cuerpo; borra el hilo del checkpointer |
 | GET | `/salud` | — | `200 {swipl: "ok"\|"error", gemini: "live"\|"degradado"\|"off"}` |
 
-Tipos y reglas (T03):
+Tipos y reglas (T03, T04):
 
 - `session_id`: uuid generado por el servidor en `POST /sesion` (igual al `thread_id` del checkpointer).
 - `POST /sesion` invoca el grafo con la entrada vacía: la sesión nace en `BIENVENIDA` y la respuesta trae el mensaje de bienvenida.
 - Petición de `/mensaje`: `texto` (opcional, máximo 500 caracteres) y `chip` (opcional, el `id` de un chip, máximo 500 caracteres). Campos desconocidos o tipos inválidos → `422`. Sin `texto` ni `chip` (o solo espacios) → `200` sin avanzar de fase (el agente repite la pregunta).
-- `chips`: `[{"id": str, "texto": str}]`. En T03 siempre es `[]`; los chips por fase llegan en T04.
+- `chips`: `[{"id": str, "texto": str}]` (T04). Ids válidos (los valida `validator.validar_chip` contra `atomos.py`): `interes:<area>`, `habilidad:<h>`, `nivel:<0..4>`, `sin_experiencia`, `meta:<m>`, `formacion:<f>`, `movilidad:<m>`, `confirmar`, `continuar`, `omitir`. **El chip tiene prioridad sobre el texto.** Un chip inválido o que no se ofreció en el turno anterior se trata como entrada vacía (no avanza ni cuenta). Chips ofrecidos (`templates.chips_disponibles`):
+  - `BIENVENIDA` e `INTERESES`: áreas aún no dadas + `omitir` ("Prefiero no decir"). Con la confirmación pedida: `confirmar` ("Eso es todo") + áreas restantes.
+  - `HABILIDADES`: habilidades aún no dadas + `omitir` (+ `continuar` si ya hay alguna).
+  - Con un nivel pendiente: `nivel:0..4` (Nada, Un poco, Regular, Bastante, Mucho); en habilidades además `sin_experiencia`. Con una actividad pendiente: solo `omitir`.
+  - `CONTEXTO`: metas no elegidas, formación y movilidad si aún no se eligieron (cada una es un valor único) + `continuar` ("Ver resultados").
+  - `RESULTADOS`: `[]`.
 - `progreso`: `{"fase": str, "paso": int, "total": 4}`, con `paso` de 0 (`BIENVENIDA`) a 4 (`RESULTADOS`).
 - `accion`: valor de `Accion` (ARQUITECTURA, «Acciones posibles»).
-- `resultados`: **se omite en la respuesta HTTP hasta T04** (queda guardado en el estado de la sesión).
+- `resultados`: solo aparece si `accion == MOSTRAR_RESULTADOS` y Prolog respondió; si no, la clave se omite (T04).
 - `session_id` inexistente o borrado → `404 {"detalle": "La sesión no existe o fue borrada."}` en `/mensaje`, `GET` y `DELETE`.
 - Cuerpo inválido (JSON mal formado, campo desconocido, tipo incorrecto, `texto` o `chip` de más de 500 caracteres, `session_id` ausente o que no es texto) → `422 {"detalle": "La petición no es válida. Revisa los datos enviados."}`.
 - **Toda respuesta de error tiene la forma `{"detalle": <texto fijo>}`** (también 404 de ruta y 405) y nunca devuelve contenido de la petición: ni el texto, ni el id, ni `input`, `ctx` o mensajes derivados del valor.
@@ -299,7 +317,21 @@ Tipos y reglas (T03):
 - Los logs nunca incluyen el texto del mensaje.
 
 `ia_estado`: `ok`, `degradado` (se usó respaldo) o `off` (siempre `off` hasta T06). El frontend lo muestra de forma discreta.
-`resultados`: `{nucleo:[{carrera, nombre, interes, habilidad, base, cobertura:{i,h}, etiquetas:[empate|desacuerdo], trazas:[...]}], contexto:[{carrera, dimension, valor, estado}], fuentes:[{carrera, id, titulo, url, fecha}], insuficientes:[...]}`.
+`resultados` (T04, `graph/presentacion.py`, funciones puras):
+
+```
+{nucleo:[{carrera, nombre, interes, habilidad, base, cobertura:{i,h}, etiquetas:[empate|desacuerdo],
+          nota: str|null, trazas:[{tipo, atomo, valor, peso|null}]}],
+ contexto:[{carrera, dimension, valor, estado}],
+ fuentes:[{carrera, id, titulo, url, fecha}],
+ insuficientes:[{carrera, nombre, cobertura:{i,h}, falta:["intereses"|"habilidades"]}],
+ avisos:[str]}
+```
+
+- `nucleo`: carreras con línea `VOCACIONAL`, ordenadas por `base` descendente y luego por nombre. `cobertura` = número de trazas de interés (`i`) y de habilidad (`h`).
+- `empate`: dos carreras consecutivas con `round(|Δbase|, 4) <= 0.05` (ambas). `desacuerdo`: `round(|interes − habilidad|, 4) >= 0.25`, con `nota` "Te interesa más de lo que hoy muestras en práctica." o "Muestras en práctica más de lo que hoy te interesa."; sin desacuerdo, `nota` es `null`.
+- `insuficientes`: carreras sin `VOCACIONAL`; `falta` lista la dimensión con menos de `COBERTURA_MINIMA` trazas.
+- `avisos`: (a) cada meta o movilidad con estado `sin_datos` en todas las carreras: "No tengo información respaldada sobre «X», así que no la uso para comparar." (D26, D27; la formación no genera aviso); (b) si `nucleo` está vacío, por qué y que puede reiniciar.
 `contexto` y `fuentes` reflejan las líneas `CONTEXTO` y `FUENTE` de la sección 4 (D33): `estado` es `coincide`, `no_registrado` o `sin_datos`; `fuentes` lleva todas las fuentes de cada carrera.
 
 ## 7. Estado de sesión (referencia; el estado vigente es `VocState` en `ARQUITECTURA.md`)
@@ -309,11 +341,12 @@ Tipos y reglas (T03):
  "creencias":{"intereses":{"matematica":4},"habilidades":{"trabajo_equipo":"desconocido"},
               "metas":[],"formacion":null,"movilidad":null,
               "intereses_confirmados":false},
- "pendiente":{"tipo":"aclaracion_interes","objetivo":"matematica","intentos":1},
- "omitidos":["contexto"],"historial":[{"rol":"est","texto":"..."}]}
+ "pendiente":{"tipo":"actividad_interes","objetivo":"matematica","nivel_provisional":3,"intentos":1},
+ "omitidos":["contexto"],
+ "control":{"intentos":{"INTERESES":1},"confirmacion_pedida":false,"confirmacion_repetida":false}}
 ```
 
-TTL de 60 minutos, limpieza al arrancar y cada 10 minutos. Límite de longitud de mensaje (500 caracteres) y de historial.
+TTL de 60 minutos, limpieza al arrancar y cada 10 minutos (T07). Límite de longitud de mensaje: 500 caracteres. No se guarda historial de mensajes.
 
 ## 8. Catálogo: reglas de contenido y ficha
 

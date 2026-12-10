@@ -10,7 +10,7 @@ Una sola fuente para entender cómo está construido el sistema: filosofía, age
 
 ## Flujo con el estudiante (4 turnos)
 
-1. **Bienvenida:** explica que es una herramienta exploratoria y qué carreras incluye el catálogo.
+1. **Bienvenida:** explica que es una herramienta exploratoria, lista las 5 carreras del catálogo, pide no escribir datos personales y ya pregunta por los intereses con 3 o 4 ejemplos y chips de áreas. El primer mensaje no vacío (texto o chip) pasa a `INTERESES` y lo atiende el agente de intereses en ese mismo turno.
 2. **Intereses:** pide cursos y actividades disfrutadas con 3 o 4 ejemplos. Si la respuesta es genérica ("me gusta matemática"), el agente mantiene la aclaración abierta antes de avanzar.
 3. **Habilidades:** pide ejemplos de tareas resueltas o trabajo en equipo. Sin experiencia previa se registra `desconocido`, nunca `0`.
 4. **Metas y contexto:** metas personales, formación (universitaria o técnica) y movilidad (Perú, extranjero o indistinto).
@@ -48,7 +48,9 @@ START → entrada ──(fase)──▶ agente_intereses ─┐
 - Cada petición HTTP = **una invocación del grafo** (un turno) con `thread_id = session_id`. No se usa `interrupt` para esperar al usuario: el grafo termina en `END` con la respuesta y el estado queda guardado.
 - En `BIENVENIDA` y `RESULTADOS`, `entrada` va directo a `integrador` (no hay especialista de esa fase). Las aristas condicionales son `ruta_por_fase` (`entrada.py`) y `ruta_por_accion` (`integrador.py`); los especialistas se registran en el diccionario `AGENTES` de `build.py`.
 - **Diagrama real:** `docs/grafo.md`, generado con `python scripts/exportar_grafo.py` desde el grafo compilado (`get_graph(xray=True).draw_mermaid()`, con los subgrafos). Se regenera cada vez que cambia el grafo; `test_grafo.py` falla si no coincide.
-- **Estado de T03:** todos los nodos son stub salvo `evaluar_prolog` (swipl real). El integrador avanza una fase por turno con texto o chip, no avanza con la entrada vacía y en `RESULTADOS` decide `MOSTRAR_RESULTADOS`; cada subgrafo deja `propuestas[<agente>] = {"ejecutado": true}`; `presentacion` es un passthrough definido en `build.py` (su módulo llega en T04); el redactor usa un texto fijo por fase.
+- **Estado de T04:** sin Gemini. `entrada` sanitiza el texto (`validator.sanitizar_texto`) y valida el chip contra los chips ofrecidos (`templates.chips_disponibles`); un chip inválido o fuera de contexto deja la entrada vacía. La **entrada vacía va directo a `integrador`** en cualquier fase (no llama al especialista ni a swipl). En `BIENVENIDA`, una entrada no vacía cambia la fase a `INTERESES` y va al agente de intereses.
+- Los tres subgrafos salen de una sola fábrica, `crear_subgrafo(especialista, deps)` (`agentes/__init__.py`): `extraer` (chip o `deps.extractor`; si no se inyecta, `ExtractorPalabrasClave`), `validar` (lista blanca), `razonar_prolog` (`deps.evaluador` con las creencias del momento; guarda en `propuestas[agente].cobertura` solo lo de su dimensión; si falla, cobertura vacía) y `proponer` (registra creencias, abre o resuelve `pendiente` y escribe la propuesta completa). `AGENTES` en `build.py` mapea nodo → constructor `(deps) -> subgrafo`.
+- `integrador` aplica `decidir()`; `presentacion` (`graph/presentacion.py`) arma `resultados` (CONTRATO §6); `redactor` solo usa `templates.py` (mensaje y chips).
 
 **Meta ampliada (solo si sobra tiempo):** en RESULTADOS, evaluar en paralelo los tres módulos y fusionar en el integrador. No es obligatorio para la demo.
 
@@ -69,7 +71,13 @@ class VocState(TypedDict, total=False):
     resultados: dict | None
     respuesta: dict                             # {"mensaje", "chips", "progreso"}
     ia_estado: str                              # ok | degradado | off
+    control: Annotated[dict, merge_dict]        # T04: contadores del integrador
 ```
+
+- **Creencias (T04):** `intereses {area: 0..4}`, `habilidades {h: 0..4 | "desconocido"}`, `metas [..]`, `formacion`, `movilidad` e `intereses_confirmados: bool`. `GET /sesion/{id}` las expone; `control` no se expone.
+- **`pendiente`** (intención de aclaración abierta): `{tipo: "nivel_interes" | "actividad_interes" | "nivel_habilidad", objetivo, nivel_provisional, intentos}`. Sin reductor: `None` la cierra.
+- **`control`**: `{intentos: {<fase>: n}, confirmacion_pedida: bool, confirmacion_repetida: bool}`; `intentos[fase]` cuenta las repreguntas de la fase con entrada no vacía.
+- **`propuestas[<agente>]`**: cada subgrafo escribe en cada turno **todas** sus claves (`extraccion_cruda`, `extraccion`, `registro`, `pendiente_resultante`, `reconocido`, `nuevos`, `confirmo`, `omitio`, `continuo`, `por_chip`, `cobertura`) para no arrastrar valores del turno anterior. Como `merge_dict` fusiona los diccionarios en profundidad y reemplaza las listas enteras, lo que varía de un turno a otro va en listas o escalares (`nuevos: [{atomo, nivel}]`, `cobertura: [{carrera, evidencias}]`).
 
 - Todo debe ser **serializable a JSON** (lo exige el checkpointer). No guardar objetos de clase ni procesos: `Fase` y `Accion` son `StrEnum` y en el estado se guarda su valor `str`.
 - Reductores puros e idempotentes: `merge_dict` combina en profundidad (un subdiccionario no reemplaza al anterior; `None` conserva lo previo) y `union` une listas sin duplicados en orden estable. La idempotencia es necesaria porque un subgrafo devuelve al padre todas las claves compartidas y el padre las vuelve a reducir.
@@ -134,41 +142,44 @@ Para que VocAcción sea defendible como **agente inteligente** (y no solo un cha
 
 `PREGUNTAR_FASE`, `PREGUNTAR_ACLARACION`, `PEDIR_CONFIRMACION_INTERESES`, `SIGUIENTE_FASE`, `AVISAR_EVIDENCIA_INSUFICIENTE`, `MOSTRAR_RESULTADOS`. (`APLICAR_CORRECCION`: **fuera de alcance, D18**; Reiniciar = `DELETE /sesion/{id}` y nueva sesión.)
 
-### Función de deliberación (pseudocódigo)
+### Función de deliberación (`decidir()`, T04)
 
-```python
-MAX_ACLARACIONES = 2
+`decidir(state) -> Decision` en `graph/integrador.py` es una **función pura** (sin I/O, sin reloj, sin azar, no muta el estado): devuelve la acción, la fase siguiente y los cambios a aplicar (`creencias`, `cerrar_pendiente`, `omitidos`, `control`). El nodo `integrador` solo aplica la `Decision`. Constantes en `settings.py`: `MAX_ACLARACIONES = 2`, `MAX_REPREGUNTAS = 2`, `MIN_INTERESES = 2`, `MIN_HABILIDADES_AVANCE = 3`, `NIVEL_MENCION_POSITIVA = 3`.
 
-def decidir(b: Creencias) -> Accion:
-    # 1. Intención abierta: aclarar antes de avanzar
-    if b.pendiente and b.pendiente.intentos < MAX_ACLARACIONES:
-        return Accion.PREGUNTAR_ACLARACION(b.pendiente)
-    if b.pendiente:                       # agotó intentos: se cierra para no hacer bucle
-        b.cerrar_pendiente(como="omitido")
-
-    # 2. Por fase
-    if b.fase == "INTERESES":
-        if not b.intereses_suficientes():           # < 2 áreas con nivel
-            return Accion.PREGUNTAR_FASE("INTERESES") if not b.omitio("intereses") \
-                   else Accion.AVISAR_EVIDENCIA_INSUFICIENTE("intereses")
-        if not b.intereses_confirmados:
-            return Accion.PEDIR_CONFIRMACION_INTERESES   # luego lo no mencionado = 0
-        return Accion.SIGUIENTE_FASE
-    if b.fase == "HABILIDADES":
-        if not b.habilidades_suficientes() and not b.omitio("habilidades"):
-            return Accion.PREGUNTAR_FASE("HABILIDADES")
-        return Accion.SIGUIENTE_FASE                  # lo faltante queda 'desconocido'
-    if b.fase == "CONTEXTO":
-        return Accion.SIGUIENTE_FASE                  # el contexto es opcional
-    if b.fase == "RESULTADOS":
-        return Accion.MOSTRAR_RESULTADOS
+```text
+f) RESULTADOS                         → MOSTRAR_RESULTADOS
+a) entrada vacía                      → repite: PREGUNTAR_ACLARACION si hay pendiente,
+                                        PEDIR_CONFIRMACION_INTERESES si estaba pedida,
+                                        si no PREGUNTAR_FASE (BIENVENIDA = bienvenida). Sin contar.
+b) pendiente con intentos < 2         → PREGUNTAR_ACLARACION
+   pendiente con intentos = 2         → se cierra con nivel_provisional o 3 y sigue con la fase
+c) INTERESES
+   0 áreas: omitió o 2 repreguntas    → AVISAR_EVIDENCIA_INSUFICIENTE, omitidos += intereses,
+                                        pasa a HABILIDADES (sin rellenar ceros)
+   0 áreas: si no                     → PREGUNTAR_FASE (repreguntas + 1)
+   ≥1 área y confirmar/continuar/omitir o frase de cierre
+                                      → rellena con 0 las demás, intereses_confirmados,
+                                        SIGUIENTE_FASE (HABILIDADES)
+   1 área y quedan repreguntas        → PREGUNTAR_FASE (repreguntas + 1)
+   confirmación no pedida             → PEDIR_CONFIRMACION_INTERESES (confirmacion_pedida)
+   pedida y área nueva (< 6 áreas)    → PEDIR_CONFIRMACION_INTERESES otra vez
+   pedida y no reconocido (1.ª vez)   → PEDIR_CONFIRMACION_INTERESES (confirmacion_repetida)
+   lo demás                           → confirma como arriba
+d) HABILIDADES: ≥3 niveles numéricos, omitió, continuar (chip o frase de cierre) o 2 repreguntas
+                                      → faltantes = desconocido, SIGUIENTE_FASE (CONTEXTO);
+                                        omitidos += habilidades solo si omitió
+   si no                              → PREGUNTAR_FASE (repreguntas + 1)
+e) CONTEXTO: chip válido de meta, formación o movilidad → PREGUNTAR_FASE
+   texto libre, continuar u omitir    → RESULTADOS y MOSTRAR_RESULTADOS en el mismo turno
 ```
 
-`intereses_suficientes()` = al menos 2 áreas con nivel. `habilidades_suficientes()` = al menos 2 habilidades con nivel numérico.
+Con mensajes sin sentido repetidos se llega a `RESULTADOS` en 7 turnos (3 en intereses, 3 en habilidades, 1 en contexto), sin bucle ni `GraphRecursionError`.
+
+**Percepción en los especialistas (`proponer`).** Registran lo extraído: texto con área o habilidad sin nivel = 3; chip sin nivel → `pendiente` de nivel; texto con exactamente un área y genérica → `pendiente` `actividad_interes`. Resolver un `pendiente`: chip `nivel` → ese nivel; texto con un nivel **libre** de la fase (marcador que no acompaña a otra mención) → ese nivel; actividad del área → intensidad de la respuesta, o provisional, o 3; negación → 0; omitir o "no sé" → provisional o 3; otra cosa → `intentos + 1`. Las demás menciones del mismo mensaje se registran igual. La frase de cierre ("no", "eso es todo", "nada más", "listo", con el mensaje entero) la evalúa el agente de intereses solo con la confirmación pedida y sin `pendiente` abierto (con `pendiente`, "no" es una negación); en habilidades, sin `pendiente`, equivale a `continuar`. Una mención sin marcador no cambia un nivel ya registrado (salvo `desconocido`), y un área genérica ya registrada o negada no abre aclaración. Reglas del extractor de respaldo (segmentos, herencia y negación): CONTRATO §5.
 
 ### Reglas de conversación
 
-- **Respuesta genérica** ("me gusta matemática" sin actividad): abrir `pendiente` y pedir una actividad concreta con 3 ejemplos. Máximo **2 intentos por tema**; luego se acepta lo que haya.
+- **Respuesta genérica** ("me gusta matemática" sin actividad): abrir `pendiente` y pedir una actividad concreta con 3 ejemplos. Máximo **2 aclaraciones por tema**; luego se acepta lo que haya.
 - **Omisión explícita** ("no sé", "prefiero no decir"): se registra en `omitidos`, no se insiste.
 - **Evidencia insuficiente** en intereses o habilidades: el agente lo dice con claridad, ofrece chips y, si el estudiante no aporta más, muestra solo la lectura de contexto y explica por qué no hay núcleo vocacional.
 - **Mensaje fuera de tema o vacío**: el agente redirige amablemente a la pregunta actual (sin gastar llamadas a Gemini si el texto está vacío).
@@ -194,6 +205,8 @@ def decidir(b: Creencias) -> Accion:
 | ~~Corrección de un interés~~ (**fuera de alcance, D18**) | Reiniciar = `DELETE /sesion/{id}` y nueva sesión: la sesión anterior se borra y la nueva empieza sin datos |
 | Dos sesiones concurrentes | Sin mezcla de hechos |
 | Átomo inventado por el extractor | Descartado por el validador |
+
+Implementadas en `backend/tests/test_bdi.py` (T04, salvo la fila tachada); las ramas de `decidir()` y de `presentacion` tienen además sus propias pruebas (`test_decidir.py`, `test_presentacion.py`).
 
 ## Gemini: resiliencia y modos
 

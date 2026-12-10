@@ -22,8 +22,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app.errores import ErrorVocAccion
+from backend.app.extractor_respaldo import ExtractorPalabrasClave
 from backend.app.graph.build import build_graph, config_turno
-from backend.app.graph.state import Fase
+from backend.app.graph.state import Accion, Fase
 from backend.app.log_config import configurar_logging
 from backend.app.prolog_runner import PrologRunner
 from backend.app.puertos import Dependencias
@@ -74,13 +75,14 @@ class RespuestaSesion(BaseModel):
 
 
 class RespuestaMensaje(BaseModel):
-    """`resultados` se omite hasta T04 (queda guardado en el estado)."""
+    """`resultados` solo se fija (y se serializa) al mostrar resultados (CONTRATO §6)."""
 
     accion: str
     mensaje: str
     chips: list[Chip]
     progreso: Progreso
     ia_estado: str
+    resultados: dict[str, Any] | None = None
 
 
 class EstadoSesion(BaseModel):
@@ -156,7 +158,9 @@ def crear_app(settings: Settings | None = None, deps: Dependencias | None = None
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         config = settings or cargar_settings()
         configurar_logging(config.log_level)
-        dependencias = deps or Dependencias(evaluador=PrologRunner())
+        dependencias = deps or Dependencias(
+            evaluador=PrologRunner(), extractor=ExtractorPalabrasClave()
+        )
         config.ruta_sesiones.parent.mkdir(parents=True, exist_ok=True)
         async with aiosqlite.connect(config.ruta_sesiones) as conexion:
             checkpointer = _abrir_checkpointer(conexion)
@@ -215,7 +219,7 @@ def _registrar_rutas(app: FastAPI) -> None:
         logger.info("sesion_creada session_id=%s", session_id)
         return RespuestaSesion(session_id=session_id, **estado["respuesta"])
 
-    @app.post("/mensaje")
+    @app.post("/mensaje", response_model_exclude_unset=True)
     async def enviar_mensaje(peticion: PeticionMensaje, request: Request) -> RespuestaMensaje:
         sesiones = _sesiones(request)
         session_id = peticion.session_id
@@ -231,8 +235,12 @@ def _registrar_rutas(app: FastAPI) -> None:
         logger.info(
             "turno session_id=%s fase=%s accion=%s", session_id, estado["fase"], estado["accion"]
         )
+        extra: dict[str, Any] = {}
+        resultados = estado.get("resultados")
+        if estado["accion"] == Accion.MOSTRAR_RESULTADOS.value and resultados is not None:
+            extra["resultados"] = resultados
         return RespuestaMensaje(
-            accion=estado["accion"], ia_estado=estado["ia_estado"], **estado["respuesta"]
+            accion=estado["accion"], ia_estado=estado["ia_estado"], **estado["respuesta"], **extra
         )
 
     @app.get("/sesion/{session_id}")

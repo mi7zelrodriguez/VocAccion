@@ -1,37 +1,16 @@
 """Nodo `redactor`: arma la respuesta del turno (mensaje, chips y progreso).
 
-T03: texto fijo por fase, sin chips. T04 usa `templates.py`; T06, el redactor Gemini.
+T04: solo plantillas (`templates.py`); el mensaje de resultados usa solo `resultados`.
+T06 añade el redactor Gemini con estas plantillas como respaldo.
 """
 
 from typing import Any
 
-from backend.app.graph.state import ORDEN_FASES, Fase, VocState
+from backend.app.graph.state import ORDEN_FASES, Accion, Fase, VocState
 from backend.app.settings import TOTAL_PASOS
+from backend.app.templates import chips_disponibles, mensaje
 
-TEXTO_POR_FASE: dict[Fase, str] = {
-    Fase.BIENVENIDA: (
-        "¡Hola! Soy VocAcción, una herramienta exploratoria de orientación vocacional. "
-        "Escribe cualquier mensaje para empezar."
-    ),
-    Fase.INTERESES: "Cuéntame qué cursos o actividades disfrutas.",
-    Fase.HABILIDADES: "Cuéntame qué tareas has resuelto bien, solo o en equipo.",
-    Fase.CONTEXTO: "Cuéntame tus metas, si prefieres formación universitaria o técnica y dónde.",
-}
-TEXTO_RESULTADOS = "Prolog evaluó {cantidad} carreras del catálogo."
-TEXTO_FALLO_PROLOG = (
-    "No pude calcular tus resultados en este momento. "
-    "Tus respuestas están guardadas: intenta de nuevo enviando otro mensaje."
-)
 IA_ESTADO_OFF = "off"
-
-
-def _mensaje(state: VocState, fase: Fase) -> str:
-    if fase is not Fase.RESULTADOS:
-        return TEXTO_POR_FASE[fase]
-    resultados = state.get("resultados")
-    if resultados is None:
-        return TEXTO_FALLO_PROLOG
-    return TEXTO_RESULTADOS.format(cantidad=len(resultados.get("carreras", [])))
 
 
 def progreso(fase: Fase) -> dict[str, Any]:
@@ -40,7 +19,12 @@ def progreso(fase: Fase) -> dict[str, Any]:
 
 
 def nodo_redactor(state: VocState) -> dict[str, Any]:
-    """Deja en `respuesta` el mensaje de la fase actual."""
+    """Deja en `respuesta` el mensaje de la acción decidida y los chips del siguiente turno."""
     fase = Fase(state.get("fase", Fase.BIENVENIDA.value))
-    respuesta = {"mensaje": _mensaje(state, fase), "chips": [], "progreso": progreso(fase)}
+    accion = state.get("accion", Accion.PREGUNTAR_FASE.value)
+    creencias = state.get("creencias") or {}
+    pendiente = state.get("pendiente")
+    texto = mensaje(accion, fase.value, creencias, pendiente, state.get("resultados"))
+    chips = chips_disponibles(fase.value, creencias, pendiente, state.get("control") or {})
+    respuesta = {"mensaje": texto, "chips": chips, "progreso": progreso(fase)}
     return {"respuesta": respuesta, "ia_estado": IA_ESTADO_OFF}
