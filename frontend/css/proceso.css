@@ -1,0 +1,100 @@
+/* "Cómo lo pensé": pasos reales del turno sobre un hilo vertical. */
+
+.proceso {
+  margin-top: 0.65rem;
+  font-size: var(--tam-apoyo);
+}
+
+.proceso > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.15rem 0.55rem;
+  border: var(--borde) solid var(--linea);
+  border-radius: 999px;
+  color: var(--texto-suave);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.proceso > summary::-webkit-details-marker {
+  display: none;
+}
+
+.proceso > summary::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  background: var(--texto-suave);
+  transform: rotate(45deg);
+  transition: transform var(--pulsar) ease-out;
+}
+
+.proceso[open] > summary::before {
+  transform: rotate(135deg) scale(1.15);
+}
+
+/* Despliegue y pliegue suaves (navegadores con ::details-content; en otros, al instante). */
+.proceso,
+.plegable {
+  interpolate-size: allow-keywords;
+}
+
+.proceso::details-content,
+.plegable::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition: block-size 260ms ease, content-visibility 260ms allow-discrete;
+}
+
+.proceso[open]::details-content,
+.plegable[open]::details-content {
+  block-size: auto;
+}
+
+.proceso-hilo {
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.75rem 0 0.25rem 0.3rem;
+  padding-left: 1.1rem;
+}
+
+.proceso-hilo::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  width: var(--borde);
+  background: var(--linea);
+}
+
+.proceso-paso {
+  position: relative;
+  color: var(--texto);
+  line-height: 1.45;
+}
+
+.proceso-paso::before {
+  content: "";
+  position: absolute;
+  left: calc(-1.1rem - 4px);
+  top: 0.32rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: var(--borde) solid var(--texto-suave);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.proceso-agente {
+  display: block;
+  font-weight: 700;
+}
+
+.proceso > summary:hover {
+  background: var(--hover);
+  color: var(--texto);
+}

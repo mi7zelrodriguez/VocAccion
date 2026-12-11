@@ -1,0 +1,257 @@
+/* Conversación: inicio, pregunta actual destacada, turnos anteriores compactos, respuestas
+   del estudiante a la derecha, chips sobre la caja. */
+
+.conversacion,
+.vista-centro {
+  max-width: var(--medida);
+  margin: 0 auto;
+}
+
+/* --- Inicio --- */
+
+.inicio {
+  display: grid;
+  gap: 0.6rem;
+  padding-bottom: 1rem;
+}
+
+.inicio-titulo {
+  font-family: var(--fuente-titulos);
+  font-size: var(--tam-titulo);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.inicio-mensaje {
+  color: var(--texto-suave);
+  white-space: pre-line;
+}
+
+/* En el inicio no se muestra "Cómo lo pensé". */
+.inicio .proceso {
+  display: none;
+}
+
+/* --- Hilo de la conversación --- */
+
+.hilo-conversacion {
+  display: grid;
+  gap: 0.9rem;
+}
+
+/* Respuestas del agente sin recuadro, con un rombo pequeño; las anteriores en color secundario. */
+.mensaje-agente {
+  position: relative;
+  justify-self: stretch;
+  max-width: 100%;
+  padding-left: 1.15rem;
+  color: var(--texto-suave);
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+
+.mensaje-agente::before {
+  content: "";
+  position: absolute;
+  left: 0.15rem;
+  top: 0.62em;
+  width: 0.4rem;
+  height: 0.4rem;
+  background: var(--texto-suave);
+  transform: rotate(45deg);
+}
+
+.mensaje-texto {
+  white-space: pre-line;
+}
+
+.mensaje-agente:not(.actual) .mensaje-texto {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.mensaje-agente.actual {
+  margin-top: 0.25rem;
+  color: var(--texto);
+}
+
+.mensaje-agente.actual::before {
+  background: var(--texto);
+}
+
+.mensaje-estudiante {
+  justify-self: end;
+  max-width: min(80%, 32rem);
+  padding: 0.5rem 0.85rem;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--hover);
+  color: var(--texto);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.pensando {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--texto-suave);
+  font-size: var(--tam-apoyo);
+}
+
+.pensando-rombo {
+  width: 0.45rem;
+  height: 0.45rem;
+  background: var(--texto-suave);
+  transform: rotate(45deg);
+}
+
+.falla {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-top: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--panel);
+}
+
+.falla-texto {
+  flex: 1 1 16rem;
+  font-weight: 600;
+}
+
+.reintentar-resultados {
+  margin-top: 1rem;
+}
+
+/* --- Chips y caja --- */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-height: 34dvh;
+  padding: 0.1rem 0 0.45rem;
+  overflow-y: auto;
+}
+
+.chips:empty {
+  display: none;
+}
+
+.caja {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  min-height: var(--alto-caja);
+  padding: 0.35rem 0.5rem 0.5rem 0.9rem;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--panel);
+  box-shadow: var(--sombra-caja);
+}
+
+.caja:focus-within {
+  border-color: var(--texto-suave);
+}
+
+.caja textarea {
+  flex: 1;
+  min-width: 0;
+  /* Crece hasta 4 líneas (1.4 × 4) más su relleno; sin barra visible. */
+  max-height: calc(1.4em * 4 + 0.9rem);
+  padding: 0.45rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  line-height: 1.4;
+  resize: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.caja textarea::-webkit-scrollbar {
+  display: none;
+}
+
+.caja textarea:focus {
+  outline: none;
+}
+
+.caja textarea::placeholder {
+  color: var(--texto-suave);
+  opacity: 1;
+}
+
+/* Enviar: botón redondo de 32px con flecha; apagado sin texto, rojo con texto. */
+.enviar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 0.05rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--rojo);
+  color: var(--sobre-rojo);
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.enviar svg {
+  width: 16px;
+  height: 16px;
+}
+
+.enviar:disabled {
+  background: var(--linea);
+  color: var(--texto-suave);
+  cursor: default;
+}
+
+.enviar:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.caja-pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  margin-top: 0.35rem;
+}
+
+.caja-pie .apoyo:not(.contador) {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.caja-error {
+  color: var(--texto);
+  font-size: var(--tam-apoyo);
+  font-weight: 600;
+}
+
+@media (max-width: 40rem) {
+  .chips {
+    flex-wrap: nowrap;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .caja-pie .contador {
+    display: none;
+  }
+}

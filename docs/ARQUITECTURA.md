@@ -193,6 +193,36 @@ Con mensajes sin sentido repetidos se llega a `RESULTADOS` en 7 turnos (3 en int
 - **Contexto en bloque separado:** rutas formativas, movilidad y fuente con fecha. Aclarar que no cambia el puntaje.
 - **Aviso exploratorio** visible: la herramienta no reemplaza la orientación profesional.
 
+### Frontend (T05, ronda 2)
+
+HTML, CSS y JS puros (módulos ES), sin build, sin librerías ni CDN; FastAPI sirve `GET /` (`index.html`) y `/static` (`frontend/`). El frontend solo muestra lo que llega de la API (CONTRATO §6): no calcula puntajes, no ordena carreras y no duplica átomos (los nombres visibles, carreras incluidas, vienen de `GET /etiquetas`).
+
+**Marco.** La página es un marco fijo a la ventana (`position: fixed; inset: 0`, D75) y no se desplaza (raíz de 14px; barra 240px, perfil 260px plegado por debajo de 1400px, cabecera 48px, centro ≤ 720px): barra lateral (nueva consulta, "Mis consultas", carreras, modo claro/oscuro, aviso de privacidad), centro con cabecera fija (hilo de 4 pasos), conversación desplazable y caja flotante fija con los chips encima, y panel "Tu perfil". Bajo 64rem la barra es un menú ☰ y el perfil una hoja inferior; a 360 px la caja sigue visible.
+
+| Módulo | Responsabilidad |
+|---|---|
+| `api.js` | `fetch` al mismo origen; errores tipados `red`, `sesion` (404) y `servidor` |
+| `dom.js` | Construcción segura: `textContent`, SVG con `createElementNS`, enlaces solo `http(s)` (`new URL(...).protocol`) con `rel="noopener noreferrer"`, foco |
+| `app.js` | Conversación (pregunta actual destacada, burbujas, "Pensando…"), chips, envío bloqueado mientras espera, errores con reintento, resultados, historial en solo lectura, nueva consulta con confirmación en la página |
+| `tema.js` | Script clásico en `<head>`: aplica el modo guardado antes de pintar |
+| `paneles.js` | Barra y perfil plegables (menú y hoja en móvil, Escape y retorno del foco) y botón de modo |
+| `proceso.js` | `<details>` "Cómo lo pensé · N pasos" con los `pasos` del turno, cerrado por defecto |
+| `historial.js` | "Mis consultas" en localStorage: máx. 20, solo `resultados` y creencias permitidas, nunca texto; tolera datos dañados |
+| `trazo.js` | Panel "Tu perfil" desde `GET /sesion/{id}`: dos hilos con un nudo por nivel > 0; `desconocido` como "Sin información", nunca como cero; dibujo fijo para consultas guardadas |
+| `resultados.js` | Vista Resumen (dos columnas que se unen en un rombo) y Detalle (barras, trazas, contexto, insuficientes y fuentes en `<details>`); "Guardar como PDF" |
+
+CSS en `frontend/css/` por responsabilidad: `tokens` (colores de ambos modos, fuentes, tamaños), `base`, `layout`, `chat`, `proceso`, `perfil`, `historial`, `resultados`, `movimiento` e `impresion`.
+
+- **Color con significado y nunca solo:** rojo con ● para lo que te gusta, color del texto con ■ para lo que ya haces, rombo rojo con borde del color del texto para el combinado. El rojo solo aparece además en la acción principal y el paso actual. Colores suaves, bordes de 1px, sin sombras desplazadas ni degradados; contraste ≥ 4.5 en ambos modos.
+- **Seguridad:** todo texto del servidor o del estudiante entra con `textContent`; sin `innerHTML`, sin scripts ni estilos en línea; valores dinámicos con `element.style`. `test_frontend.py` lo verifica.
+- **Movimiento:** solo muestra qué cambió (pregunta nueva, nudo nuevo, pasos del proceso, unión de hilos una sola vez); con `prefers-reduced-motion` no hay animaciones.
+- **Resultados:** reemplazan la conversación y se oculta la caja (en `RESULTADOS` el backend no recoge datos); si `MOSTRAR_RESULTADOS` llega sin `resultados`, "Reintentar" envía `POST /mensaje` sin texto ni chip.
+- **Instalable:** `manifest.webmanifest` e iconos; sin service worker, para no guardar respuestas de la API.
+
+### Pasos del agente (`backend/app/pasos.py`)
+
+`main.py` recorre el turno con `astream(stream_mode="updates", subgraphs=True)` y pasa la lista de nodos ejecutados (`NodoEjecutado(subgrafo, nodo, actualizacion)`) a `construir_pasos(recorrido, pedido)`, función pura que devuelve `[{agente, texto}]`: Entrada, cada especialista (desde `validar`, y "Consulté a Prolog" solo si `razonar_prolog` trajo `cobertura`), Integrador (según la acción), Prolog (evaluó o no respondió), Presentación (solo con resultados) y Redactor. No modifica `graph/`, no incluye texto del estudiante ni afirma pasos que no puede verificar.
+
 ### Pruebas BDI mínimas (pytest, sin red)
 
 | Escenario | Resultado esperado |

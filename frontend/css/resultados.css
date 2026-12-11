@@ -1,0 +1,347 @@
+/* Resultados: Resumen (centrado, hilos que se unen en el rombo) y Detalle (barras y desplegables). */
+
+.resultados:focus,
+.vista-titulo:focus,
+.carrera-detalle h3:focus {
+  outline: none;
+}
+
+.vista-titulo:focus-visible,
+.carrera-detalle h3:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: var(--texto-suave);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.acciones-resultados {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.vista-resumen {
+  max-width: 36rem;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.columna {
+  padding: 0 0.5rem;
+}
+
+.columna-titulo {
+  margin-bottom: 0.4rem;
+  font-family: var(--fuente-cuerpo);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.columna-lista {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.9375rem;
+}
+
+.union {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0.4rem 0 0.6rem;
+}
+
+.union-hilo {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.union-gusto { stroke: var(--rojo-texto); }
+.union-practica { stroke: var(--texto); }
+
+.union-rombo {
+  fill: var(--rojo-texto);
+  stroke: var(--texto);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.vista-resumen .vista-titulo {
+  color: var(--texto-suave);
+  font-family: var(--fuente-cuerpo);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.vista-resumen > .vista-titulo + .avisos {
+  margin-top: 1.25rem;
+}
+
+.ganadoras {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0.5rem 0 1.75rem;
+}
+
+.ganadoras-empate {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+.ganadora {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.carrera-nombre {
+  font-family: var(--fuente-titulos);
+  font-size: var(--tam-titulo);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.ganadoras-empate .carrera-nombre {
+  font-size: clamp(1.2rem, 1rem + 0.5vw, 1.4rem);
+}
+
+.carrera-puntaje {
+  display: inline-block;
+  padding: 0.1rem 0.7rem;
+  border: var(--borde) solid var(--linea);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: var(--tam-control);
+  font-weight: 600;
+}
+
+.marca-empate {
+  display: inline-block;
+  padding: 0 0.6rem;
+  border: var(--borde) solid var(--linea);
+  border-radius: 999px;
+  font-size: var(--tam-apoyo);
+  font-weight: 700;
+}
+
+.otras-carreras {
+  display: grid;
+  margin: 0 0 1.5rem;
+  text-align: left;
+}
+
+.fila-carrera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  padding: 0.7rem 0 0.55rem;
+  border-top: var(--borde) solid var(--linea);
+}
+
+.fila-nombre {
+  flex: 1 1 11rem;
+  font-weight: 700;
+}
+
+.avisos {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0 0 1.25rem;
+  padding: 0.9rem 1.1rem;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--panel);
+  text-align: left;
+  font-size: 0.9375rem;
+}
+
+.avisos li {
+  position: relative;
+  padding-left: 1rem;
+}
+
+.avisos li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 0.35rem;
+  height: 0.35rem;
+  background: var(--texto-suave);
+  transform: rotate(45deg);
+}
+
+.resumen-insuficientes,
+.resumen-guia {
+  color: var(--texto-suave);
+  font-size: 0.9375rem;
+}
+
+.resumen-guia {
+  margin: 0.35rem 0 1.5rem;
+}
+
+/* --- Detalle --- */
+
+.vista-detalle {
+  max-width: var(--medida);
+  margin: 0 auto;
+}
+
+.vista-detalle > .acciones-resultados {
+  justify-content: flex-start;
+}
+
+.vista-detalle > .vista-titulo {
+  margin: 1.25rem 0 0.25rem;
+  font-family: var(--fuente-titulos);
+  font-size: var(--tam-titulo);
+  font-weight: 500;
+}
+
+.carrera-detalle {
+  margin: 1.1rem 0 1.75rem;
+  padding: 1.1rem 1.25rem;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--panel);
+}
+
+.carrera-detalle h3 {
+  margin-bottom: 0.75rem;
+  font-family: var(--fuente-titulos);
+  font-weight: 500;
+  font-size: 1.125rem;
+}
+
+.barra-puntaje {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) 5.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.barra-pista {
+  display: block;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--linea);
+}
+
+.barra-relleno {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.barra-gusto .barra-relleno { background: var(--rojo-texto); }
+.barra-practica .barra-relleno { background: var(--texto); }
+/* Combinado: relleno rojo que termina en el rombo (rojo con borde del color del texto). */
+.barra-cruce .barra-relleno {
+  background: var(--rojo-texto);
+}
+
+.barra-cruce .barra-relleno::after {
+  content: "";
+  position: absolute;
+  right: -0.35rem;
+  top: 50%;
+  width: 0.65rem;
+  height: 0.65rem;
+  border: var(--borde) solid var(--texto);
+  background: var(--rojo-texto);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.barra-numero {
+  font-weight: 700;
+  text-align: right;
+}
+
+.cobertura,
+.nota,
+.carrera-detalle .marca-empate {
+  margin-top: 0.7rem;
+}
+
+.cobertura {
+  color: var(--texto-suave);
+  font-size: 0.9375rem;
+}
+
+.plegable {
+  border-top: var(--borde) solid var(--linea);
+}
+
+.plegable:last-child {
+  border-bottom: var(--borde) solid var(--linea);
+}
+
+.plegable > summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  font-family: var(--fuente-cuerpo);
+  font-size: 1rem;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.plegable > summary::-webkit-details-marker {
+  display: none;
+}
+
+.plegable > summary::after {
+  content: "+";
+  color: var(--texto-suave);
+  font-weight: 700;
+}
+
+.plegable[open] > summary::after {
+  content: "−";
+}
+
+.plegable > :not(summary) {
+  margin-bottom: 1.1rem;
+}
+
+.grupo-carrera + .grupo-carrera {
+  margin-top: 0.9rem;
+}
+
+.grupo-carrera h4 {
+  margin-bottom: 0.25rem;
+  font-family: var(--fuente-cuerpo);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.plegable ul {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 30rem) {
+  .barra-puntaje {
+    grid-template-columns: 1fr auto;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .barra-pista {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

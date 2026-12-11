@@ -8,7 +8,7 @@ Se entrega un sistema **robusto, reproducible y verificable**, ejecutado en una 
 
 ## Orden y tiempos
 
-Una persona; fecha límite domingo 13 de diciembre, máximo lunes 14 (D18). Calendario: Mié 9 → T00 y T01 · Jue 10 → T02 y T03 · Vie 11 → T04 y T05 (hito 1) · Sáb 12 → T06 y T07 · Dom 13 → T08, T09 y T10 · Lun 14 → margen y video. Lo obligatorio es el orden y el **hito 1 (T05) a más tardar el viernes 11**. No se empieza un ticket hasta cerrar el anterior.
+Una persona; fecha límite domingo 13 de diciembre, máximo lunes 14 (D18). Calendario: Mié 9 → T00 y T01 · Jue 10 → T02 y T03 · Vie 11 → T04 y T05 (hito 1) · Sáb 12 → T06, T05b y T07 (T06 antes de T05b, D76) · Dom 13 → T08, T09 y T10 · Lun 14 → margen y video. Lo obligatorio es el orden y el **hito 1 (T05) a más tardar el viernes 11**. No se empieza un ticket hasta cerrar el anterior.
 
 ## Recortes (si el tiempo aprieta, en este orden)
 
@@ -78,19 +78,24 @@ Cada ticket es una tarea grande con su propio ciclo. Los criterios de aceptació
 - **Entregables:** `index.html`, `app.js`, `styles.css` servidos por FastAPI; chat con chips; panel de resultados (núcleo vocacional y contexto por separado); prueba del flujo completo por HTTP.
 - **Aceptación:** una persona completa el flujo en el navegador con `GEMINI_MODE=off`, sin errores en consola. Etiqueta `hito-1-sin-gemini`.
 
+### T05b — Completar habilidades
+- **Depende de:** T06 (D76: se hace después de la integración con Gemini) · **Rev:** ligera · **Modelo:** Sonnet
+- **Entregables:** una pantalla que pregunta las 6 habilidades a la vez, cada una con niveles y "Nunca lo probé" (`desconocido`, nunca cero), para que Prolog pueda evaluar las 5 carreras.
+- **Aceptación:** con la pantalla completa, ninguna carrera queda en `insuficientes` por falta de habilidades; "Nunca lo probé" no cuenta como cero; el flujo sigue completándose solo con chips y con `GEMINI_MODE=off`.
+
 ### T06 — Integración con Gemini
-- **Depende de:** T05 · **Rev:** completa · **Modelo:** Opus
+- **Depende de:** T05 · **Rev:** completa · **Modelo:** Opus · **Nota:** cada mensaje extrae intereses, habilidades y contexto a la vez, sin repreguntar lo ya dicho (D77)
 - **Entregables:** `gemini_client.py` con extractor por agente (salida estructurada), redactor con guardia anti-invención, modelo de respaldo, circuit breaker, caché, modos `live`/`mock`/`off`; `backend/tests/frases_extractor.json` (20 frases con esperado); respuestas guardadas para `mock`; pruebas de caída.
 - **Aceptación:** con `live`, ≥ 16 de 20 frases correctas (lo ejecutas tú y pegas el resultado); con clave inválida, red cortada, JSON roto, enum inventado y latencia alta, el flujo continúa sin error visible; la guardia rechaza una carrera inventada; `mock` es determinista; el nombre del modelo se lee del entorno y se valida al arrancar.
 
 ### T07 — Robustez, seguridad y observabilidad
-- **Depende de:** T06 · **Rev:** ligera (D19) · **Modelo:** Opus
+- **Depende de:** T05b · **Rev:** ligera (D19) · **Modelo:** Opus
 - **Entregables:** logs estructurados (`session_id`, `trace_id`, latencia por nodo, respaldo usado) sin texto completo del estudiante; límites de longitud; CORS restringido; limitación de tasa por sesión; TTL y limpieza; borrado de sesión; pruebas de grafo (rutas, ciclos), de concurrencia y de caída; medición de latencia p50 y p95.
 - **Aceptación:** checklist de seguridad, privacidad y observabilidad de la sección «Criterios de producción local» cumplido punto por punto; sin `shell=True`; nombres temporales generados por el servidor.
 
 ### T08 — Frontend final y reinicio
 - **Depende de:** T07 · **Rev:** ligera + humana · **Modelo:** Sonnet
-- **Entregables:** panel "lo que entendí", botón Reiniciar (borra la sesión y empieza de cero), desglose con trazas, fuentes con fecha, aviso exploratorio y de privacidad, mensajes de error amables, indicador discreto de `ia_estado`, diseño responsivo básico.
+- **Entregables:** panel "lo que entendí", botón Reiniciar (borra la sesión y empieza de cero), desglose con trazas, fuentes con fecha, aviso exploratorio y de privacidad, mensajes de error amables, indicador discreto de `ia_estado`, diseño responsivo básico. **Adelantados a T05 (D57):** el trazo ("lo que entendí"), las trazas, las fuentes con fecha, el reinicio, los avisos, los errores amables, el indicador de `ia_estado` y el diseño responsivo; T08 queda para ajustar el frontend al texto libre de Gemini, el pulido y la prueba con personas ajenas.
 - **Aceptación:** una persona ajena completa el flujo sin ayuda; Reiniciar borra la sesión (`DELETE /sesion/{id}`) y empieza una nueva desde cero; el aviso es visible; sin errores en consola.
 
 ### T09 — Empaquetado y documentación

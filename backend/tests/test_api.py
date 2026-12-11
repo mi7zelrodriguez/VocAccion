@@ -30,6 +30,7 @@ RECURSION_LIMIT_INSUFICIENTE = 3
 CODIGO_SIN_SESION = 404
 SECRETO = "SECRETO_DEL_ESTUDIANTE_7c1"
 IDS_FALSOS = 50
+LINEAS_BIENVENIDA = 2
 TEXTOS_A1 = (
     "Me encanta programar y me gusta la matemática",
     "eso es todo",
@@ -115,11 +116,13 @@ def settings(tmp_path: Path) -> Settings:
 async def test_crear_sesion_empieza_en_bienvenida(settings: Settings) -> None:
     async with abrir_cliente(settings) as cliente:
         cuerpo = (await cliente.post("/sesion")).json()
-        assert set(cuerpo) == {"session_id", "mensaje", "chips", "progreso"}
+        assert set(cuerpo) == {"session_id", "mensaje", "chips", "progreso", "pasos"}
         assert [chip["id"] for chip in cuerpo["chips"]] == CHIPS_INTERESES
         assert all(chip["texto"] for chip in cuerpo["chips"])
-        assert "datos personales" in cuerpo["mensaje"]
-        assert "Ingeniería de Sistemas" in cuerpo["mensaje"]
+        # Bienvenida breve (ronda 2 de T05): el aviso de datos personales va en la interfaz.
+        assert len(cuerpo["mensaje"].splitlines()) <= LINEAS_BIENVENIDA
+        assert "5 carreras" in cuerpo["mensaje"]
+        assert [paso["agente"] for paso in cuerpo["pasos"]] == ["Entrada", "Integrador", "Redactor"]
         assert cuerpo["progreso"] == {"fase": "BIENVENIDA", "paso": 0, "total": 4}
         estado = (await cliente.get(f"/sesion/{cuerpo['session_id']}")).json()
         assert estado == {"session_id": cuerpo["session_id"], "fase": "BIENVENIDA", "creencias": {}}

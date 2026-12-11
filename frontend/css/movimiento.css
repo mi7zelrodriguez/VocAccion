@@ -1,0 +1,88 @@
+/* Movimiento: solo muestra qué cambió (180–320 ms, suave). Solo "Pensando…" va en bucle.
+   Con prefers-reduced-motion, nada se mueve. */
+
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fundido {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dibujar-tramo {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes anudar {
+  from { transform: translate(-50%, -50%) scale(0); }
+  to { transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes dibujar-hilo {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes rombo {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes latir {
+  0%, 100% { transform: rotate(45deg) scale(0.8); }
+  50% { transform: rotate(45deg) scale(1.2); }
+}
+
+.aparece { animation: aparecer 240ms ease-out both; }
+
+/* Chips: entran escalonados (retardo de 30 ms fijado desde JS) y salen desvaneciéndose. */
+.chip.entra { animation: aparecer 220ms ease-out both; }
+.chips .chip { transition: opacity 180ms ease, background-color var(--pulsar) ease-out, border-color var(--pulsar) ease-out; }
+.chips.saliendo .chip { opacity: 0; }
+
+/* Inicio a conversación y resumen a detalle: fundido al mostrarse. */
+.centro:not(.es-inicio) .conversacion,
+.vista { animation: fundido 260ms ease-out both; }
+
+.nudo-nuevo::before { animation: dibujar-tramo 260ms ease-out both; }
+.nudo-nuevo .nudo-marca { animation: anudar 200ms ease-out 220ms both; }
+.nudo-nuevo .nudo-nombre,
+.nudo-nuevo .nudo-nivel { animation: aparecer 240ms ease-out 180ms both; }
+
+/* Al abrir "Cómo lo pensé", los pasos aparecen en secuencia (retardo fijado desde JS). */
+.proceso[open] .proceso-paso { animation: aparecer 220ms ease-out both; }
+.proceso[open] .proceso-hilo::before { animation: dibujar-tramo 300ms ease-out both; transform-origin: top; }
+
+.pensando-rombo { animation: latir 900ms ease-in-out infinite; }
+
+/* Hilos del resumen: 320 ms + rombo 200 ms (DURACION_UNION_MS en resultados.js). */
+.animar-union .union-hilo {
+  stroke-dasharray: 1;
+  animation: dibujar-hilo 320ms ease-in-out both;
+}
+
+.animar-union .union-rombo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rombo 200ms ease-out 320ms both;
+}
+
+@media (max-width: 63.99rem) {
+  .barra,
+  .perfil {
+    transition: transform 220ms ease-out, visibility 220ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

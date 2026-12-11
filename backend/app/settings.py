@@ -44,6 +44,21 @@ RECURSION_LIMIT_POR_DEFECTO = 12
 TOTAL_PASOS = 4
 RUTA_SESIONES_POR_DEFECTO = RAIZ_REPO / "sesiones.sqlite"
 SUFIJO_SESIONES = ".sqlite"
+
+# --- Frontend (T05) ---
+DIR_FRONTEND = RAIZ_REPO / "frontend"
+ARCHIVO_INDEX = DIR_FRONTEND / "index.html"
+PREFIJO_ESTATICOS = "/static"
+# Tipos MIME explícitos: en Windows el registro puede asociar .js a text/plain y el
+# navegador rechaza los módulos ES servidos con un tipo que no es JavaScript.
+TIPOS_MIME_FRONTEND: dict[str, str] = {
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".woff2": "font/woff2",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".webmanifest": "application/manifest+json",
+}
 MENSAJE_ERROR_INTERNO = "Algo salió mal de nuestro lado. Intenta de nuevo en un momento."
 # Textos fijos de error: nunca incluyen contenido de la petición (CONTRATO §6).
 MENSAJE_PETICION_INVALIDA = "La petición no es válida. Revisa los datos enviados."

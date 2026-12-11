@@ -1,0 +1,117 @@
+/* "Tu perfil": dos hilos (gusto en rojo ●, práctica en color de texto ■) con un nudo por nivel. */
+
+.perfil-nota {
+  padding: 0.5rem 0.75rem;
+  border: var(--borde) dashed var(--linea);
+  border-radius: var(--radio-chico);
+}
+
+.hilos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  hyphens: auto;
+}
+
+.hilo-gusto { --hilo: var(--rojo-texto); }
+.hilo-practica { --hilo: var(--texto); }
+
+.hilo-titulo {
+  min-height: 2.6em;
+  margin-bottom: 0.5rem;
+  font-family: var(--fuente-cuerpo);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.nudos {
+  position: relative;
+}
+
+.nudo {
+  position: relative;
+  padding: 0 0 0.85rem 1.6rem;
+  line-height: 1.3;
+}
+
+.nudo::before {
+  content: "";
+  position: absolute;
+  left: 0.6875rem;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--hilo);
+  transform-origin: top;
+}
+
+.nudo-marca {
+  position: absolute;
+  left: 0.78125rem;
+  top: 0.6rem;
+  box-sizing: content-box;
+  border: var(--borde) solid var(--panel);
+  background: var(--hilo);
+  transform: translate(-50%, -50%);
+}
+
+.hilo-gusto .nudo-marca { border-radius: 50%; }
+.hilo-practica .nudo-marca { border-radius: 2px; }
+
+.nudo-nombre {
+  display: block;
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+
+.nudo-nivel {
+  display: block;
+  color: var(--texto-suave);
+  font-size: var(--tam-apoyo);
+}
+
+.hilos-vacios .nudos {
+  min-height: 5.5rem;
+}
+
+.hilos-vacios .nudos::before {
+  content: "";
+  position: absolute;
+  left: 0.6875rem;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--hilo);
+  opacity: 0.25;
+}
+
+.trazo-vacio {
+  margin-top: 0.75rem;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.sin-informacion {
+  margin: 0.25rem 0 0 0.6875rem;
+  padding-left: 0.85rem;
+  border-left: 2px dotted var(--texto-suave);
+  color: var(--texto-suave);
+  font-size: var(--tam-apoyo);
+  line-height: 1.4;
+}
+
+.trazo-contexto {
+  margin-top: 1.1rem;
+  padding-top: 0.9rem;
+  border-top: var(--borde) solid var(--linea);
+  font-size: 0.875rem;
+}
+
+.trazo-contexto dt {
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.trazo-contexto dd {
+  margin-bottom: 0.45rem;
+}

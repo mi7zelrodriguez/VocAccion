@@ -1,0 +1,109 @@
+/* Hoja de impresión ("Guardar como PDF"): resumen y detalle en claro, sin barras, caja ni botones. */
+
+@media print {
+  :root,
+  :root[data-tema="oscuro"],
+  :root:not([data-tema="claro"]) {
+    color-scheme: light;
+    --fondo: #FFFFFF;
+    --panel: #FFFFFF;
+    --hover: #F3EEEF;
+    --texto: #2B2224;
+    --texto-suave: #6B5D60;
+    --rojo: #8E2433;
+    --sobre-rojo: #FFFFFF;
+    --rojo-texto: #8E2433;
+    --linea: #E9E2E3;
+  }
+
+  @page {
+    margin: 16mm 14mm;
+  }
+
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: #FFFFFF;
+  }
+
+  body {
+    font-size: 11pt;
+  }
+
+  .marco {
+    position: static;
+    display: block;
+    height: auto;
+    contain: none;
+  }
+
+  .vista {
+    animation: none;
+  }
+
+  .barra,
+  .perfil,
+  .cabecera,
+  .dock,
+  .velo,
+  .saltar,
+  .conversacion,
+  .antigua-banda,
+  .acciones-resultados,
+  .otras-carreras .boton {
+    display: none !important;
+  }
+
+  .centro,
+  .desplazable {
+    display: block;
+    height: auto;
+    overflow: visible;
+    padding: 0;
+  }
+
+  body.imprimiendo .vista[hidden] {
+    display: block !important;
+  }
+
+  .vista-detalle {
+    margin-top: 10mm;
+    page-break-before: always;
+    break-before: page;
+  }
+
+  .carrera-detalle,
+  .avisos,
+  .carrera-puntaje {
+    box-shadow: none;
+  }
+
+  .carrera-detalle,
+  .grupo-carrera,
+  .barra-puntaje {
+    break-inside: avoid;
+  }
+
+  .plegable > summary::after {
+    content: "";
+  }
+
+  a {
+    text-decoration: none;
+  }
+
+  a[href]::after {
+    content: " (" attr(href) ")";
+    color: var(--texto-suave);
+    font-size: 9pt;
+    overflow-wrap: anywhere;
+  }
+
+  * {
+    animation: none !important;
+    transition: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

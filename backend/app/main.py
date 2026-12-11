@@ -5,6 +5,7 @@ Arranque: uvicorn backend.app.main:app
 
 import asyncio
 import logging
+import mimetypes
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -14,25 +15,39 @@ from typing import Any
 import aiosqlite
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from backend.app import templates
 from backend.app.errores import ErrorVocAccion
 from backend.app.extractor_respaldo import ExtractorPalabrasClave
 from backend.app.graph.build import build_graph, config_turno
 from backend.app.graph.state import Accion, Fase
 from backend.app.log_config import configurar_logging
+from backend.app.pasos import (
+    PEDIDO_CHIP,
+    PEDIDO_INICIO,
+    PEDIDO_TEXTO,
+    PEDIDO_VACIO,
+    NodoEjecutado,
+    construir_pasos,
+)
 from backend.app.prolog_runner import PrologRunner
 from backend.app.puertos import Dependencias
 from backend.app.settings import (
+    ARCHIVO_INDEX,
+    DIR_FRONTEND,
     MAX_LARGO_MENSAJE,
     MENSAJE_ERROR_INTERNO,
     MENSAJE_PETICION_INVALIDA,
     MENSAJE_SIN_SESION,
+    PREFIJO_ESTATICOS,
+    TIPOS_MIME_FRONTEND,
     Settings,
     cargar_settings,
 )
@@ -50,6 +65,11 @@ SWIPL_ERROR = "error"
 
 class Chip(BaseModel):
     id: str
+    texto: str
+
+
+class Paso(BaseModel):
+    agente: str
     texto: str
 
 
@@ -72,6 +92,7 @@ class RespuestaSesion(BaseModel):
     mensaje: str
     chips: list[Chip]
     progreso: Progreso
+    pasos: list[Paso]
 
 
 class RespuestaMensaje(BaseModel):
@@ -82,6 +103,7 @@ class RespuestaMensaje(BaseModel):
     chips: list[Chip]
     progreso: Progreso
     ia_estado: str
+    pasos: list[Paso]
     resultados: dict[str, Any] | None = None
 
 
@@ -137,9 +159,31 @@ class Sesiones:
         instantanea = await self.grafo.aget_state(self.config(session_id))
         return instantanea.values or None
 
-    async def turno(self, session_id: str, entrada: dict[str, Any]) -> dict[str, Any]:
-        """Invoca el grafo una vez con el hilo de la sesión."""
-        return await self.grafo.ainvoke(entrada, self.config(session_id))
+    async def turno(
+        self, session_id: str, entrada: dict[str, Any]
+    ) -> tuple[dict[str, Any], list[NodoEjecutado]]:
+        """Ejecuta el grafo una vez y devuelve el estado final y los nodos que corrieron."""
+        recorrido: list[NodoEjecutado] = []
+        flujo = self.grafo.astream(
+            entrada, self.config(session_id), stream_mode="updates", subgraphs=True
+        )
+        async for espacio, actualizaciones in flujo:
+            subgrafo = espacio[0].split(":")[0] if espacio else None
+            for nodo, actualizacion in actualizaciones.items():
+                recorrido.append(NodoEjecutado(subgrafo, nodo, actualizacion or {}))
+        estado = await self.estado(session_id)
+        if estado is None:  # no ocurre: el turno acaba de escribir el checkpoint
+            raise ErrorVocAccion("estado_ausente")
+        return estado, recorrido
+
+
+def _pedido(peticion: "PeticionMensaje") -> str:
+    """Cómo llegó la petición, antes de normalizarla (solo para describir los pasos)."""
+    if peticion.chip and peticion.chip.strip():
+        return PEDIDO_CHIP
+    if peticion.texto and peticion.texto.strip():
+        return PEDIDO_TEXTO
+    return PEDIDO_VACIO
 
 
 def _sesiones(request: Request) -> Sesiones:
@@ -175,7 +219,23 @@ def crear_app(settings: Settings | None = None, deps: Dependencias | None = None
     app.add_exception_handler(StarletteHTTPException, _error_http)
     app.add_exception_handler(Exception, _error_interno)
     _registrar_rutas(app)
+    _registrar_frontend(app)
     return app
+
+
+def _registrar_frontend(app: FastAPI) -> None:
+    """Página, estáticos de frontend/ (StaticFiles no sale del directorio) y /etiquetas."""
+    for extension, tipo in TIPOS_MIME_FRONTEND.items():
+        mimetypes.add_type(tipo, extension)
+    app.mount(PREFIJO_ESTATICOS, StaticFiles(directory=DIR_FRONTEND), name="static")
+
+    @app.get("/", include_in_schema=False)
+    async def pagina() -> FileResponse:
+        return FileResponse(ARCHIVO_INDEX, media_type="text/html")
+
+    @app.get("/etiquetas")
+    async def etiquetas() -> dict[str, dict[str, str]]:
+        return templates.etiquetas()
 
 
 def _sin_sesion() -> HTTPException:
@@ -215,9 +275,10 @@ def _registrar_rutas(app: FastAPI) -> None:
             "ia_estado": IA_ESTADO_INICIAL,
         }
         async with sesiones.candado_nuevo(session_id):
-            estado = await sesiones.turno(session_id, inicial)
+            estado, recorrido = await sesiones.turno(session_id, inicial)
         logger.info("sesion_creada session_id=%s", session_id)
-        return RespuestaSesion(session_id=session_id, **estado["respuesta"])
+        pasos = construir_pasos(recorrido, PEDIDO_INICIO)
+        return RespuestaSesion(session_id=session_id, pasos=pasos, **estado["respuesta"])
 
     @app.post("/mensaje", response_model_exclude_unset=True)
     async def enviar_mensaje(peticion: PeticionMensaje, request: Request) -> RespuestaMensaje:
@@ -231,7 +292,7 @@ def _registrar_rutas(app: FastAPI) -> None:
                 sesiones.liberar(session_id, candado)
                 raise _sin_sesion()
             entrada = {"texto": peticion.texto, "chip": peticion.chip}
-            estado = await sesiones.turno(session_id, {"entrada": entrada})
+            estado, recorrido = await sesiones.turno(session_id, {"entrada": entrada})
         logger.info(
             "turno session_id=%s fase=%s accion=%s", session_id, estado["fase"], estado["accion"]
         )
@@ -240,7 +301,11 @@ def _registrar_rutas(app: FastAPI) -> None:
         if estado["accion"] == Accion.MOSTRAR_RESULTADOS.value and resultados is not None:
             extra["resultados"] = resultados
         return RespuestaMensaje(
-            accion=estado["accion"], ia_estado=estado["ia_estado"], **estado["respuesta"], **extra
+            accion=estado["accion"],
+            ia_estado=estado["ia_estado"],
+            pasos=construir_pasos(recorrido, _pedido(peticion)),
+            **estado["respuesta"],
+            **extra,
         )
 
     @app.get("/sesion/{session_id}")

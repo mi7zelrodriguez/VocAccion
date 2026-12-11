@@ -1,0 +1,72 @@
+/* "Mis consultas" en la barra y la vista de una consulta guardada (solo lectura). */
+
+.lista-consultas {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.consulta {
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.consulta-abrir {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+  border: var(--borde) solid transparent;
+  border-radius: var(--radio-chico);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--pulsar) ease-out;
+}
+
+.consulta-abrir:hover {
+  background: var(--hover);
+}
+
+.consulta-abrir[aria-current="true"] {
+  border-color: var(--linea);
+  background: var(--hover);
+}
+
+.consulta-carrera {
+  display: block;
+  font-size: 0.93rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.consulta-fecha {
+  display: block;
+  color: var(--texto-suave);
+  font-size: var(--tam-apoyo);
+}
+
+.consulta-borrar {
+  width: 2rem;
+  height: auto;
+  font-size: 0.9rem;
+}
+
+.antigua-banda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding: 0.6rem 0.9rem;
+  border: var(--borde) dashed var(--linea);
+  border-radius: var(--radio);
+}
+
+.antigua-titulo {
+  font-family: var(--fuente-cuerpo);
+  font-size: var(--tam-control);
+  font-weight: 600;
+}

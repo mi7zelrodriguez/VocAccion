@@ -1,0 +1,319 @@
+// Resultados (CONTRATO §6): vista Resumen y vista Detalle. Solo muestra datos del servidor.
+// El núcleo vocacional (puntaje) y la lectura de metas y contexto van separados.
+
+import { crear, crearSvg, enfocar, enlace, prefiereSinMovimiento, simbolo } from "./dom.js";
+
+const PORCENTAJE = 100;
+const ETIQUETA_EMPATE = "empate";
+const TIPO_INTERES = "interes";
+const TIPO_HABILIDAD = "habilidad";
+const NOMBRE_DIMENSION = { meta: "Meta", formacion: "Formación", movilidad: "Dónde estudiar" };
+const GRUPO_DIMENSION = { meta: "metas", formacion: "formacion", movilidad: "movilidad" };
+const TEXTO_ESTADO = {
+  coincide: "coincide",
+  no_registrado: "la fuente no lo registra",
+  sin_datos: "sin datos",
+};
+const TEXTO_FALTA = { intereses: "tus intereses", habilidades: "tus habilidades" };
+// Duración total del dibujo de los hilos del resumen (coincide con styles.css).
+const DURACION_UNION_MS = 540;
+
+const puntaje = (valor) => Math.round(valor * PORCENTAJE);
+const tieneEmpate = (item) => item.etiquetas.includes(ETIQUETA_EMPATE);
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+/** Primer lugar: la primera carrera y las que siguen unidas por la etiqueta de empate. */
+function grupoInicial(nucleo) {
+  const grupo = [nucleo[0]];
+  for (let i = 1; i < nucleo.length && tieneEmpate(nucleo[i - 1]) && tieneEmpate(nucleo[i]); i++) {
+    grupo.push(nucleo[i]);
+  }
+  return grupo;
+}
+
+function nombresDeTrazas(grupo, tipo, nombres) {
+  const atomos = [];
+  for (const item of grupo) {
+    for (const traza of item.trazas) {
+      const aporta = typeof traza.valor === "number" && traza.valor > 0;
+      if (traza.tipo === tipo && aporta && !atomos.includes(traza.atomo)) atomos.push(traza.atomo);
+    }
+  }
+  return atomos.map((atomo) => nombres[atomo] ?? atomo);
+}
+
+function columna(clase, caracter, titulo, nombres) {
+  return crear("div", { clase: `columna columna-${clase}` }, [
+    crear("h3", { clase: "columna-titulo" }, [simbolo(caracter, clase), document.createTextNode(` ${titulo}`)]),
+    crear("ul", { clase: "columna-lista" }, nombres.map((nombre) => crear("li", { texto: nombre }))),
+  ]);
+}
+
+function union() {
+  // Los hilos salen del centro de cada columna (25 % y 75 % del ancho) y se unen en el rombo.
+  const svg = crearSvg("svg", {
+    class: "union", viewBox: "0 0 240 84", "aria-hidden": "true", focusable: "false",
+  });
+  svg.append(
+    crearSvg("path", { class: "union-hilo union-gusto", d: "M60 0 C60 40 120 28 120 62", pathLength: 1 }),
+    crearSvg("path", { class: "union-hilo union-practica", d: "M180 0 C180 40 120 28 120 62", pathLength: 1 }),
+    crearSvg("polygon", { class: "union-rombo", points: "120,60 131,71 120,82 109,71" }),
+  );
+  return svg;
+}
+
+function botonImprimir() {
+  const boton = crear("button", {
+    clase: "boton boton-secundario",
+    texto: "Guardar como PDF",
+    atributos: { type: "button" },
+  });
+  boton.addEventListener("click", () => window.print());
+  return boton;
+}
+
+function acciones(...botones) {
+  return crear("div", { clase: "acciones-resultados" }, botones);
+}
+
+function botonDetalle(alPulsar, etiquetaAccesible) {
+  const boton = crear("button", {
+    clase: "boton boton-secundario",
+    texto: "Ver el detalle",
+    atributos: { type: "button" },
+  });
+  if (etiquetaAccesible) boton.setAttribute("aria-label", etiquetaAccesible);
+  boton.addEventListener("click", alPulsar);
+  return boton;
+}
+
+function ganadoras(grupo) {
+  const lista = crear("div", { clase: grupo.length > 1 ? "ganadoras ganadoras-empate" : "ganadoras" });
+  for (const item of grupo) {
+    const partes = [
+      crear("span", { clase: "carrera-nombre", texto: item.nombre }),
+      crear("span", { clase: "carrera-puntaje", texto: `puntaje ${puntaje(item.base)} de 100` }),
+    ];
+    if (grupo.length > 1) partes.push(crear("span", { clase: "marca-empate", texto: "empate" }));
+    lista.append(crear("p", { clase: "ganadora" }, partes));
+  }
+  return lista;
+}
+
+function filasRestantes(restantes, verDetalle) {
+  if (restantes.length === 0) return null;
+  const lista = crear("ul", { clase: "otras-carreras", atributos: { "aria-label": "Otras carreras del núcleo" } });
+  for (const item of restantes) {
+    const partes = [
+      crear("span", { clase: "fila-nombre", texto: item.nombre }),
+      crear("span", { clase: "fila-puntaje", texto: `puntaje ${puntaje(item.base)} de 100` }),
+    ];
+    if (tieneEmpate(item)) partes.push(crear("span", { clase: "marca-empate", texto: "empate" }));
+    partes.push(botonDetalle(() => verDetalle(item.carrera), `Ver el detalle de ${item.nombre}`));
+    lista.append(crear("li", { clase: "fila-carrera" }, partes));
+  }
+  return lista;
+}
+
+function textoInsuficientes(n) {
+  if (n === 0) return null;
+  const texto = n === 1
+    ? "De otra carrera todavía no hay información suficiente."
+    : `De otras ${n} carreras todavía no hay información suficiente.`;
+  return crear("p", { clase: "resumen-insuficientes", texto });
+}
+
+function avisosYNotas(resultados, grupo) {
+  const textos = [...resultados.avisos];
+  for (const item of grupo) if (item.nota) textos.push(`${item.nombre}: ${item.nota}`);
+  if (textos.length === 0) return null;
+  return crear("ul", { clase: "avisos" }, textos.map((texto) => crear("li", { texto })));
+}
+
+function vistaResumen(resultados, etiquetas, verDetalle) {
+  const nucleo = resultados.nucleo;
+  const titulo = crear("h2", { clase: "vista-titulo", atributos: { tabindex: "-1" } });
+  const partes = [];
+  if (nucleo.length === 0) {
+    titulo.textContent = "Todavía no hay un núcleo vocacional";
+    partes.push(titulo);
+  } else {
+    const grupo = grupoInicial(nucleo);
+    partes.push(
+      crear("div", { clase: "columnas" }, [
+        columna("gusto", "●", "Te gusta", nombresDeTrazas(grupo, TIPO_INTERES, etiquetas.areas)),
+        columna("practica", "■", "Ya haces", nombresDeTrazas(grupo, TIPO_HABILIDAD, etiquetas.habilidades)),
+      ]),
+      union(),
+    );
+    titulo.textContent = "Tus dos hilos se juntan en";
+    partes.push(titulo, ganadoras(grupo), filasRestantes(nucleo.slice(grupo.length), verDetalle));
+  }
+  partes.push(
+    avisosYNotas(resultados, nucleo.length ? grupoInicial(nucleo) : []),
+    textoInsuficientes(resultados.insuficientes.length),
+    crear("p", { clase: "resumen-guia", texto: "Esto es una guía para explorar, no una respuesta definitiva." }),
+    acciones(botonDetalle(() => verDetalle(null)), botonImprimir()),
+  );
+  return { vista: crear("div", { clase: "vista vista-resumen" }, partes.filter(Boolean)), titulo };
+}
+
+function barra(clase, caracter, texto, valor) {
+  const relleno = crear("span", { clase: "barra-relleno" });
+  relleno.style.width = `${puntaje(valor)}%`;
+  return crear("div", { clase: `barra-puntaje barra-${clase}` }, [
+    crear("span", { clase: "barra-etiqueta" }, [simbolo(caracter, clase), document.createTextNode(` ${texto}`)]),
+    crear("span", { clase: "barra-pista", atributos: { "aria-hidden": "true" } }, [relleno]),
+    crear("span", { clase: "barra-numero", texto: `${puntaje(valor)} de 100` }),
+  ]);
+}
+
+function articuloCarrera(item, prefijo) {
+  const id = `${prefijo}-detalle-${item.carrera}`;
+  const titulo = crear("h3", { texto: item.nombre, atributos: { tabindex: "-1", id } });
+  const cobertura = `basado en ${plural(item.cobertura.i, "área", "áreas")} y ${plural(item.cobertura.h, "habilidad", "habilidades")}`;
+  const partes = [
+    titulo,
+    barra("gusto", "●", "Te gusta", item.interes),
+    barra("practica", "■", "Ya haces", item.habilidad),
+    barra("cruce", "◆", "Combinado", item.base),
+    crear("p", { clase: "cobertura", texto: cobertura }),
+  ];
+  if (tieneEmpate(item)) partes.push(crear("p", { clase: "marca-empate", texto: "empate" }));
+  if (item.nota) partes.push(crear("p", { clase: "nota", texto: item.nota }));
+  return crear("article", { clase: "carrera-detalle" }, partes);
+}
+
+function plegable(titulo, contenido) {
+  return crear("details", { clase: "plegable" }, [crear("summary", { texto: titulo }), ...contenido]);
+}
+
+function porQue(nucleo, etiquetas) {
+  return nucleo.map((item) => {
+    const filas = item.trazas.map((traza) => {
+      const esInteres = traza.tipo === TIPO_INTERES;
+      const nombre = (esInteres ? etiquetas.areas : etiquetas.habilidades)[traza.atomo] ?? traza.atomo;
+      const peso = traza.peso === null || traza.peso === undefined ? "" : `, peso ${traza.peso}`;
+      return crear("li", {}, [
+        simbolo(esInteres ? "●" : "■", esInteres ? "gusto" : "practica"),
+        document.createTextNode(` ${nombre}: nivel ${traza.valor}${peso}`),
+      ]);
+    });
+    return crear("section", { clase: "grupo-carrera" }, [
+      crear("h4", { texto: item.nombre }),
+      crear("ul", { clase: "lista-trazas" }, filas),
+    ]);
+  });
+}
+
+function agruparPorCarrera(filas) {
+  const grupos = new Map();
+  for (const fila of filas) {
+    if (!grupos.has(fila.carrera)) grupos.set(fila.carrera, []);
+    grupos.get(fila.carrera).push(fila);
+  }
+  return grupos;
+}
+
+function metasYContexto(contexto, nombresCarrera, etiquetas) {
+  const grupos = agruparPorCarrera(contexto);
+  if (grupos.size === 0) return [crear("p", { texto: "No indicaste metas ni contexto." })];
+  return [...grupos].map(([carrera, filas]) => {
+    const items = filas.map((fila) => {
+      const valor = etiquetas[GRUPO_DIMENSION[fila.dimension]]?.[fila.valor] ?? fila.valor;
+      const dimension = NOMBRE_DIMENSION[fila.dimension] ?? fila.dimension;
+      const estado = TEXTO_ESTADO[fila.estado] ?? fila.estado;
+      return crear("li", { texto: `${dimension}: ${valor}: ${estado}` });
+    });
+    return crear("section", { clase: "grupo-carrera" }, [
+      crear("h4", { texto: nombresCarrera.get(carrera) ?? carrera }),
+      crear("ul", {}, items),
+    ]);
+  });
+}
+
+function insuficientes(lista) {
+  if (lista.length === 0) return [crear("p", { texto: "Todas las carreras tienen información suficiente." })];
+  return [crear("ul", {}, lista.map((item) => {
+    const falta = item.falta.map((dimension) => TEXTO_FALTA[dimension] ?? dimension).join(" y ");
+    return crear("li", { texto: `${item.nombre}: falta información sobre ${falta}.` });
+  }))];
+}
+
+function fuentes(lista, nombresCarrera) {
+  return [...agruparPorCarrera(lista)].map(([carrera, filas]) => crear("section", { clase: "grupo-carrera" }, [
+    crear("h4", { texto: nombresCarrera.get(carrera) ?? carrera }),
+    crear("ul", {}, filas.map((fuente) => crear("li", {}, [
+      enlace(fuente.titulo, fuente.url),
+      document.createTextNode(` · consultada el ${fuente.fecha}`),
+    ]))),
+  ]));
+}
+
+function vistaDetalle(resultados, etiquetas, volver, prefijo) {
+  const nombresCarrera = new Map(
+    [...resultados.nucleo, ...resultados.insuficientes].map((item) => [item.carrera, item.nombre]),
+  );
+  const botonVolver = crear("button", {
+    clase: "boton boton-secundario", texto: "← Volver al resumen", atributos: { type: "button" },
+  });
+  botonVolver.addEventListener("click", volver);
+  const titulo = crear("h2", { clase: "vista-titulo", texto: "Detalle", atributos: { tabindex: "-1" } });
+  const nucleo = resultados.nucleo.length
+    ? resultados.nucleo.map((item) => articuloCarrera(item, prefijo))
+    : [crear("p", { texto: "No hay carreras con información suficiente para calcular un puntaje." })];
+  const vista = crear("div", { clase: "vista vista-detalle", atributos: { hidden: "" } }, [
+    acciones(botonVolver, botonImprimir()),
+    titulo,
+    ...nucleo,
+    plegable("Por qué salió así", porQue(resultados.nucleo, etiquetas)),
+    plegable("Tus metas y contexto (no cambian el puntaje)", metasYContexto(resultados.contexto, nombresCarrera, etiquetas)),
+    plegable(`Carreras sin información suficiente (${resultados.insuficientes.length})`, insuficientes(resultados.insuficientes)),
+    plegable("Fuentes y fecha de consulta", fuentes(resultados.fuentes, nombresCarrera)),
+  ]);
+  return { vista, titulo };
+}
+
+// Al imprimir (botón o Ctrl+P) salen resumen y detalle con los desplegables abiertos.
+let abiertosParaImprimir = [];
+window.addEventListener("beforeprint", () => {
+  document.body.classList.add("imprimiendo");
+  abiertosParaImprimir = [...document.querySelectorAll(".vista-detalle details:not([open])")];
+  for (const desplegable of abiertosParaImprimir) desplegable.open = true;
+});
+window.addEventListener("afterprint", () => {
+  document.body.classList.remove("imprimiendo");
+  for (const desplegable of abiertosParaImprimir) desplegable.open = false;
+  abiertosParaImprimir = [];
+});
+
+/** Pinta los resultados en `contenedor`: el resumen primero; el dibujo de los hilos, una sola
+ *  vez y solo si `animar` (una consulta guardada se muestra sin movimiento). */
+export function mostrarResultados(contenedor, resultados, etiquetas, { animar = true, enfocarTitulo = true } = {}) {
+  const prefijo = contenedor.id || "resultados";
+  let resumen;
+  let detalle;
+
+  function verDetalle(carrera) {
+    contenedor.classList.remove("animar-union");
+    resumen.vista.hidden = true;
+    detalle.vista.hidden = false;
+    const destino = carrera ? detalle.vista.querySelector(`#${CSS.escape(`${prefijo}-detalle-${carrera}`)}`) : null;
+    enfocar(destino ?? detalle.titulo);
+  }
+
+  function volver() {
+    detalle.vista.hidden = true;
+    resumen.vista.hidden = false;
+    enfocar(resumen.titulo);
+  }
+
+  resumen = vistaResumen(resultados, etiquetas, verDetalle);
+  detalle = vistaDetalle(resultados, etiquetas, volver, prefijo);
+  contenedor.replaceChildren(resumen.vista, detalle.vista);
+  if (animar && resultados.nucleo.length && !prefiereSinMovimiento()) {
+    contenedor.classList.add("animar-union");
+    setTimeout(() => contenedor.classList.remove("animar-union"), DURACION_UNION_MS);
+  }
+  if (enfocarTitulo) enfocar(resumen.titulo);
+}

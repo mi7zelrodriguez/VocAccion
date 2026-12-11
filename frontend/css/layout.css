@@ -1,0 +1,406 @@
+/* Marco de 100dvh: barra izquierda (240px), centro (cabecera de 48px, conversación desplazable,
+   caja) y perfil (260px). La página nunca se desplaza: solo la conversación y las listas. */
+
+.marco {
+  --col-barra: var(--ancho-barra);
+  --col-perfil: var(--ancho-perfil);
+  display: grid;
+  /* Áreas explícitas: plegar un panel (display: none) no mueve el centro a otra columna. */
+  grid-template-areas: "barra centro perfil";
+  grid-template-columns: var(--col-barra) minmax(0, 1fr) var(--col-perfil);
+  grid-template-rows: minmax(0, 1fr);
+  /* Fijo a la ventana visible (sin depender de 100dvh): la caja y su aviso nunca quedan
+     debajo del borde. Contiene a sus paneles fijos: los ocultos no amplían la página. */
+  position: fixed;
+  inset: 0;
+  contain: paint;
+}
+
+.marco.barra-plegada { --col-barra: 0px; }
+.marco.perfil-plegado { --col-perfil: 0px; }
+
+.barra { grid-area: barra; }
+.centro { grid-area: centro; }
+.perfil { grid-area: perfil; }
+
+/* Escritorio: al plegar, la columna se cierra y el panel (de ancho fijo) se desliza fuera
+   del marco, que lo recorta; al terminar queda invisible y fuera del orden de tabulación. */
+@media (min-width: 64rem) {
+  .marco {
+    transition: grid-template-columns 260ms ease;
+  }
+
+  .barra {
+    justify-self: end;
+    width: var(--ancho-barra);
+  }
+
+  .perfil {
+    justify-self: start;
+    width: var(--ancho-perfil);
+  }
+
+  .barra,
+  .perfil {
+    transition: visibility 0s;
+  }
+
+  .marco.barra-plegada .barra,
+  .marco.perfil-plegado .perfil {
+    visibility: hidden;
+    transition: visibility 0s linear 260ms;
+  }
+}
+
+/* Barras de desplazamiento finas en paneles y conversación. */
+.barra-lista,
+.perfil,
+.desplazable,
+.chips {
+  scrollbar-width: thin;
+  scrollbar-color: var(--linea) transparent;
+}
+
+/* --- Barra izquierda --- */
+
+.barra {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-height: 0;
+  padding: 0.6rem 0.85rem 1rem;
+  border-right: var(--borde) solid var(--linea);
+  background: var(--panel);
+  overflow: hidden;
+}
+
+/* Solo la lista (consultas y carreras) se desplaza: cabeza, "Nueva consulta" y pie quedan fijos. */
+.barra-lista {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-height: 0;
+  margin-right: -0.4rem;
+  padding-right: 0.4rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.barra-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: calc(var(--alto-cabecera) - 0.6rem);
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.marca-rombo {
+  width: 0.7rem;
+  height: 0.7rem;
+  background: var(--texto);
+  transform: rotate(45deg);
+}
+
+.barra-seccion {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.barra-titulo {
+  color: var(--texto-suave);
+  font-family: var(--fuente-cuerpo);
+  font-size: var(--tam-apoyo);
+  font-weight: 600;
+}
+
+.lista-carreras {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.93rem;
+}
+
+.lista-carreras li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.lista-carreras li::before {
+  content: "";
+  flex: none;
+  width: 0.35rem;
+  height: 0.35rem;
+  background: var(--texto-suave);
+  transform: translateY(-0.1rem) rotate(45deg);
+}
+
+.barra-pie {
+  display: grid;
+  gap: 0.5rem;
+  flex: none;
+  padding-top: 0.85rem;
+  border-top: var(--borde) solid var(--linea);
+}
+
+/* --- Centro --- */
+
+.centro {
+  display: grid;
+  /* minmax(0, 1fr): la fila de chips (desplazable en móvil) no debe ensanchar la columna. */
+  grid-template-areas: "cabecera" "conversacion" "caja";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--alto-cabecera) minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cabecera { grid-area: cabecera; }
+.desplazable { grid-area: conversacion; }
+.dock { grid-area: caja; }
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: var(--alto-cabecera);
+  padding: 0 1rem;
+  border-bottom: var(--borde) solid var(--linea);
+  background: var(--fondo);
+}
+
+.pasos-hilo {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.paso {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  color: var(--texto-suave);
+  font-size: var(--tam-apoyo);
+  font-weight: 500;
+}
+
+.paso:last-child {
+  flex: none;
+}
+
+.paso::after {
+  content: "";
+  flex: 1;
+  min-width: 0.75rem;
+  height: 1px;
+  margin: 0 0.3rem;
+  background: var(--linea);
+}
+
+.paso:last-child::after {
+  display: none;
+}
+
+.paso-nudo {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: var(--borde) solid var(--texto-suave);
+  border-radius: 50%;
+}
+
+.paso-hecho { color: var(--texto); }
+.paso-hecho .paso-nudo { background: var(--texto-suave); }
+.paso-hecho::after { background: var(--texto-suave); }
+
+.paso-actual {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.paso-actual .paso-nudo {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-color: var(--rojo-texto);
+  background: var(--rojo-texto);
+}
+
+.paso-nombre {
+  white-space: nowrap;
+}
+
+.desplazable {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.5rem 1.25rem 1rem;
+  scroll-padding-bottom: 1rem;
+}
+
+.dock {
+  padding: 0.4rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  background: var(--fondo);
+}
+
+.dock > * {
+  max-width: var(--medida);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* --- Perfil (derecha) --- */
+
+.perfil {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-height: 0;
+  padding: 0.6rem 0.95rem 1rem;
+  border-left: var(--borde) solid var(--linea);
+  background: var(--panel);
+  overflow-y: auto;
+}
+
+.perfil-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: calc(var(--alto-cabecera) - 0.6rem);
+}
+
+.perfil-titulo {
+  font-family: var(--fuente-cuerpo);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgb(10 8 9 / 0.45);
+}
+
+.solo-movil { display: none; }
+
+/* Inicio centrado en vertical en pantallas amplias: título, chips y caja juntos en el medio
+   (dos filas flexibles iguales arriba y abajo del bloque). */
+@media (min-width: 64rem) {
+  .centro.es-inicio {
+    grid-template-areas: "cabecera" "conversacion" "caja" "relleno";
+    grid-template-rows: var(--alto-cabecera) minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .centro.es-inicio::after {
+    content: "";
+    grid-area: relleno;
+  }
+
+  /* margin-top: auto (y no justify-content: flex-end) para que, si no cabe, se pueda desplazar. */
+  .centro.es-inicio .conversacion {
+    margin-top: auto;
+  }
+
+  .centro.es-inicio .desplazable {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0.5rem;
+  }
+}
+
+/* --- Pantallas medianas y móviles: barra como menú ☰ y perfil como hoja inferior --- */
+
+@media (max-width: 63.99rem) {
+  /* Barra y perfil pasan a ser superpuestos fijos: la rejilla solo tiene el centro. */
+  .marco,
+  .marco.barra-plegada,
+  .marco.perfil-plegado {
+    grid-template-areas: "centro";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .marco.barra-plegada .barra,
+  .marco.perfil-plegado .perfil {
+    display: flex;
+  }
+
+  .solo-movil { display: inline-grid; }
+  .solo-escritorio { display: none; }
+
+  .barra {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: min(86vw, var(--ancho-barra));
+    transform: translateX(-105%);
+    visibility: hidden;
+  }
+
+  .marco.barra-abierta .barra {
+    transform: none;
+    visibility: visible;
+  }
+
+  .perfil {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 30;
+    max-height: 78dvh;
+    border-left: 0;
+    border-top: var(--borde) solid var(--linea);
+    border-radius: var(--radio) var(--radio) 0 0;
+    transform: translateY(105%);
+    visibility: hidden;
+  }
+
+  .marco.perfil-abierto .perfil {
+    transform: none;
+    visibility: visible;
+  }
+
+  .cabecera {
+    gap: 0.4rem;
+    padding: 0 0.6rem;
+  }
+
+  .desplazable {
+    padding: 1rem 0.85rem 0.75rem;
+  }
+
+  .dock {
+    padding: 0.35rem 0.6rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 40rem) {
+  .paso:not(.paso-actual) .paso-nombre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .paso::after {
+    min-width: 0.5rem;
+  }
+
+  /* Solo el paso actual muestra su nombre: no se encoge para que no pise los nudos. */
+  .paso-actual {
+    flex: none;
+  }
+}

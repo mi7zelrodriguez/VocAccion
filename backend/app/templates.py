@@ -57,14 +57,24 @@ NOMBRE_POR_DIMENSION: dict[str, dict[str, str]] = {
     "movilidad": NOMBRE_MOVILIDAD,
 }
 
+
+def etiquetas() -> dict[str, dict[str, str]]:
+    """Nombres visibles por átomo, en el orden de `atomos.py` (GET /etiquetas, T05)."""
+    grupos = (
+        ("areas", atomos.AREAS, NOMBRE_AREA),
+        ("habilidades", atomos.HABILIDADES, NOMBRE_HABILIDAD),
+        ("metas", atomos.METAS, NOMBRE_META),
+        ("formacion", atomos.FORMACIONES, NOMBRE_FORMACION),
+        ("movilidad", atomos.MOVILIDADES, NOMBRE_MOVILIDAD),
+    )
+    etiquetas = {clave: {a: nombres[a] for a in validos} for clave, validos, nombres in grupos}
+    return {**etiquetas, "carreras": dict(atomos.CARRERAS)}
+
+
 # --- Presentación ---
 
 NOTA_INTERES_MAYOR = "Te interesa más de lo que hoy muestras en práctica."
 NOTA_HABILIDAD_MAYOR = "Muestras en práctica más de lo que hoy te interesa."
-AVISO_EXPLORATORIO = (
-    "Recuerda: esta es una herramienta exploratoria y no reemplaza la orientación de un "
-    "profesional."
-)
 FALTA_TEXTO = {"intereses": "tus intereses", "habilidades": "tus habilidades"}
 
 
@@ -155,35 +165,28 @@ def chips_disponibles(
 # --- Mensajes por acción y fase ---
 
 PREGUNTA_INTERESES = (
-    "¿Qué cursos o actividades disfrutas? Por ejemplo: programar, dibujar, resolver "
-    "ejercicios de álgebra u organizar eventos. También puedes elegir un área abajo."
+    "¿Qué cursos o actividades disfrutas? Por ejemplo: programar, dibujar o resolver ejercicios."
 )
 PREGUNTA_HABILIDADES = (
-    "Ahora cuéntame tus habilidades: ¿qué tareas resuelves bien, solo o en equipo? Por "
-    "ejemplo: resolver problemas de lógica, exponer, programar o liderar un grupo. Si no "
-    "tienes experiencia en algo, dímelo y no lo contaré como cero."
+    "¿Qué tareas resuelves bien, solo o en equipo? Si no tienes experiencia en algo, dímelo: "
+    "no contará como cero."
 )
 PREGUNTA_CONTEXTO = (
-    "Por último, tus metas y contexto: ¿qué te gustaría lograr (por ejemplo emprender, "
-    "ayudar a personas o investigar)? ¿Prefieres formación universitaria o técnica? "
-    "¿Estudiarías en el Perú o en el extranjero? Esto no cambia el puntaje: se muestra aparte."
+    "Por último: ¿qué te gustaría lograr? ¿Formación universitaria o técnica? ¿Estudiarías en "
+    "el Perú o fuera? Esto no cambia el puntaje."
 )
 TEXTO_FALLO_PROLOG = (
-    "No pude calcular tus resultados en este momento. "
-    "Tus respuestas están guardadas: intenta de nuevo enviando otro mensaje."
+    "No pude calcular tus resultados ahora. Tus respuestas están guardadas: intenta de nuevo."
 )
 MAX_CARRERAS_MENSAJE = 3
 PORCENTAJE = 100
 
 
 def _bienvenida() -> str:
-    carreras = ", ".join(atomos.CARRERAS.values())
+    """Dos líneas: qué hace y la primera pregunta (el aviso de datos va en la interfaz)."""
     return (
-        "¡Hola! Soy VocAcción, una herramienta exploratoria de orientación vocacional: te "
-        "ayuda a pensar tus opciones, pero no reemplaza a un orientador. Comparo tus "
-        f"intereses y habilidades con {len(atomos.CARRERAS)} carreras: {carreras}. "
-        "Por favor, no escribas datos personales (nombre, DNI, teléfono ni correo). "
-        f"Para empezar: {PREGUNTA_INTERESES}"
+        f"¡Hola! Te ayudo a explorar {len(atomos.CARRERAS)} carreras según lo que te gusta y lo "
+        "que ya haces.\n¿Qué cursos o actividades disfrutas? Escríbelo o elige un área."
     )
 
 
@@ -200,7 +203,7 @@ def _preguntar_intereses(creencias: dict[str, Any]) -> str:
     if not intereses:
         return f"No logré identificar qué te gusta. {PREGUNTA_INTERESES}"
     anotados = _lista_niveles(intereses, NOMBRE_AREA)
-    return f"Anoté: {anotados}. ¿Qué otra cosa disfrutas? {PREGUNTA_INTERESES}"
+    return f"Anoté: {anotados}. ¿Qué más disfrutas?"
 
 
 def _preguntar_habilidades(creencias: dict[str, Any]) -> str:
@@ -225,7 +228,7 @@ def _aclaracion(pendiente: dict[str, Any]) -> str:
     objetivo = pendiente.get("objetivo", "")
     if pendiente.get("tipo") == "actividad_interes":
         return (
-            f"Mencionaste {NOMBRE_AREA[objetivo]}. ¿Qué te gusta de esa área en concreto? "
+            f"Mencionaste {NOMBRE_AREA[objetivo]}. ¿Qué te gusta de esa área? "
             f"Por ejemplo: {EJEMPLOS_AREA[objetivo]}."
         )
     if pendiente.get("tipo") == "nivel_interes":
@@ -239,8 +242,8 @@ def _aclaracion(pendiente: dict[str, Any]) -> str:
 def _confirmacion(creencias: dict[str, Any]) -> str:
     anotados = _lista_niveles(creencias.get("intereses") or {}, NOMBRE_AREA)
     return (
-        f"Hasta ahora anoté: {anotados}. ¿Hay algo más que te guste? Si no, toca "
-        f"«{TEXTO_CONFIRMAR}» y lo que no mencionaste contará como que no te interesa."
+        f"Anoté: {anotados}. ¿Algo más? Si no, toca «{TEXTO_CONFIRMAR}»: lo no mencionado "
+        "contará como que no te interesa."
     )
 
 
@@ -249,27 +252,26 @@ def _resultados(resultados: dict[str, Any] | None) -> str:
         return TEXTO_FALLO_PROLOG
     nucleo = resultados.get("nucleo") or []
     if not nucleo:
-        texto = "No pude calcular tu núcleo vocacional; revisa los avisos para ver por qué."
+        texto = "No pude calcular tu núcleo vocacional; los avisos explican por qué."
     else:
         primeras = nucleo[:MAX_CARRERAS_MENSAJE]
         lista = "; ".join(
-            f"{item['nombre']} ({round(item['base'] * PORCENTAJE)} %)" for item in primeras
+            f"{item['nombre']} ({round(item['base'] * PORCENTAJE)} de {PORCENTAJE})"
+            for item in primeras
         )
-        texto = f"Según el núcleo vocacional, las carreras más cercanas a tu perfil son: {lista}."
+        inicio = "Tu carrera más cercana" if len(primeras) == 1 else "Tus carreras más cercanas"
+        texto = f"{inicio}: {lista}."
         empatadas = [item["nombre"] for item in primeras if "empate" in item["etiquetas"]]
         if empatadas:
-            texto += f" Hay un empate técnico entre {' y '.join(empatadas)}."
-    if resultados.get("avisos"):
-        texto += f" Revisa también los avisos ({len(resultados['avisos'])})."
-    texto += " La lectura de metas y contexto va aparte y no cambia el puntaje."
-    return f"{texto} {AVISO_EXPLORATORIO}"
+            texto += f" Hay un empate entre {' y '.join(empatadas)}."
+    return f"{texto} El contexto va aparte y no cambia el puntaje."
 
 
 def _siguiente_fase(fase: str) -> str:
     if fase == "HABILIDADES":
-        return f"¡Gracias! Ya tengo tus intereses. {PREGUNTA_HABILIDADES}"
+        return f"Listo, ya tengo tus intereses. {PREGUNTA_HABILIDADES}"
     if fase == "CONTEXTO":
-        return f"¡Bien! Ya tengo tus habilidades. {PREGUNTA_CONTEXTO}"
+        return f"Bien, ya tengo tus habilidades. {PREGUNTA_CONTEXTO}"
     return PREGUNTA_INTERESES
 
 
@@ -301,7 +303,7 @@ def mensaje(
         return _siguiente_fase(fase)
     if accion == "AVISAR_EVIDENCIA_INSUFICIENTE":
         return (
-            "No tengo suficiente información sobre tus intereses, así que quizá no pueda "
-            f"calcular el núcleo vocacional. Sigamos. {PREGUNTA_HABILIDADES}"
+            "Me falta información de tus intereses y quizá no pueda calcular el núcleo. "
+            f"Sigamos. {PREGUNTA_HABILIDADES}"
         )
     return _preguntar_fase(fase, creencias)

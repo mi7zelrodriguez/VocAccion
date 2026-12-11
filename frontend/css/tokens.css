@@ -1,0 +1,86 @@
+/* Tokens de VocAcción (ajuste visual): base 14px, colores suaves, bordes de 1px.
+   Contraste WCAG comprobado (>= 4.5):
+   claro  texto/fondo 14.63 · secundario/fondo 5.91 · secundario/hover 5.44 · blanco/rojo 8.57 · rojo/fondo 8.10
+   oscuro texto/fondo 14.18 · secundario/fondo 7.02 · secundario/hover 5.98 · #F5ECED/rojo 7.39
+          rojo-texto/fondo 5.77 · rojo-texto/panel 5.40
+   Rojo solo en la acción principal, el paso actual y las marcas de gusto (●). */
+
+@font-face {
+  font-family: "Unbounded";
+  src: url("../fonts/unbounded-latin-wght.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Manrope";
+  src: url("../fonts/manrope-latin-wght.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --fondo: #FAF8F8;
+  --panel: #FFFFFF;
+  --linea: #E9E2E3;
+  --hover: #F3EEEF;
+  --texto: #2B2224;
+  --texto-suave: #6B5D60;
+  --rojo: #8E2433;
+  --sobre-rojo: #FFFFFF;
+  --rojo-texto: #8E2433;
+  --sombra-caja: 0 1px 4px rgb(43 34 36 / 0.08);
+
+  --fuente-titulos: "Unbounded", system-ui, sans-serif;
+  --fuente-cuerpo: "Manrope", system-ui, sans-serif;
+  --tam-pregunta: clamp(1.35rem, 1.1rem + 0.5vw, 1.6rem);
+  --tam-titulo: clamp(1.5rem, 1.25rem + 0.5vw, 1.75rem);
+  --tam-cuerpo: 1rem;
+  --tam-apoyo: 0.85rem;
+  --tam-control: 0.9rem;
+
+  --borde: 1px;
+  --radio: 12px;
+  --radio-chico: 8px;
+  --alto-control: 2.4rem;      /* 33.6px */
+  --alto-cabecera: 3.4286rem;  /* 48px */
+  --alto-caja: 3.4286rem;      /* 48px */
+  --pulsar: 120ms;
+
+  --ancho-barra: 17.1429rem;   /* 240px */
+  --ancho-perfil: 18.5714rem;  /* 260px */
+  --medida: 51.4286rem;        /* 720px */
+}
+
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --fondo: #151213;
+  --panel: #1D191A;
+  --linea: #2E282A;
+  --hover: #262123;
+  --texto: #E6DFE0;
+  --texto-suave: #A89C9E;
+  --rojo: #8E2433;
+  --sobre-rojo: #F5ECED;
+  --rojo-texto: #D4727E;
+  --sombra-caja: 0 1px 6px rgb(0 0 0 / 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    color-scheme: dark;
+    --fondo: #151213;
+    --panel: #1D191A;
+    --linea: #2E282A;
+    --hover: #262123;
+    --texto: #E6DFE0;
+    --texto-suave: #A89C9E;
+    --rojo: #8E2433;
+    --sobre-rojo: #F5ECED;
+    --rojo-texto: #D4727E;
+    --sombra-caja: 0 1px 6px rgb(0 0 0 / 0.35);
+  }
+}

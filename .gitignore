@@ -13,6 +13,8 @@ __pycache__/
 # Base SQLite de sesiones (checkpointer)
 *.sqlite
 *.sqlite3
+*.sqlite-wal
+*.sqlite-shm
 *.db
 
 # Temporales de Prolog: el servidor los crea en el directorio temporal del

@@ -1,0 +1,215 @@
+/* Base: tipografía (raíz de 14px) y controles limpios (borde de 1px, sin sombras desplazadas). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  font-size: 87.5%; /* 14px: los rem del proyecto parten de aquí */
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente-cuerpo);
+  font-size: var(--tam-cuerpo);
+  line-height: 1.55;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Unbounded solo en el título de inicio y los títulos de resultados (se fija en cada uno). */
+h1, h2, h3, h4 {
+  margin: 0;
+  font-family: var(--fuente-cuerpo);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+p, ul, ol, dl, dd {
+  margin: 0;
+}
+
+ul, ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--texto-suave);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.apoyo {
+  color: var(--texto-suave);
+  font-size: var(--tam-apoyo);
+  line-height: 1.45;
+}
+
+.saltar {
+  position: fixed;
+  left: 1rem;
+  top: -5rem;
+  z-index: 50;
+  padding: 0.5rem 1rem;
+  background: var(--panel);
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio-chico);
+}
+
+.saltar:focus {
+  top: 1rem;
+}
+
+/* Símbolos: el color siempre acompaña a una forma. */
+.simbolo { font-style: normal; }
+.simbolo.gusto { color: var(--rojo-texto); }
+.simbolo.practica { color: var(--texto); }
+
+/* --- Botones y chips --- */
+
+.boton,
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: var(--alto-control);
+  padding: 0 0.9rem;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio-chico);
+  background: var(--panel);
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--tam-control);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--pulsar) ease-out, border-color var(--pulsar) ease-out;
+}
+
+.boton:hover:not(:disabled),
+.chip:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--texto-suave);
+}
+
+.boton:active:not(:disabled),
+.chip:active:not(:disabled) {
+  background: var(--linea);
+}
+
+.boton:disabled,
+.chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.boton-principal {
+  border-color: var(--rojo);
+  background: var(--rojo);
+  color: var(--sobre-rojo);
+}
+
+.boton-principal:hover:not(:disabled),
+.boton-principal:active:not(:disabled) {
+  border-color: var(--rojo);
+  background: var(--rojo);
+  filter: brightness(1.12);
+}
+
+.boton-bloque {
+  width: 100%;
+}
+
+.boton-icono {
+  display: inline-grid;
+  place-items: center;
+  width: var(--alto-control);
+  height: var(--alto-control);
+  padding: 0;
+  border: var(--borde) solid transparent;
+  border-radius: var(--radio-chico);
+  background: transparent;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--pulsar) ease-out;
+}
+
+.boton-icono:hover {
+  background: var(--hover);
+  color: var(--texto);
+}
+
+.boton-texto {
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: var(--tam-apoyo);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.boton-texto:hover {
+  color: var(--texto);
+}
+
+.chip {
+  border-radius: 999px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.confirmacion {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio-chico);
+  background: var(--fondo);
+  font-size: var(--tam-apoyo);
+}
+
+.confirmacion-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

@@ -287,12 +287,15 @@ Notas:
 
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
-| POST | `/sesion` | — | `200 {session_id, mensaje, chips, progreso}` |
-| POST | `/mensaje` | `{session_id, texto?, chip?}` | `200 {accion, mensaje, chips, progreso, resultados?, ia_estado}` |
+| POST | `/sesion` | — | `200 {session_id, mensaje, chips, progreso, pasos}` |
+| POST | `/mensaje` | `{session_id, texto?, chip?}` | `200 {accion, mensaje, chips, progreso, pasos, resultados?, ia_estado}` |
 | ~~POST~~ | ~~`/corregir`~~ | — | **fuera de alcance (D18)**; Reiniciar = `DELETE /sesion/{id}` y nueva sesión |
 | GET | `/sesion/{id}` | — | `200 {session_id, fase, creencias}` (para el panel "lo que entendí") |
 | DELETE | `/sesion/{id}` | — | `204` sin cuerpo; borra el hilo del checkpointer |
 | GET | `/salud` | — | `200 {swipl: "ok"\|"error", gemini: "live"\|"degradado"\|"off"}` |
+| GET | `/etiquetas` | — | `200 {areas, habilidades, metas, formacion, movilidad, carreras}`, cada uno `{atomo o id: nombre visible}` (T05) |
+| GET | `/` | — | `200` `frontend/index.html` (`text/html`) (T05) |
+| GET | `/static/{ruta}` | — | archivos de `frontend/` (`.js` → `text/javascript`, `.css` → `text/css`, `.woff2` → `font/woff2`, `.svg` → `image/svg+xml`, `.png` → `image/png`, `.webmanifest` → `application/manifest+json`); fuera de `frontend/` o inexistente → `404 {"detalle"}` (T05) |
 
 Tipos y reglas (T03, T04):
 
@@ -315,6 +318,9 @@ Tipos y reglas (T03, T04):
 - `/salud`: `swipl` es `ok` si una evaluación vacía termina bien; `gemini` es `off` mientras no exista el cliente (T06).
 - Dos turnos simultáneos de la misma sesión se ejecutan uno tras otro (un candado por sesión). Un id inexistente no crea candado y `DELETE` libera el de la sesión borrada.
 - Los logs nunca incluyen el texto del mensaje.
+- `/etiquetas` (T05): nombres visibles de `templates.py` en el orden de los átomos de `atomos.py` (§1) y `carreras` (id → nombre) de `atomos.CARRERAS`; el frontend no duplica listas de átomos ni de carreras. Ejemplo: `{"areas": {"matematica": "Matemática", …}, "movilidad": {"peru": "En el Perú", …}}`.
+- `mensaje` puede traer saltos de línea (la bienvenida tiene 2 líneas como máximo); el frontend los respeta y siempre lo muestra como texto, nunca como HTML.
+- `pasos` (T05 ronda 2, `backend/app/pasos.py`, función pura): `[{"agente": str, "texto": str}]` en el orden en que corrieron los nodos del turno (`astream` con `subgraphs=True`). `agente` ∈ `Entrada`, `Agente de intereses`, `Agente de habilidades`, `Agente de metas y contexto`, `Integrador`, `Prolog`, `Presentación`, `Redactor`. Solo describe lo que la actualización del nodo prueba: sin cobertura no se afirma la consulta a Prolog y sin `resultados` no hay paso de Presentación. **Nunca incluye texto del estudiante**: solo nombres visibles de átomos validados, niveles y conteos.
 
 `ia_estado`: `ok`, `degradado` (se usó respaldo) o `off` (siempre `off` hasta T06). El frontend lo muestra de forma discreta.
 `resultados` (T04, `graph/presentacion.py`, funciones puras):

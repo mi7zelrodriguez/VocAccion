@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="VocAcción: orientación vocacional exploratoria.">
+  <meta name="theme-color" content="#FAF8F8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#151213" media="(prefers-color-scheme: dark)">
+  <title>VocAcción</title>
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/iconos/icono-192.png">
+  <link rel="preload" href="/static/fonts/unbounded-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/static/tema.js"></script>
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/layout.css">
+  <link rel="stylesheet" href="/static/css/chat.css">
+  <link rel="stylesheet" href="/static/css/proceso.css">
+  <link rel="stylesheet" href="/static/css/perfil.css">
+  <link rel="stylesheet" href="/static/css/historial.css">
+  <link rel="stylesheet" href="/static/css/resultados.css">
+  <link rel="stylesheet" href="/static/css/movimiento.css">
+  <link rel="stylesheet" href="/static/css/impresion.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#texto">Saltar a tu respuesta</a>
+
+  <div class="marco" id="marco">
+    <aside class="barra" id="barra" aria-label="Menú">
+      <div class="barra-cabeza">
+        <p class="marca"><span class="marca-rombo" aria-hidden="true"></span>VocAcción</p>
+        <button type="button" class="boton-icono" id="btn-plegar-barra" aria-controls="barra" aria-label="Plegar el menú">«</button>
+      </div>
+
+      <div class="barra-seccion">
+        <button type="button" class="boton boton-principal boton-bloque" id="btn-nueva">＋ Nueva consulta</button>
+        <div class="confirmacion" id="confirmar-nueva" role="group" aria-labelledby="confirmar-nueva-texto" hidden>
+          <p id="confirmar-nueva-texto">¿Empezar una consulta nueva? La actual se borrará.</p>
+          <div class="confirmacion-botones">
+            <button type="button" class="boton boton-principal" id="btn-confirmar-nueva">Sí, empezar</button>
+            <button type="button" class="boton" id="btn-cancelar-nueva">Cancelar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="barra-lista">
+      <section class="barra-seccion" aria-labelledby="titulo-consultas">
+        <h2 class="barra-titulo" id="titulo-consultas">Mis consultas</h2>
+        <ul class="lista-consultas" id="lista-consultas"></ul>
+        <p class="apoyo" id="consultas-vacio">Todavía no hay consultas terminadas.</p>
+        <button type="button" class="boton-texto" id="btn-borrar-todo" hidden>Borrar todo</button>
+        <div class="confirmacion" id="confirmar-borrar-todo" role="group" aria-labelledby="confirmar-borrar-texto" hidden>
+          <p id="confirmar-borrar-texto">¿Borrar todas las consultas guardadas en este navegador?</p>
+          <div class="confirmacion-botones">
+            <button type="button" class="boton boton-principal" id="btn-confirmar-borrar-todo">Sí, borrar todo</button>
+            <button type="button" class="boton" id="btn-cancelar-borrar-todo">Cancelar</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="barra-seccion" aria-labelledby="titulo-carreras">
+        <h2 class="barra-titulo" id="titulo-carreras">Carreras</h2>
+        <ul class="lista-carreras" id="lista-carreras"></ul>
+      </section>
+      </div>
+
+      <div class="barra-pie">
+        <button type="button" class="boton boton-bloque" id="btn-tema" aria-pressed="false">Usar modo oscuro</button>
+        <p class="apoyo">Tu historial se guarda solo en este navegador.</p>
+        <p class="apoyo" id="ia-estado"></p>
+      </div>
+    </aside>
+
+    <main class="centro es-inicio" id="centro">
+      <header class="cabecera">
+        <button type="button" class="boton-icono" id="btn-menu" aria-controls="barra" aria-expanded="false" aria-label="Abrir el menú">☰</button>
+        <ol class="pasos-hilo" id="pasos-hilo" aria-label="Progreso de la consulta"></ol>
+        <button type="button" class="boton" id="btn-perfil" aria-controls="perfil" aria-expanded="false">Tu perfil</button>
+      </header>
+
+      <div class="desplazable" id="desplazable">
+        <section class="conversacion" id="conversacion" aria-label="Conversación">
+          <div class="inicio" id="inicio">
+            <h1 class="inicio-titulo">Descubre dónde se cruzan tus hilos</h1>
+            <p class="inicio-mensaje" id="inicio-mensaje"></p>
+            <div id="inicio-proceso"></div>
+          </div>
+          <ol class="hilo-conversacion" id="hilo-conversacion" aria-label="Turnos de la conversación"></ol>
+          <div class="falla" id="falla" role="alert" hidden>
+            <p class="falla-texto" id="falla-texto"></p>
+            <button type="button" class="boton boton-principal" id="btn-reintentar">Reintentar</button>
+            <button type="button" class="boton boton-principal" id="btn-falla-reiniciar" hidden>Empezar de nuevo</button>
+          </div>
+          <button type="button" class="boton boton-principal reintentar-resultados" id="btn-reintentar-resultados" hidden>Reintentar</button>
+        </section>
+
+        <section class="resultados vista-centro" id="resultados" aria-label="Resultados" hidden></section>
+
+        <section class="vista-centro" id="antigua" aria-labelledby="antigua-titulo" hidden>
+          <div class="antigua-banda">
+            <p class="antigua-titulo" id="antigua-titulo"></p>
+            <button type="button" class="boton" id="btn-volver-actual">Volver a la consulta actual</button>
+          </div>
+          <div class="resultados" id="antigua-resultados"></div>
+        </section>
+
+        <p class="vh" id="anuncio" aria-live="polite"></p>
+      </div>
+
+      <div class="dock" id="dock">
+        <div class="chips" id="chips" role="group" aria-label="Respuestas rápidas"></div>
+        <form class="formulario" id="formulario" novalidate>
+          <div class="caja">
+            <label class="vh" for="texto">Tu respuesta</label>
+            <textarea id="texto" name="texto" rows="1" maxlength="500" placeholder="Escribe tu respuesta…" aria-describedby="caja-ayuda" autocomplete="off"></textarea>
+            <button type="submit" class="enviar" id="btn-enviar" aria-label="Enviar" disabled>
+              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 13V3.5M3.75 7.5 8 3.25l4.25 4.25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="caja-pie">
+            <p class="caja-error" id="texto-error" hidden>Escribe tu respuesta o elige una opción.</p>
+            <p class="apoyo" id="caja-ayuda">Herramienta exploratoria, no reemplaza a un orientador. No escribas datos personales.</p>
+            <p class="apoyo contador"><span id="contador">0</span>/500</p>
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <aside class="perfil" id="perfil" aria-labelledby="perfil-titulo">
+      <div class="perfil-cabeza">
+        <h2 class="perfil-titulo" id="perfil-titulo">Tu perfil</h2>
+        <button type="button" class="boton-icono" id="btn-cerrar-perfil" aria-controls="perfil" aria-label="Plegar tu perfil">»</button>
+      </div>
+      <p class="apoyo perfil-nota" id="perfil-nota" hidden>Perfil de la consulta guardada que estás viendo.</p>
+      <div id="trazo-contenido"></div>
+    </aside>
+
+    <div class="velo" id="velo" hidden></div>
+  </div>
+</body>
+</html>
