@@ -171,12 +171,15 @@ c) INTERESES
 d) HABILIDADES: ≥3 niveles numéricos, omitió, continuar (chip o frase de cierre) o 2 repreguntas
                                       → faltantes = desconocido, SIGUIENTE_FASE (CONTEXTO);
                                         omitidos += habilidades solo si omitió
+   si registró algo nuevo             → PREGUNTAR_FASE (sin contar repregunta, T05b)
    si no                              → PREGUNTAR_FASE (repreguntas + 1)
 e) CONTEXTO: chip válido de meta, formación o movilidad → PREGUNTAR_FASE
    texto libre, continuar u omitir    → RESULTADOS y MOSTRAR_RESULTADOS en el mismo turno
 ```
 
 **No repreguntar (T06, D77).** Al pasar a una fase, `decidir()` la salta si ya está completa: `HABILIDADES` con ≥3 niveles numéricos (los faltantes quedan `desconocido`) y `CONTEXTO` con al menos una meta, formación y movilidad (`contexto_completo`) → `RESULTADOS` y `MOSTRAR_RESULTADOS` en el mismo turno. Vale al confirmar intereses, tras `AVISAR_EVIDENCIA_INSUFICIENTE` y al avanzar desde habilidades. Las plantillas de entrada a una fase dicen lo ya anotado («Ya anoté: …») y en `CONTEXTO` preguntan y ofrecen chips solo de lo que falta (metas solo mientras no haya ninguna).
+
+**Pantalla de habilidades (T05b).** `entrada.habilidades` (CONTRATO §6) solo existe en `HABILIDADES` y con algún par válido (si no, la entrada queda vacía), y no pasa por `percibir`: el agente de habilidades registra lo validado, cierra el `pendiente` y propone `continuo`, así que `decidir()` avanza por la regla d sin marcar omisión. «Algo nuevo» es `propuesta.nuevos`: una creencia que no existía; como son 6 habilidades como máximo, la fase no puede quedarse en bucle.
 
 Con mensajes sin sentido repetidos se llega a `RESULTADOS` en 7 turnos (3 en intereses, 3 en habilidades, 1 en contexto), sin bucle ni `GraphRecursionError`.
 

@@ -57,7 +57,9 @@ class VocState(TypedDict, total=False):
 
     session_id: str
     fase: str  # valor de Fase
-    entrada: dict[str, Any]  # {"texto": str | None, "chip": str | None}
+    # {"texto": str | None, "chip": str | None} y, solo con la pantalla de T05b,
+    # "habilidades": {atomo: nivel | str}
+    entrada: dict[str, Any]
     creencias: Annotated[dict[str, Any], merge_dict]
     pendiente: dict[str, Any] | None
     omitidos: Annotated[list[str], union]

@@ -11,7 +11,12 @@ from typing import Any
 
 from backend.app import atomos
 from backend.app.errores import ErrorValidacion
-from backend.app.settings import MAX_LARGO_MENSAJE, NIVEL_MAXIMO, NIVEL_MINIMO
+from backend.app.settings import (
+    MAX_LARGO_MENSAJE,
+    NIVEL_DESCONOCIDO,
+    NIVEL_MAXIMO,
+    NIVEL_MINIMO,
+)
 
 NO_INDICA = "no_indica"
 SEPARADOR_CHIP = ":"
@@ -26,6 +31,7 @@ VALORES_CHIP: dict[str, frozenset[str]] = {
     "movilidad": frozenset(atomos.MOVILIDADES),
 }
 CHIP_NIVEL = "nivel"
+SIN_EXPERIENCIA = "sin_experiencia"
 # Categorías Unicode de control y formato (incluye caracteres invisibles como U+200B).
 CATEGORIAS_CONTROL = frozenset({"Cc", "Cf"})
 # Datos personales que nunca salen hacia Gemini (ARQUITECTURA, «Gemini dentro de LangGraph»).
@@ -200,6 +206,22 @@ def filtrar_datos_personales(texto: str) -> str:
     for patron, reemplazo in DATOS_PERSONALES:
         texto = patron.sub(reemplazo, texto)
     return texto
+
+
+def validar_formulario_habilidades(crudo: Any) -> dict[str, int | str]:
+    """Pantalla de habilidades: solo átomos válidos con entero 0..4 o `sin_experiencia` (que es
+    `desconocido`, nunca 0). Lo demás se descarta, sin acotar niveles."""
+    if not isinstance(crudo, dict):
+        return {}
+    validas: dict[str, int | str] = {}
+    for habilidad, valor in crudo.items():
+        if habilidad not in atomos.HABILIDADES:
+            continue
+        if valor == SIN_EXPERIENCIA:
+            validas[habilidad] = NIVEL_DESCONOCIDO
+        elif type(valor) is int and NIVEL_MINIMO <= valor <= NIVEL_MAXIMO:
+            validas[habilidad] = valor
+    return validas
 
 
 def validar_chip(chip: Any) -> tuple[str, str | int | None] | None:

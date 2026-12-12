@@ -80,7 +80,12 @@ def percibir(
     chip: ChipValidado | None,
     texto: str | None,
 ) -> Percepcion:
-    """Interpreta el turno: el chip tiene prioridad sobre el texto."""
+    """Interpreta el turno: la pantalla tiene prioridad sobre el chip y este sobre el texto."""
+    formulario = (state.get("entrada") or {}).get("habilidades")
+    if formulario is not None:
+        # Enviar la pantalla es «continuar» y cierra la aclaración abierta (T05b).
+        registro = tuple((DIMENSION, h, valor) for h, valor in formulario.items())
+        return Percepcion(registro=registro, reconocido=True, continuo=True)
     pendiente = state.get("pendiente")
     if chip is not None:
         return _por_chip(pendiente, chip)

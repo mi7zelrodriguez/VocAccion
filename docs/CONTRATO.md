@@ -294,7 +294,7 @@ Notas:
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
 | POST | `/sesion` | — | `200 {session_id, mensaje, chips, progreso, pasos}` |
-| POST | `/mensaje` | `{session_id, texto?, chip?}` | `200 {accion, mensaje, chips, progreso, pasos, resultados?, ia_estado}` |
+| POST | `/mensaje` | `{session_id, texto?, chip?, habilidades?}` | `200 {accion, mensaje, chips, progreso, pasos, resultados?, ia_estado}` |
 | ~~POST~~ | ~~`/corregir`~~ | — | **fuera de alcance (D18)**; Reiniciar = `DELETE /sesion/{id}` y nueva sesión |
 | GET | `/sesion/{id}` | — | `200 {session_id, fase, creencias}` (para el panel "lo que entendí") |
 | DELETE | `/sesion/{id}` | — | `204` sin cuerpo; borra el hilo del checkpointer |
@@ -307,7 +307,16 @@ Tipos y reglas (T03, T04):
 
 - `session_id`: uuid generado por el servidor en `POST /sesion` (igual al `thread_id` del checkpointer).
 - `POST /sesion` invoca el grafo con la entrada vacía: la sesión nace en `BIENVENIDA` y la respuesta trae el mensaje de bienvenida.
-- Petición de `/mensaje`: `texto` (opcional, máximo 500 caracteres) y `chip` (opcional, el `id` de un chip, máximo 500 caracteres). Campos desconocidos o tipos inválidos → `422`. Sin `texto` ni `chip` (o solo espacios) → `200` sin avanzar de fase (el agente repite la pregunta).
+- Petición de `/mensaje`: `texto` (opcional, máximo 500 caracteres) y `chip` (opcional, el `id` de un chip, máximo 500 caracteres). Campos desconocidos o tipos inválidos → `422`. Sin `texto`, `chip` ni `habilidades` (o solo espacios) → `200` sin avanzar de fase (el agente repite la pregunta).
+- **Pantalla de habilidades (T05b).** `habilidades` (opcional): objeto `{atomo_habilidad: 0..4 | "sin_experiencia"}`.
+  - Límites: 6 entradas como máximo; clave de hasta 40 caracteres; valor entero o texto de hasta 40 caracteres. Fuera de esos límites o con otro tipo (`true`, `2.5`, `null`, lista, objeto) → `422` sin eco.
+  - Un átomo fuera de la lista blanca, un entero fuera de 0..4 (sin clamp) u otro texto se descartan y nunca llegan a Prolog.
+  - Prioridad: `habilidades` > `chip` > `texto`. Solo vale en la fase `HABILIDADES`; en otra fase el turno se trata como entrada vacía.
+  - Si tras validar no queda ningún par válido (`{}` o todo descartado), es entrada vacía, como un chip inválido (D43): no avanza, no cuenta repregunta y no cambia creencias, `pendiente` ni `omitidos`; tampoco se usan el `chip` ni el `texto` del mismo turno.
+  - `"sin_experiencia"` se registra como `desconocido`, nunca 0.
+  - Enviar la pantalla equivale a `continuar`: registra los valores, cierra cualquier `pendiente` de habilidad (gana la pantalla), deja los faltantes en `desconocido` y avanza a `CONTEXTO`, o a `RESULTADOS` si el contexto ya está completo (D80). Avanza aunque haya menos de 3 niveles numéricos y no toca `omitidos`.
+  - Un turno con `habilidades` no llama al extractor (ni Gemini ni respaldo).
+  - El frontend muestra la pantalla en `HABILIDADES` y oculta los chips `habilidad:*` (la API los sigue ofreciendo).
 - `chips`: `[{"id": str, "texto": str}]` (T04). Ids válidos (los valida `validator.validar_chip` contra `atomos.py`): `interes:<area>`, `habilidad:<h>`, `nivel:<0..4>`, `sin_experiencia`, `meta:<m>`, `formacion:<f>`, `movilidad:<m>`, `confirmar`, `continuar`, `omitir`. **El chip tiene prioridad sobre el texto.** Un chip inválido o que no se ofreció en el turno anterior se trata como entrada vacía (no avanza ni cuenta). Chips ofrecidos (`templates.chips_disponibles`):
   - `BIENVENIDA` e `INTERESES`: áreas aún no dadas + `omitir` ("Prefiero no decir"). Con la confirmación pedida: `confirmar` ("Eso es todo") + áreas restantes.
   - `HABILIDADES`: habilidades aún no dadas + `omitir` (+ `continuar` si ya hay alguna).

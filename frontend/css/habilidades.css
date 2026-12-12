@@ -1,0 +1,67 @@
+/* Pantalla de habilidades: un grupo por habilidad, opciones que se ajustan al ancho. */
+
+.habilidades {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.habilidades[hidden] {
+  display: none;
+}
+
+.habilidad {
+  min-width: 0;
+  margin: 0;
+  padding: 0.5rem 0.85rem 0.75rem;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--panel);
+}
+
+.habilidad legend {
+  padding: 0 0.3rem;
+  font-weight: 700;
+}
+
+.habilidad-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.habilidad-opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--alto-control);
+  padding: 0 0.7rem;
+  border: var(--borde) solid var(--linea);
+  border-radius: 999px;
+  font-size: var(--tam-control);
+  cursor: pointer;
+}
+
+.habilidad-opcion:hover {
+  background: var(--hover);
+}
+
+.habilidad-opcion:has(input:checked) {
+  border-color: var(--rojo-texto);
+  font-weight: 700;
+}
+
+.habilidad-opcion:focus-within {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+.habilidad-opcion input {
+  margin: 0;
+  accent-color: var(--rojo-texto);
+}
+
+.habilidades-pie {
+  display: flex;
+  justify-content: flex-end;
+}

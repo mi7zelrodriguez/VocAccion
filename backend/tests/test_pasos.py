@@ -16,6 +16,7 @@ from backend.app.pasos import (
     NODO_INTEGRADOR,
     NODO_PRESENTACION,
     NODO_REDACTOR,
+    PEDIDO_HABILIDADES,
     PEDIDO_TEXTO,
     NodoEjecutado,
     construir_pasos,
@@ -179,3 +180,39 @@ def test_nombres_de_nodo_coinciden_con_el_grafo() -> None:
     assert NODO_INTEGRADOR == entrada.NODO_INTEGRADOR
     assert NODO_EVALUAR == integrador.NODO_EVALUAR
     assert NODO_REDACTOR == integrador.NODO_REDACTOR
+
+
+# --- T05b: pantalla de habilidades ---
+
+
+def _turno_de_pantalla(entrada_nodo: dict[str, Any]) -> list[NodoEjecutado]:
+    return [NodoEjecutado(None, NODO_ENTRADA, {"entrada": entrada_nodo})]
+
+
+def test_paso_de_pantalla_valida() -> None:
+    recorrido = _turno_de_pantalla({"habilidades": {"creatividad": 3}})
+    pasos = construir_pasos(recorrido, PEDIDO_HABILIDADES)
+    assert pasos[0]["texto"] == "Recibí tus niveles de habilidades y comprobé que eran válidos."
+
+
+def test_paso_de_pantalla_no_tomada_en_cuenta() -> None:
+    recorrido = _turno_de_pantalla({"texto": None, "chip": None})
+    pasos = construir_pasos(recorrido, PEDIDO_HABILIDADES)
+    assert "llegaron en otro momento" in pasos[0]["texto"]
+    assert "ninguno era válido" in pasos[0]["texto"]
+
+
+def test_paso_del_especialista_con_pantalla() -> None:
+    propuesta = {
+        "por_formulario": True,
+        "continuo": True,
+        "registro": [["habilidades", "creatividad", 3]],
+    }
+    recorrido = [
+        NodoEjecutado("agente_habilidades", "validar", {"propuestas": {"habilidades": propuesta}})
+    ]
+    texto = construir_pasos(recorrido, PEDIDO_HABILIDADES)[0]["texto"]
+    assert texto.startswith("Leí los niveles que marcaste.")
+    assert "Creatividad (nivel 3)" in texto
+    assert texto.endswith("Enviaste tus niveles.")
+    assert "Pediste continuar" not in texto

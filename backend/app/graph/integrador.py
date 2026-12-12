@@ -164,7 +164,9 @@ def _intereses(turno: _Turno) -> Decision:
 
 
 def _habilidades(turno: _Turno) -> Decision:
-    """d) Habilidades: avanza con suficientes niveles, omisión, continuar o repreguntas."""
+    """d) Habilidades: avanza con suficientes niveles, omisión, continuar o repreguntas.
+
+    Un turno que registra algo nuevo no suma repregunta (T05b)."""
     habilidades = turno.creencias.get("habilidades") or {}
     propuesta = turno.propuesta
     avanza = (
@@ -174,6 +176,8 @@ def _habilidades(turno: _Turno) -> Decision:
         or turno.repreguntas() >= MAX_REPREGUNTAS
     )
     if not avanza:
+        if propuesta.get("nuevos"):
+            return turno.decision(Accion.PREGUNTAR_FASE)
         return turno.repreguntar()
     return _entrar(
         turno,

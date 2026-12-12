@@ -25,6 +25,7 @@ PREFIJO_AGENTE = "agente_"
 # Cómo llegó la petición, antes de normalizarla (lo decide main.py).
 PEDIDO_INICIO = "inicio"
 PEDIDO_CHIP = "chip"
+PEDIDO_HABILIDADES = "habilidades"
 PEDIDO_TEXTO = "texto"
 PEDIDO_VACIO = "vacio"
 
@@ -77,12 +78,19 @@ def _paso(agente: str, texto: str) -> dict[str, str]:
 
 def _entrada(actualizacion: Mapping[str, Any], pedido: str) -> str:
     entrada = actualizacion.get("entrada") or {}
+    if entrada.get("habilidades") is not None:
+        return "Recibí tus niveles de habilidades y comprobé que eran válidos."
     if entrada.get("chip"):
         return "Recibí una opción de la lista y comprobé que era válida."
     if entrada.get("texto"):
         return "Recibí tu mensaje y lo limpié antes de analizarlo."
     if pedido == PEDIDO_INICIO:
         return "Empecé una consulta nueva."
+    if pedido == PEDIDO_HABILIDADES:
+        return (
+            "No tomé en cuenta los niveles de habilidades: llegaron en otro momento o ninguno "
+            "era válido."
+        )
     if pedido == PEDIDO_CHIP:
         return "La opción no estaba entre las ofrecidas, así que no la tomé en cuenta."
     if pedido == PEDIDO_TEXTO:
@@ -109,7 +117,10 @@ def _objetivo(pendiente: Mapping[str, Any]) -> str:
 
 def _especialista(propuesta: Mapping[str, Any]) -> str:
     """Lo que el especialista entendió, según su propuesta validada (lista blanca)."""
-    partes = ["Leí la opción elegida." if propuesta.get("por_chip") else "Analicé tu mensaje."]
+    if propuesta.get("por_formulario"):
+        partes = ["Leí los niveles que marcaste."]
+    else:
+        partes = ["Leí la opción elegida." if propuesta.get("por_chip") else "Analicé tu mensaje."]
     registro = [_nombre_registro(*item) for item in propuesta.get("registro") or []]
     if registro:
         partes.append(f"Entendí: {', '.join(registro)}.")
@@ -117,7 +128,9 @@ def _especialista(propuesta: Mapping[str, Any]) -> str:
         partes.append("Confirmaste que eso es todo.")
     if propuesta.get("omitio"):
         partes.append("Preferiste no responder este tema.")
-    if propuesta.get("continuo"):
+    if propuesta.get("por_formulario"):
+        partes.append("Enviaste tus niveles.")
+    elif propuesta.get("continuo"):
         partes.append("Pediste continuar.")
     for pendiente in propuesta.get("pendiente_resultante") or []:
         partes.append(f"Necesito una aclaración sobre {_objetivo(pendiente)}.")

@@ -173,6 +173,7 @@ def crear_subgrafo(especialista: Especialista, deps: Dependencias) -> CompiledSt
                     "extraccion_cruda": [],
                     "extraccion": extraccion,
                     "por_chip": chip is not None,
+                    "por_formulario": entrada.get("habilidades") is not None,
                     "registro": [list(item) for item in percepcion.registro],
                     "pendiente_resultante": [percepcion.pendiente] if percepcion.pendiente else [],
                     "reconocido": percepcion.reconocido,

@@ -1,5 +1,5 @@
 // VocAcción: conversación, chips, proceso, resultados, historial y reinicio.
-// Orquesta api.js, trazo.js, resultados.js, proceso.js, historial.js y paneles.js.
+// Orquesta api.js, trazo.js, resultados.js, habilidades.js, proceso.js, historial.js y paneles.js.
 
 import {
   ErrorApi, FALLO_RED, FALLO_SESION, borrarSesion, crearSesion, enviarMensaje, leerSesion,
@@ -9,6 +9,7 @@ import { crear, enfocar, prefiereSinMovimiento, simbolo } from "./dom.js";
 import {
   borrarConsulta, borrarTodas, carreraPrincipal, fechaLegible, guardarConsulta, leerConsultas,
 } from "./historial.js";
+import { crearPantalla } from "./habilidades.js";
 import { crearPaneles } from "./paneles.js";
 import { crearProceso } from "./proceso.js";
 import { mostrarResultados } from "./resultados.js";
@@ -16,6 +17,9 @@ import { crearTrazo } from "./trazo.js";
 
 const ACCION_RESULTADOS = "MOSTRAR_RESULTADOS";
 const FASE_RESULTADOS = "RESULTADOS";
+const FASE_HABILIDADES = "HABILIDADES";
+// La pantalla de habilidades sustituye a estos chips.
+const PREFIJO_CHIP_HABILIDAD = "habilidad:";
 const RETARDO_CHIP_MS = 30;
 // Nombres visibles de los 4 pasos del progreso (CONTRATO §6, `progreso.paso` 1..4).
 const NOMBRES_PASOS = ["Intereses", "Habilidades", "Metas y contexto", "Resultados"];
@@ -58,6 +62,7 @@ const estado = {
   sessionId: null,
   etiquetas: null,
   trazo: null,
+  pantalla: null,
   ocupado: false,
   reintento: null,
   creencias: {},
@@ -98,7 +103,8 @@ const animar = () => !prefiereSinMovimiento();
 function bajarHastaRespuesta() {
   const actual = ui.hilo.querySelector(".mensaje-agente.actual");
   const vista = ui.desplazable;
-  if (!actual || actual.offsetHeight <= vista.clientHeight) return desplazarAlFinal();
+  // Con la pantalla de habilidades debajo, la pregunta queda arriba de la vista.
+  if (!actual || (!estado.pantalla.visible && actual.offsetHeight <= vista.clientHeight)) return desplazarAlFinal();
   const tope = vista.scrollTop + actual.getBoundingClientRect().top - vista.getBoundingClientRect().top;
   vista.scrollTo({ top: tope, behavior: animar() ? "smooth" : "auto" });
 }
@@ -186,13 +192,19 @@ function bloquear(ocupado) {
   pintarEnviar();
   ui.reintentarResultados.disabled = ocupado;
   for (const boton of ui.chips.querySelectorAll("button")) boton.disabled = ocupado;
+  estado.pantalla?.bloquear(ocupado);
 }
 
 function pintarRespuesta(respuesta) {
   pintarPasos(respuesta.progreso);
   if (respuesta.ia_estado) ui.iaEstado.textContent = TEXTO_IA[respuesta.ia_estado] ?? "";
   const enResultados = respuesta.progreso.fase === FASE_RESULTADOS || respuesta.accion === ACCION_RESULTADOS;
-  pintarChips(enResultados ? [] : respuesta.chips);
+  const enHabilidades = respuesta.progreso.fase === FASE_HABILIDADES;
+  const chips = enHabilidades
+    ? respuesta.chips.filter((chip) => !chip.id.startsWith(PREFIJO_CHIP_HABILIDAD))
+    : respuesta.chips;
+  pintarChips(enResultados ? [] : chips);
+  estado.pantalla.mostrar(enHabilidades);
   mostrarEntrada(!enResultados);
   ui.reintentarResultados.hidden = !(respuesta.accion === ACCION_RESULTADOS && !respuesta.resultados);
 }
@@ -242,11 +254,11 @@ function abrirResultados(resultados) {
 
 function enfocarTrasTurno(origen) {
   if (!ui.reintentarResultados.hidden) return enfocar(ui.reintentarResultados);
-  if (origen === "chip") return enfocar(ui.chips.querySelector("button") ?? ui.texto);
+  if (origen === "chip" || origen === "pantalla") return enfocar(ui.chips.querySelector("button") ?? ui.texto);
   if (origen === "texto") ui.texto.focus();
 }
 
-/** Envía un turno: `entrada` es {texto}, {chip} o {} (reintento de resultados). */
+/** Envía un turno: `entrada` es {texto}, {chip}, {habilidades} o {} (reintento de resultados). */
 async function turno(entrada, textoVisible, origen) {
   if (estado.ocupado || estado.viendo !== null) return;
   bloquear(true);
@@ -267,6 +279,7 @@ async function turno(entrada, textoVisible, origen) {
     pintarRespuesta(respuesta);
     bajarHastaRespuesta();
     await refrescarPerfil();
+    estado.pantalla.actualizar(estado.creencias);
     if (respuesta.accion === ACCION_RESULTADOS && respuesta.resultados) {
       abrirResultados(respuesta.resultados);
     } else {
@@ -301,7 +314,8 @@ function pintarEnviar() {
 
 function ajustarCaja() {
   ui.texto.style.height = "auto";
-  ui.texto.style.height = `${ui.texto.scrollHeight}px`;
+  // Con la caja oculta (resultados) scrollHeight es 0: se deja la altura natural.
+  if (ui.texto.scrollHeight) ui.texto.style.height = `${ui.texto.scrollHeight}px`;
   ui.contador.textContent = String(ui.texto.value.length);
   if (ui.texto.value.trim()) ui.textoError.hidden = true;
   pintarEnviar();
@@ -388,6 +402,7 @@ function limpiarPantalla() {
   estado.creencias = {};
   estado.actual = null;
   estado.trazo.reiniciar();
+  estado.pantalla.mostrar(false);
 }
 
 async function iniciar() {
@@ -398,6 +413,9 @@ async function iniciar() {
     if (!estado.etiquetas) {
       estado.etiquetas = await obtenerEtiquetas();
       estado.trazo = crearTrazo(ui.trazoContenido, estado.etiquetas);
+      estado.pantalla = crearPantalla(estado.etiquetas.habilidades, (habilidades, resumen) =>
+        turno({ habilidades }, resumen, "pantalla"));
+      ui.hilo.after(estado.pantalla.elemento);
       ui.listaCarreras.replaceChildren(
         ...Object.values(estado.etiquetas.carreras).map((nombre) => crear("li", { texto: nombre })),
       );

@@ -362,3 +362,29 @@ def test_dos_habilidades_no_saltan_la_fase() -> None:
     decision = decidir(estado(Fase.INTERESES, creencias=creencias, confirmo=True))
     assert decision.fase is Fase.HABILIDADES
     assert "habilidades" not in decision.creencias
+
+
+# --- T05b: un turno que registra algo nuevo no suma repregunta ---
+
+
+def test_d_registrar_algo_nuevo_no_suma_repregunta() -> None:
+    creencias = {"habilidades": {"creatividad": "desconocido", "analisis_logico": 4}}
+    control = {"intentos": {"HABILIDADES": 1}}
+    nuevos = [{"atomo": "analisis_logico", "nivel": 4}]
+    decision = decidir(
+        estado(
+            Fase.HABILIDADES,
+            creencias=creencias,
+            control=control,
+            reconocido=True,
+            nuevos=nuevos,
+        )
+    )
+    assert decision == Decision(accion=Accion.PREGUNTAR_FASE, fase=Fase.HABILIDADES)
+
+
+def test_d_pantalla_con_pocos_niveles_avanza_sin_marcar_omision() -> None:
+    creencias = {"habilidades": dict.fromkeys(atomos.HABILIDADES, "desconocido")}
+    decision = decidir(estado(Fase.HABILIDADES, creencias=creencias, continuo=True))
+    assert decision.fase is Fase.CONTEXTO
+    assert decision.omitidos == ()

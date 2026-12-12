@@ -29,6 +29,7 @@ ARCHIVOS_ESPERADOS = (
     "proceso.js",
     "historial.js",
     "paneles.js",
+    "habilidades.js",
     "iconos/icono-192.png",
     "iconos/icono-512.png",
     *(
@@ -44,6 +45,7 @@ ARCHIVOS_ESPERADOS = (
             "resultados",
             "movimiento",
             "impresion",
+            "habilidades",
         )
     ),
 )

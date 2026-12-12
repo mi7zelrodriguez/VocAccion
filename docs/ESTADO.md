@@ -2,7 +2,7 @@
 
 **Fuente de verdad del estado.** Vive en el repo y se actualiza **siempre, antes del commit** de cada ticket. Tras el push se copia a mano al Proyecto de Claude, reemplazando la copia anterior. Regla completa en `FLUJO.md`, sección 4.
 
-**Última sincronización:** T06 CERRADO · 2026-12-12
+**Última sincronización:** T05b CERRADO · 2026-12-12
 
 **Estados:** `PENDIENTE` · `EN CURSO` · `EN REVISIÓN` · `CAMBIOS` · `CERRADO`
 
@@ -15,14 +15,14 @@
 | T04 | Agentes especialistas y supervisor (sin Gemini) | CERRADO | completa | 2 |
 | T05 | Frontend v1 y Hito 1 | CERRADO | ligera | 2 |
 | T06 | Integración con Gemini | CERRADO | completa | 2 + extra |
-| T05b | Completar habilidades | PENDIENTE | ligera | — |
+| T05b | Completar habilidades | CERRADO | ligera | 2 |
 | T07 | Robustez, seguridad y observabilidad | PENDIENTE | ligera | — |
 | T08 | Frontend final y reinicio | PENDIENTE | ligera + humana | — |
 | T09 | Empaquetado y documentación | PENDIENTE | ligera | — |
 | T10 | Evaluación y cierre | PENDIENTE | completa | — |
 
 ## Ticket actual
-Ninguno en curso. Siguiente: T05b (Completar habilidades).
+Ninguno en curso. Siguiente: T07 (Robustez, seguridad y observabilidad).
 
 ## Deuda técnica abierta
 - MENOR · T00 · `PYTHON_MINIMO` vive en `scripts/verificar_entorno.py` y no en `settings.py` (justificado: se comprueba antes de importar settings).
@@ -41,21 +41,22 @@ Ninguno en curso. Siguiente: T05b (Completar habilidades).
 - MENOR · T07 · (T04) `razonar_prolog` lanza un `swipl` por cada turno de especialista (~100–300 ms) solo para la cobertura informativa; limitarlo a turnos con registro si la latencia molesta.
 - MENOR · T07 · (T04) Las fases y acciones en `templates.py` son `str` literales porque `templates` (servicios) no importa `graph/state.py`; valorar mover `Fase` y `Accion` a un módulo neutral.
 - MENOR · T07 · (T03 R7) Un cuerpo JSON con UTF-8 inválido responde `400 {"detalle": "There was an error parsing the body"}` (HTTPException interno de FastAPI, sin eco): mapearlo a `MENSAJE_PETICION_INVALIDA` o documentar el 400 en CONTRATO §6.
-- MENOR · T05b · (T05, hallazgo fuera de alcance) Avance con 2 niveles tras "Sin experiencia": con chips, habilidades avanza con solo 2 niveles numéricos si una se marca "Sin experiencia": la secuencia creatividad → sin experiencia, análisis lógico → 4, programación → 3 pasa a `CONTEXTO` (D54 exige 3 numéricos; avanza por otra condición de `decidir()`, probablemente las repreguntas). T05b lo resuelve al preguntar las 6 habilidades juntas; revisar la regla.
 - MENOR · T08 · (T05) La cobertura cuenta trazas con nivel 0 ("basado en 3 áreas" cuando una vale 0) y "Por qué salió así" las muestra con `nivel 0`; el resumen ya las excluye de las columnas. Decidir si `presentacion` debe contarlas.
 - MENOR · T08 · (T05) El primer lugar empatado se agrupa por la etiqueta `empate` de carreras consecutivas; con dos pares separados (A–B y C–D) el frontend uniría C al grupo. Exponer grupos de empate desde `presentacion` si llega a pasar.
 - MENOR · T08 · (T05 R2 de la revisión) La comprobación «enviar redondo…» de `ajuste.mjs` (script fuera del repo) mide el fondo del botón antes de que acabe su transición de 180 ms y no comprueba el rojo con texto; el comportamiento es correcto. Si se reutiliza, esperar a `transitionend` y comparar con `--rojo`.
 - MENOR · T08 · (T05) Navegadores: solo se probó Edge (Chromium); Brave solo en la comprobación del aviso con perfil limpio (el corte que vio el usuario no se reprodujo; arreglo defensivo D75); Firefox y Safari sin probar (en ellos "Cómo lo pensé" abre sin transición).
 - MENOR · T07 · (T05) Al recargar la página se crea una sesión nueva; la anterior queda en SQLite hasta la limpieza por TTL de T07.
 - MENOR · T07 · (T03 R8) `test_delete_concurrente_con_turnos_no_deja_candado` no fuerza el entrelazado (orden de `asyncio.gather` no determinista); convertir los escenarios con `asyncio.Event` del revisor en tests deterministas.
+- MENOR · T08 · (T05b) La caja de texto que se desplazaba tras "Nueva consulta" no se reprodujo; el arreglo del desborde del marco (D87) es un candidato, no una causa probada. Volver a comprobar en la prueba con personas.
+- MENOR · T08 · (T05b) La comprobación de navegador de A9 y A11 usó un script fuera del repo; no es repetible por el revisor.
 
 ## Bloqueos
 (ninguno)
 
 ## Última sesión
-2026-12-12 · T06 · CERRADO (revisión APROBADO, ronda 2 + corrección extra de R1, D86). Gemini como extractor (esquema combinado, una llamada por mensaje en `percibir`) y redactor solo de las 4 acciones de conversación con guardia anti-invención; reintento, modelo de respaldo, breaker, semáforo, plazos con `wait_for`, caché y modos `live`/`mock`/`off`; extracción cruzada también en el respaldo; no repreguntar en `decidir()`; filtro de datos personales; `IaEstado` único; `TEXTO_IA` en el frontend.
-Verificado: pytest 679 passed con `GEMINI_MODE` off, mock y live con clave falsa (sin red); ruff limpio; 20 frases: live 19/20, mock 19/20; CI de `f96fa6c` en verde. Documentos: CONTRATO §5–§6, ARQUITECTURA, PLAN (recorte 4 parcial), ESTADO (D79–D86), CLAUDE.md, `grafo.md`.
-Siguiente: T05b.
+2026-12-12 · T05b · CERRADO (revisión APROBADO, ronda 2). Pantalla de 6 habilidades, campo `habilidades` en `/mensaje`, corrección del avance con 2 niveles y, fuera de alcance, caja y marco tras «Nueva consulta» (D87).
+Verificado: pytest 715 passed con `GEMINI_MODE` off y mock; ruff limpio; 20 frases: off 10/20, mock 19/20; Edge en claro y oscuro. Documentos: CONTRATO §6, ARQUITECTURA (regla d), ESTADO (D87–D90).
+Siguiente: T07.
 
 ## Mapa del código
 
@@ -79,38 +80,40 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `prolog/contexto.pl` | `movilidad_ok/2`, `evaluar_contexto/5` (meta, formacion, movilidad) | T02 | ESTABLE |
 | `prolog/integrador.pl` | `base_vocacional/7` y `ejecutar_evaluacion/1` (salida D33 en UTF-8) | T02 | ESTABLE |
 | `prolog/tests/` | `perfiles/p1..p7.pl`, `esperado.json` y `test_nucleo.py` (pytest lanza `swipl` con el comando D34) | T02 | ESTABLE |
-| `backend/app/settings.py` | Configuración desde entorno y constantes (Prolog, API, grafo, textos de error; `ruta_sesiones`, `recursion_limit`; T04: constantes BDI y de presentación; T05: `DIR_FRONTEND`, `TIPOS_MIME_FRONTEND` con `.svg`, `.png` y `.webmanifest`; T06: constantes Gemini, guardia del redactor (`INDICADORES_DE_CARRERA`, `CARRERAS_FUERA_DEL_CATALOGO`, `ALIAS_CARRERAS`, `CIFRAS_EN_PALABRAS`, `NUMERALES_EN_PALABRAS`, `PALABRAS_DE_DINERO`), rutas del mock y `IaEstado`) | T00→T06 | ESTABLE |
+| `backend/app/settings.py` | Configuración desde entorno y constantes (Prolog, API, grafo, textos de error; `ruta_sesiones`, `recursion_limit`; T04: constantes BDI y de presentación; T05: `DIR_FRONTEND`, `TIPOS_MIME_FRONTEND` con `.svg`, `.png` y `.webmanifest`; T06: constantes Gemini, guardia del redactor (`INDICADORES_DE_CARRERA`, `CARRERAS_FUERA_DEL_CATALOGO`, `ALIAS_CARRERAS`, `CIFRAS_EN_PALABRAS`, `NUMERALES_EN_PALABRAS`, `PALABRAS_DE_DINERO`), rutas del mock y `IaEstado`); T05b: `MAX_HABILIDADES_FORMULARIO`, `MAX_LARGO_ATOMO` | T00→T06, T05b | ESTABLE |
 | `backend/app/errores.py` | Jerarquía de excepciones propias (`ErrorVocAccion`, `ErrorProlog`, `ErrorGemini`, `ErrorValidacion`) | T03 | ESTABLE |
 | `backend/app/puertos.py` | Protocols (`Extractor`, `Redactor`, `EvaluadorProlog`), `ResultadoEvaluacion`, `ResultadoExtraccion`, `ResultadoRedaccion` y `Dependencias` (por defecto `ExtractorPalabrasClave` y `RedactorPlantillas`, import diferido) | T03→T06 | ESTABLE |
 | `backend/app/log_config.py` | Logging `clave=valor`, sin texto del estudiante | T03→T07 | CREADO |
-| `backend/app/main.py` | `crear_app`, lifespan (SQLite + checkpointer estricto; T06: `crear_servicios_ia`, aviso de modelos no fatal), candados por sesión, endpoints `/sesion`, `/mensaje` (chips reales; `resultados` solo al mostrarlos), `/salud` (T06: `gemini` = `IaEstado`), errores `{"detalle"}` sin eco; T05: `GET /`, `/static`, `/etiquetas` y `pasos` del turno; sin lógica de negocio | T03→T08 | CREADO |
+| `backend/app/main.py` | `crear_app`, lifespan (SQLite + checkpointer estricto; T06: `crear_servicios_ia`, aviso de modelos no fatal), candados por sesión, endpoints `/sesion`, `/mensaje` (chips reales; `resultados` solo al mostrarlos), `/salud` (T06: `gemini` = `IaEstado`), errores `{"detalle"}` sin eco; T05: `GET /`, `/static`, `/etiquetas` y `pasos` del turno; sin lógica de negocio; T05b: campo `habilidades` en `/mensaje` | T03→T08, T05b | CREADO |
 | `backend/app/prolog_runner.py` | `PrologRunner`: forma de los hechos, `swipl` en `to_thread`, temporal con uuid (fallo de escritura → `ErrorProlog`), parseo D33 | T03 | ESTABLE |
-| `backend/app/graph/state.py` | `VocState` (T04: `control`), `Fase`, `Accion` y reductores `merge_dict`, `union` | T03→T04 | ESTABLE |
+| `backend/app/graph/state.py` | `VocState` (T04: `control`), `Fase`, `Accion` y reductores `merge_dict`, `union`; T05b: `entrada.habilidades` | T03→T04, T05b | ESTABLE |
 | `backend/app/graph/build.py` | `build_graph`, registro `AGENTES`, nodos `percibir` y `presentacion`, ruta secuencial entre agentes (T06), redactor con `deps.redactor`, `config_turno` | T03→T06 | ESTABLE |
-| `backend/app/graph/entrada.py` | Sanitiza el texto, valida el chip, BIENVENIDA→INTERESES; `ruta_por_fase`; T06: `crear_nodo_percibir` (una extracción combinada por turno), `agentes_del_turno`, `ruta_tras_agente` | T03→T06 | ESTABLE |
-| `backend/app/graph/agentes/*.py` | Fábrica única `crear_subgrafo` (`extraer → validar → razonar_prolog → proponer`); `extraer` toma su porción de la extracción combinada (T06); cada agente aporta `percibir` (agente de la fase), `registrar` (secundario, T06) y su conteo de cobertura | T03→T06 | ESTABLE |
-| `backend/app/graph/integrador.py` | `decidir()` puro → `Decision` (T06: salta fases completas, `contexto_completo`); el nodo solo la aplica; `ruta_por_accion` | T03→T06 | ESTABLE |
+| `backend/app/graph/entrada.py` | Sanitiza el texto, valida el chip, BIENVENIDA→INTERESES; `ruta_por_fase`; T06: `crear_nodo_percibir` (una extracción combinada por turno), `agentes_del_turno`, `ruta_tras_agente`; T05b: pantalla de habilidades (prioridad sobre chip y texto, solo en HABILIDADES) | T03→T06, T05b | ESTABLE |
+| `backend/app/graph/agentes/*.py` | Fábrica única `crear_subgrafo` (`extraer → validar → razonar_prolog → proponer`); `extraer` toma su porción de la extracción combinada (T06); cada agente aporta `percibir` (agente de la fase), `registrar` (secundario, T06) y su conteo de cobertura; T05b: habilidades registra la pantalla y propone `continuo` | T03→T06, T05b | ESTABLE |
+| `backend/app/graph/integrador.py` | `decidir()` puro → `Decision` (T06: salta fases completas, `contexto_completo`); el nodo solo la aplica; `ruta_por_accion`; T05b: un turno que registra algo nuevo no suma repregunta | T03→T06, T05b | ESTABLE |
 | `backend/app/graph/evaluar.py` | Nodo que llama a Prolog; ante fallo deja `resultados=None` (sin cambios en T04) | T03 | ESTABLE |
 | `backend/app/graph/presentacion.py` | `presentar()` puro: orden, empates, desacuerdos con `nota`, cobertura, insuficientes y avisos (CONTRATO §6) | T04 | ESTABLE |
 | `backend/app/graph/redactor.py` | Nodo redactor asíncrono: plantilla y chips de `templates.py`, texto de `deps.redactor` solo en acciones de conversación (`ACCIONES_SOLO_PLANTILLA`: resultados y aviso, siempre plantilla), `ia_estado` combinado (`respaldo` gana) | T03→T06 | ESTABLE |
 | `backend/app/atomos.py` | Fuente única de átomos, `METAS_SIN_DATOS`, movilidad del catálogo y carreras (id → nombre); `test_atomos` lo verifica contra `catalogo.pl` con swipl | T04 | ESTABLE |
-| `backend/app/validator.py` | Lista blanca: `sanitizar_texto`, `validar_nivel` (clamp), `validar_extraccion`, `validar_chip`; T06: `validar_combinada`, `porcion`, `hay_registro`, `filtrar_datos_personales` (también fijos) | T04→T06 | ESTABLE |
+| `backend/app/validator.py` | Lista blanca: `sanitizar_texto`, `validar_nivel` (clamp), `validar_extraccion`, `validar_chip`; T06: `validar_combinada`, `porcion`, `hay_registro`, `filtrar_datos_personales` (también fijos); T05b: `validar_formulario_habilidades` | T04→T06, T05b | ESTABLE |
 | `backend/app/extractor_respaldo.py` | `ExtractorPalabrasClave`: palabras clave, cláusulas, segmentos (y/e/ni), herencia y negación de marcadores; `analizar`, `es_frase_de_cierre`, `nivel_expresado`; T06: forma combinada (`extraer_todo`) y sinónimos de tecnología y emprender | T04→T06 | ESTABLE |
-| `backend/app/templates.py` | Textos de respaldo por acción y fase, nombres visibles, avisos y `chips_disponibles`; T05: `etiquetas()`; T06: preguntas y chips solo de lo que falta, «Ya anoté: …», `RedactorPlantillas` | T04→T06 | ESTABLE |
+| `backend/app/templates.py` | Textos de respaldo por acción y fase, nombres visibles, avisos y `chips_disponibles`; T05: `etiquetas()`; T06: preguntas y chips solo de lo que falta, «Ya anoté: …», `RedactorPlantillas`; T05b: la pregunta de habilidades pide marcar el nivel | T04→T06, T05b | ESTABLE |
 | `backend/app/gemini_client.py` | `ClienteGemini` (reintento, modelo de respaldo, breaker, semáforo, timeouts), `TransporteGenai`, `ExtractorGemini` (esquema combinado, caché, filtro), `RedactorGemini` (guardia: alias de carreras, numerales, dinero, URLs, largo), `ExtractorMock`/`RedactorMock`, `crear_servicios_ia` | T06 | ESTABLE |
-| `backend/tests/` | Tests unitarios, de grafo y de caída (T03: `test_prolog_runner`, `test_grafo`, `test_api`; T04: `test_atomos`, `test_validator`, `test_extractor_respaldo`, `test_decidir`, `test_presentacion`, `test_bdi`, `test_percepcion`; T05: `test_frontend`, `test_pasos`; T06: `test_gemini_client`, `test_caidas_gemini`, `test_extraccion_cruzada`, `test_evaluar_frases`) | T03→T07 | CREADO |
+| `backend/tests/` | Tests unitarios, de grafo y de caída (T03: `test_prolog_runner`, `test_grafo`, `test_api`; T04: `test_atomos`, `test_validator`, `test_extractor_respaldo`, `test_decidir`, `test_presentacion`, `test_bdi`, `test_percepcion`; T05: `test_frontend`, `test_pasos`; T06: `test_gemini_client`, `test_caidas_gemini`, `test_extraccion_cruzada`, `test_evaluar_frases`; T05b: `test_formulario_habilidades`) | T03→T07 | CREADO |
 | `backend/tests/conftest.py` | Fixture autouse: `GEMINI_MODE=off`, sin `GEMINI_API_KEY` y creación del cliente real de google-genai prohibida (D85) | T06 | ESTABLE |
 | `backend/tests/frases_extractor.json`, `backend/tests/mock_gemini.json` | 20 frases con su salida esperada; dorados del modo `mock` (18, de live, solo correctas; D84) | T06 | ESTABLE |
 | `docs/grafo.md` | Diagrama Mermaid del grafo real (generado por `scripts/exportar_grafo.py`; T06: nodo `percibir`) | T03, T06 | ESTABLE |
-| `backend/app/pasos.py` | Función pura `construir_pasos(recorrido, pedido)`: pasos `{agente, texto}` del turno desde los nodos que corrieron, sin texto del estudiante y sin afirmar lo no verificable; T06: `TEXTO_REDACTOR` con `off`/`live`/`mock`/`respaldo` | T05, T06 | CREADO |
-| `frontend/index.html` | Marco fijo a la ventana (áreas de rejilla explícitas; lista de la barra desplazable con pie fijo): barra lateral, cabecera con hilo de pasos, conversación, caja con botón enviar redondo, panel "Tu perfil", velo móvil; enlaza `css/` y el manifiesto | T05→T08 | CREADO |
-| `frontend/css/` | Estilos por responsabilidad (tokens suaves, base 14px, bordes de 1px, animaciones de 180–320 ms sin movimiento reducido): `tokens`, `base`, `layout`, `chat`, `proceso`, `perfil`, `historial`, `resultados`, `movimiento`, `impresion` | T05→T08 | CREADO |
-| `frontend/app.js` | Orquesta conversación (baja hasta cada respuesta), chips, botón enviar, "Pensando…", errores con reintento, resultados, historial en solo lectura y nueva consulta con confirmación; T06 (R3): `TEXTO_IA` con `off`/`live`/`mock`/`respaldo` | T05→T08 | CREADO |
-| `frontend/api.js`, `frontend/dom.js` | Cliente de la API con errores tipados; construcción segura del DOM (`textContent`, SVG, enlaces http(s), foco) | T05 | CREADO |
+| `backend/app/pasos.py` | Función pura `construir_pasos(recorrido, pedido)`: pasos `{agente, texto}` del turno desde los nodos que corrieron, sin texto del estudiante y sin afirmar lo no verificable; T06: `TEXTO_REDACTOR` con `off`/`live`/`mock`/`respaldo`; T05b: pasos de la pantalla | T05, T06, T05b | CREADO |
+| `frontend/index.html` | Marco fijo a la ventana (áreas de rejilla explícitas; lista de la barra desplazable con pie fijo): barra lateral, cabecera con hilo de pasos, conversación, caja con botón enviar redondo, panel "Tu perfil", velo móvil; enlaza `css/` y el manifiesto; T05b: enlaza `css/habilidades.css` | T05→T08, T05b | CREADO |
+| `frontend/css/` | Estilos por responsabilidad (tokens suaves, base 14px, bordes de 1px, animaciones de 180–320 ms sin movimiento reducido): `tokens`, `base`, `layout`, `chat`, `proceso`, `perfil`, `historial`, `resultados`, `movimiento`, `impresion`; T05b: `habilidades` y `position: relative` en `.desplazable` (D87) | T05→T08, T05b | CREADO |
+| `frontend/app.js` | Orquesta conversación (baja hasta cada respuesta), chips, botón enviar, "Pensando…", errores con reintento, resultados, historial en solo lectura y nueva consulta con confirmación; T06 (R3): `TEXTO_IA` con `off`/`live`/`mock`/`respaldo`; T05b: monta la pantalla y oculta los chips `habilidad:*`; no mide la caja oculta (D87) | T05→T08, T05b | CREADO |
+| `frontend/api.js`, `frontend/dom.js` | Cliente de la API con errores tipados; construcción segura del DOM (`textContent`, SVG, enlaces http(s), foco) | T05, T05b | CREADO |
 | `frontend/tema.js`, `frontend/paneles.js` | Modo claro/oscuro antes de pintar (localStorage con try/catch); barra y perfil plegables, menú y hoja inferior en móvil | T05 | CREADO |
 | `frontend/proceso.js`, `frontend/historial.js` | "Cómo lo pensé · N pasos" (`<details>`); "Mis consultas" en localStorage (máx. 20, solo resultados y creencias, tolera datos dañados) | T05 | CREADO |
 | `frontend/trazo.js` | Panel "Tu perfil": dos hilos con nudos por nivel, "Sin información" para `desconocido`, metas y contexto; dibujo fijo para consultas guardadas | T05 | CREADO |
 | `frontend/resultados.js` | Vistas Resumen y Detalle de `resultados` (sin calcular nada), "Guardar como PDF" e impresión con los desplegables abiertos | T05 | CREADO |
+| `frontend/habilidades.js` | Pantalla de las 6 habilidades (grupos de radios 0–4 o «Nunca lo probé»), marcada con lo que ya está en creencias; no decide el avance | T05b | CREADO |
+| `frontend/css/habilidades.css` | Estilos de la pantalla de habilidades (claro y oscuro con los tokens) | T05b | CREADO |
 | `frontend/fonts/`, `frontend/favicon.svg`, `frontend/iconos/`, `frontend/manifest.webmanifest` | Unbounded y Manrope (woff2 variables latin, OFL con su licencia), icono y manifiesto de instalación (colores del ajuste visual) | T05 | ESTABLE |
 | `scripts/arrancar.ps1`, `scripts/arrancar.sh`, `README.md` | Arranque en un paso y guía de instalación | T09 | PLANEADO |
 
@@ -204,3 +207,7 @@ Una línea por decisión: `ID · fecha · ticket · decisión — motivo`.
 - D84 · 2026-12-12 · T06 · Dorados de `mock` solo de respuestas live que coinciden con lo esperado (18 de 20; sin dorado la frase vacía y la 17, de inyección); live 19/20 — `mock` no puede consagrar errores.
 - D85 · 2026-12-12 · T06 · `backend/tests/conftest.py` fuerza `GEMINI_MODE=off`, quita la clave y hace fallar la creación del cliente real; los tests de mock o live lo fijan de forma explícita — ningún test abre la red ni depende del entorno.
 - D86 · 2026-12-12 · T06 · Corrección extra de R1 tras la ronda 2, con verificación dirigida del revisor, y cambio en `frontend/app.js` limitado a `TEXTO_IA` (R3), ambos autorizados por el COORD — mismo criterio que D53; la demo necesita el indicador.
+- D87 · 2026-12-12 · T05b · Corrección fuera de alcance autorizada por el COORD: "Nueva consulta" desde resultados ya no mide la caja oculta (quedaba en 0px) y `.desplazable` lleva `position: relative` para que el marco no desborde la ventana — fallo visto por el usuario; la demo lo necesita.
+- D88 · 2026-12-12 · T05b · `/mensaje` acepta `habilidades` ({átomo: 0..4 | "sin_experiencia"}, máximo 6, con prioridad sobre chip y texto, solo en HABILIDADES). Enviarlo equivale a `continuar`: cierra el `pendiente`, deja los faltantes en `desconocido` y avanza aunque haya menos de 3 niveles numéricos (excepción a D54, porque es una respuesta explícita completa). No llama al extractor. Si queda vacío o sin pares válidos, es entrada vacía (D43) — no se puede saltar la fase por API.
+- D89 · 2026-12-12 · T05b · Una repregunta en habilidades solo cuenta si el turno no registra nada nuevo; repetir el mismo nivel no es nuevo — los turnos de chip sumaban repreguntas y avanzaban con 2 niveles numéricos.
+- D90 · 2026-12-12 · T05b · La pantalla sale marcada con lo que ya está en creencias. En "Cómo lo pensé", el paso dice "Enviaste tus niveles." y muestra los niveles validados (átomos de la lista blanca, como en la vía de chips).

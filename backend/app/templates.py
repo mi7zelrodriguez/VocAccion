@@ -172,10 +172,8 @@ def chips_disponibles(
 PREGUNTA_INTERESES = (
     "¿Qué cursos o actividades disfrutas? Por ejemplo: programar, dibujar o resolver ejercicios."
 )
-PREGUNTA_HABILIDADES = (
-    "¿Qué tareas resuelves bien, solo o en equipo? Si no tienes experiencia en algo, dímelo: "
-    "no contará como cero."
-)
+INVITACION_HABILIDADES = "Marca tu nivel en cada una: «Nunca lo probé» no cuenta como cero."
+PREGUNTA_HABILIDADES = f"¿Qué tareas resuelves bien, solo o en equipo? {INVITACION_HABILIDADES}"
 PREGUNTA_META = "¿qué te gustaría lograr?"
 PREGUNTA_FORMACION = "¿Formación universitaria o técnica?"
 PREGUNTA_MOVILIDAD = "¿Estudiarías en el Perú o fuera?"
@@ -219,7 +217,7 @@ def _preguntar_habilidades(creencias: dict[str, Any]) -> str:
     if not habilidades:
         return f"No logré identificar tus habilidades. {PREGUNTA_HABILIDADES}"
     anotadas = _lista_niveles(habilidades, NOMBRE_HABILIDAD)
-    return f"Anoté: {anotadas}. ¿Qué más se te da bien? Cuando quieras, toca «{TEXTO_CONTINUAR}»."
+    return f"Anoté: {anotadas}. {INVITACION_HABILIDADES}"
 
 
 def _contexto_anotado(creencias: dict[str, Any]) -> list[str]:
@@ -264,10 +262,7 @@ def _entrar_habilidades(creencias: dict[str, Any]) -> str:
     if not habilidades:
         return PREGUNTA_HABILIDADES
     anotadas = _lista_niveles(habilidades, NOMBRE_HABILIDAD)
-    return (
-        f"Ya anoté: {anotadas}. ¿Qué otras tareas resuelves bien? Si no tienes experiencia "
-        "en algo, dímelo: no contará como cero."
-    )
+    return f"Ya anoté: {anotadas}. {INVITACION_HABILIDADES}"
 
 
 def _aclaracion(pendiente: dict[str, Any]) -> str:

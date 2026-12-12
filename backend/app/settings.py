@@ -38,6 +38,9 @@ PATRON_ATOMO = r"[a-z][a-z0-9_]*"
 
 # --- API y grafo ---
 MAX_LARGO_MENSAJE = 500
+# Pantalla de habilidades (T05b): entradas del formulario y largo de cada clave y valor.
+MAX_HABILIDADES_FORMULARIO = 6
+MAX_LARGO_ATOMO = 40
 # Pasos del grafo padre en un turno: entrada, percibir, hasta 3 agentes, integrador, evaluar,
 # presentacion y redactor (9 como máximo, T06). El margen no permite ciclos sin salida.
 RECURSION_LIMIT_POR_DEFECTO = 12

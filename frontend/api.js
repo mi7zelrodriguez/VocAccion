@@ -51,7 +51,7 @@ export function crearSesion() {
   return llamar("POST", "/sesion");
 }
 
-/** Envía un turno: `entrada` es {texto}, {chip} o {} (reintento sin datos). */
+/** Envía un turno: `entrada` es {texto}, {chip}, {habilidades} o {} (reintento sin datos). */
 export function enviarMensaje(sessionId, entrada) {
   return llamar("POST", "/mensaje", { session_id: sessionId, ...entrada });
 }

@@ -243,6 +243,8 @@
 }
 
 .desplazable {
+  /* Contiene a los textos ocultos (.vh, absolutos): sin esto desbordan el marco. */
+  position: relative;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;

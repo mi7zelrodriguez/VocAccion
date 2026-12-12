@@ -4,6 +4,8 @@
   anterior (`templates.chips_disponibles`) deja la entrada vacía.
 - En BIENVENIDA, una entrada no vacía pasa a INTERESES y la atiende el agente de intereses.
 - La entrada vacía va directo al integrador en cualquier fase.
+- La pantalla de habilidades (T05b) tiene prioridad sobre chip y texto; solo vale en
+  HABILIDADES con algún par válido (si no, la entrada queda vacía) y no pasa por el extractor.
 
 Nodo `percibir` (T06, D77): UNA llamada al extractor por mensaje con texto (cero con chip) que
 extrae las tres porciones a la vez. Deja en `entrada` la extracción validada, la lista de
@@ -24,6 +26,7 @@ from backend.app.validator import (
     sanitizar_texto,
     validar_chip,
     validar_combinada,
+    validar_formulario_habilidades,
 )
 
 NODO_INTEGRADOR = "integrador"
@@ -49,8 +52,15 @@ def _chip_ofrecido(state: VocState, chip: str) -> bool:
 
 
 def nodo_entrada(state: VocState) -> dict[str, Any]:
-    """Normaliza `entrada` a {"texto": str | None, "chip": str | None}."""
+    """Normaliza `entrada`: {"texto", "chip"} o la pantalla de habilidades validada."""
     crudo = state.get("entrada") or {}
+    if crudo.get("habilidades") is not None:
+        if state.get("fase") != Fase.HABILIDADES.value:
+            return {"entrada": dict(ENTRADA_VACIA)}
+        habilidades = validar_formulario_habilidades(crudo["habilidades"])
+        if not habilidades:  # sin ningún par válido, como un chip inválido (D43)
+            return {"entrada": dict(ENTRADA_VACIA)}
+        return {"entrada": {**ENTRADA_VACIA, "habilidades": habilidades}}
     chip = crudo.get("chip") if isinstance(crudo.get("chip"), str) else None
     chip = chip.strip() if chip else None
     if chip:
@@ -65,9 +75,11 @@ def nodo_entrada(state: VocState) -> dict[str, Any]:
 
 
 def hay_entrada(state: Mapping[str, Any]) -> bool:
-    """Indica si el turno trae texto o chip."""
+    """Indica si el turno trae texto, chip o la pantalla de habilidades."""
     entrada = state.get("entrada") or {}
-    return bool(entrada.get("texto") or entrada.get("chip"))
+    return bool(
+        entrada.get("texto") or entrada.get("chip") or entrada.get("habilidades") is not None
+    )
 
 
 def ruta_por_fase(state: VocState) -> str:

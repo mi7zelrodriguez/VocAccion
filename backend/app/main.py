@@ -10,7 +10,7 @@ import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Annotated, Any
 
 import aiosqlite
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph.state import CompiledStateGraph
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app import templates
@@ -31,6 +31,7 @@ from backend.app.graph.state import Accion, Fase
 from backend.app.log_config import configurar_logging
 from backend.app.pasos import (
     PEDIDO_CHIP,
+    PEDIDO_HABILIDADES,
     PEDIDO_INICIO,
     PEDIDO_TEXTO,
     PEDIDO_VACIO,
@@ -42,6 +43,8 @@ from backend.app.puertos import Dependencias
 from backend.app.settings import (
     ARCHIVO_INDEX,
     DIR_FRONTEND,
+    MAX_HABILIDADES_FORMULARIO,
+    MAX_LARGO_ATOMO,
     MAX_LARGO_MENSAJE,
     MENSAJE_ERROR_INTERNO,
     MENSAJE_PETICION_INVALIDA,
@@ -78,12 +81,19 @@ class Progreso(BaseModel):
     total: int
 
 
+ClaveHabilidad = Annotated[str, Field(max_length=MAX_LARGO_ATOMO)]
+ValorHabilidad = StrictInt | Annotated[StrictStr, Field(max_length=MAX_LARGO_ATOMO)]
+
+
 class PeticionMensaje(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     session_id: str
     texto: str | None = Field(default=None, max_length=MAX_LARGO_MENSAJE)
     chip: str | None = Field(default=None, max_length=MAX_LARGO_MENSAJE)
+    habilidades: dict[ClaveHabilidad, ValorHabilidad] | None = Field(
+        default=None, max_length=MAX_HABILIDADES_FORMULARIO
+    )
 
 
 class RespuestaSesion(BaseModel):
@@ -179,6 +189,8 @@ class Sesiones:
 
 def _pedido(peticion: "PeticionMensaje") -> str:
     """Cómo llegó la petición, antes de normalizarla (solo para describir los pasos)."""
+    if peticion.habilidades is not None:
+        return PEDIDO_HABILIDADES
     if peticion.chip and peticion.chip.strip():
         return PEDIDO_CHIP
     if peticion.texto and peticion.texto.strip():
@@ -304,6 +316,8 @@ def _registrar_rutas(app: FastAPI) -> None:
                 sesiones.liberar(session_id, candado)
                 raise _sin_sesion()
             entrada = {"texto": peticion.texto, "chip": peticion.chip}
+            if peticion.habilidades is not None:
+                entrada["habilidades"] = peticion.habilidades
             estado, recorrido = await sesiones.turno(session_id, {"entrada": entrada})
         logger.info(
             "turno session_id=%s fase=%s accion=%s", session_id, estado["fase"], estado["accion"]

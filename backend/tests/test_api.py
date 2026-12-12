@@ -454,3 +454,93 @@ async def test_logs_no_incluyen_el_texto_del_mensaje(
             await mensaje(cliente, session_id, texto=secreto)
     assert caplog.records
     assert secreto not in caplog.text
+
+
+# --- T05b: pantalla de habilidades ---
+
+AREAS_A3 = ("informatica", "matematica", "gestion", "comunicacion", "ciencias_naturales")
+CHIPS_SEIS_AREAS = tuple(
+    chip for area in (*AREAS_A3, "arte_diseno") for chip in (f"interes:{area}", "nivel:3")
+)
+PANTALLA_A3 = {
+    "analisis_logico": 4,
+    "programacion_tecnica": 0,
+    "comunicacion_oral": 2,
+    "trabajo_equipo": 3,
+    "creatividad": 0,
+    "organizacion_liderazgo": 1,
+}
+# A6: secuencia de la deuda T05b.
+CHIPS_DEUDA = (
+    "habilidad:creatividad",
+    "sin_experiencia",
+    "habilidad:analisis_logico",
+    "nivel:4",
+    "habilidad:programacion_tecnica",
+    "nivel:3",
+)
+
+
+async def enviar_chips(
+    cliente: httpx.AsyncClient, session_id: str, chips: tuple[str, ...]
+) -> dict[str, Any]:
+    cuerpo: dict[str, Any] = {}
+    for chip in chips:
+        cuerpo = (await mensaje(cliente, session_id, chip=chip)).json()
+    return cuerpo
+
+
+async def test_pantalla_completa_evalua_las_cinco_carreras(settings: Settings) -> None:
+    """A3 y A7: flujo por HTTP solo con chips y la pantalla."""
+    async with abrir_cliente(settings) as cliente:
+        session_id = await crear_sesion(cliente)
+        await enviar_chips(cliente, session_id, CHIPS_SEIS_AREAS)
+        assert await fase_de(cliente, session_id) == "HABILIDADES"
+        cuerpo = (await mensaje(cliente, session_id, habilidades=PANTALLA_A3)).json()
+        assert cuerpo["progreso"]["fase"] == "CONTEXTO"
+        cuerpo = await enviar_chips(cliente, session_id, ("continuar",))
+    assert cuerpo["accion"] == "MOSTRAR_RESULTADOS"
+    assert cuerpo["resultados"]["insuficientes"] == []
+    assert len(cuerpo["resultados"]["nucleo"]) == 5
+    assert cuerpo["ia_estado"] == "off"
+
+
+async def test_pantalla_con_cuatro_nunca_avanza_sin_omitidos(settings: Settings) -> None:
+    """A4: avanza en ese turno aunque solo haya 2 niveles numéricos."""
+    envio = dict.fromkeys(PANTALLA_A3, "sin_experiencia") | {
+        "analisis_logico": 2,
+        "creatividad": 3,
+    }
+    async with abrir_app(settings) as (app, cliente):
+        session_id = await crear_sesion(cliente)
+        await enviar_chips(cliente, session_id, CHIPS_SEIS_AREAS)
+        cuerpo = (await mensaje(cliente, session_id, habilidades=envio)).json()
+        guardado = await app.state.sesiones.estado(session_id)
+    assert cuerpo["progreso"]["fase"] == "CONTEXTO"
+    assert guardado.get("omitidos", []) == []
+
+
+async def test_pantalla_con_contexto_completo_muestra_resultados(settings: Settings) -> None:
+    """A4: con el contexto ya dicho, la pantalla llega a resultados."""
+    async with abrir_cliente(settings) as cliente:
+        session_id = await crear_sesion(cliente)
+        await mensaje(
+            cliente,
+            session_id,
+            texto="me gusta programar y la matemática; quiero emprender, universidad, en Perú",
+        )
+        cuerpo = (await mensaje(cliente, session_id, texto="eso es todo")).json()
+        assert cuerpo["progreso"]["fase"] == "HABILIDADES"
+        cuerpo = (await mensaje(cliente, session_id, habilidades=PANTALLA_A3)).json()
+    assert cuerpo["accion"] == "MOSTRAR_RESULTADOS"
+    assert "resultados" in cuerpo
+
+
+async def test_la_secuencia_de_la_deuda_sigue_en_habilidades(settings: Settings) -> None:
+    """A6: con 2 niveles numéricos tras «Sin experiencia» vuelve a preguntar."""
+    async with abrir_cliente(settings) as cliente:
+        session_id = await crear_sesion(cliente)
+        await enviar_chips(cliente, session_id, CHIPS_SEIS_AREAS)
+        cuerpo = await enviar_chips(cliente, session_id, CHIPS_DEUDA)
+    assert cuerpo["progreso"]["fase"] == "HABILIDADES"
+    assert cuerpo["accion"] == "PREGUNTAR_FASE"
