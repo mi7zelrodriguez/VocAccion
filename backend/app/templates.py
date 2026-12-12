@@ -1,12 +1,16 @@
 """Textos de respaldo (sin Gemini): un texto por acción y fase, nombres visibles y chips.
 
 Funciones puras. El mensaje de resultados solo usa datos de `resultados` (calculados por
-Prolog y `presentacion`); nada se inventa aquí.
+Prolog y `presentacion`); nada se inventa aquí. Las preguntas piden solo lo que falta (D77).
+`RedactorPlantillas` es el redactor de `GEMINI_MODE=off` y el respaldo del de Gemini.
 """
 
+from collections.abc import Mapping
 from typing import Any
 
 from backend.app import atomos
+from backend.app.puertos import ResultadoRedaccion
+from backend.app.settings import IaEstado
 
 # --- Nombres visibles ---
 
@@ -138,7 +142,8 @@ def _chips_habilidades(creencias: dict[str, Any], pendiente: Any) -> list[Chip]:
 
 
 def _chips_contexto(creencias: dict[str, Any]) -> list[Chip]:
-    chips = _chips_de("meta", NOMBRE_META, creencias.get("metas") or [])
+    # Con una meta ya registrada la dimensión está cubierta: no se vuelve a ofrecer (D77).
+    chips = [] if creencias.get("metas") else _chips_de("meta", NOMBRE_META)
     if creencias.get("formacion") is None:
         chips += _chips_de("formacion", NOMBRE_FORMACION)
     if creencias.get("movilidad") is None:
@@ -171,9 +176,12 @@ PREGUNTA_HABILIDADES = (
     "¿Qué tareas resuelves bien, solo o en equipo? Si no tienes experiencia en algo, dímelo: "
     "no contará como cero."
 )
+PREGUNTA_META = "¿qué te gustaría lograr?"
+PREGUNTA_FORMACION = "¿Formación universitaria o técnica?"
+PREGUNTA_MOVILIDAD = "¿Estudiarías en el Perú o fuera?"
+AVISO_CONTEXTO = "Esto no cambia el puntaje."
 PREGUNTA_CONTEXTO = (
-    "Por último: ¿qué te gustaría lograr? ¿Formación universitaria o técnica? ¿Estudiarías en "
-    "el Perú o fuera? Esto no cambia el puntaje."
+    f"Por último: {PREGUNTA_META} {PREGUNTA_FORMACION} {PREGUNTA_MOVILIDAD} {AVISO_CONTEXTO}"
 )
 TEXTO_FALLO_PROLOG = (
     "No pude calcular tus resultados ahora. Tus respuestas están guardadas: intenta de nuevo."
@@ -214,14 +222,52 @@ def _preguntar_habilidades(creencias: dict[str, Any]) -> str:
     return f"Anoté: {anotadas}. ¿Qué más se te da bien? Cuando quieras, toca «{TEXTO_CONTINUAR}»."
 
 
-def _preguntar_contexto(creencias: dict[str, Any]) -> str:
+def _contexto_anotado(creencias: dict[str, Any]) -> list[str]:
     anotado = [NOMBRE_META[meta] for meta in creencias.get("metas") or []]
     if creencias.get("formacion"):
         anotado.append(f"formación {NOMBRE_FORMACION[creencias['formacion']].lower()}")
     if creencias.get("movilidad"):
         anotado.append(NOMBRE_MOVILIDAD[creencias["movilidad"]].lower())
+    return anotado
+
+
+def preguntas_contexto(creencias: dict[str, Any]) -> list[str]:
+    """Solo lo que falta del contexto: meta, formación y movilidad (D77)."""
+    preguntas = [] if creencias.get("metas") else [PREGUNTA_META]
+    if not creencias.get("formacion"):
+        preguntas.append(PREGUNTA_FORMACION)
+    if not creencias.get("movilidad"):
+        preguntas.append(PREGUNTA_MOVILIDAD)
+    return preguntas
+
+
+def _preguntar_contexto(creencias: dict[str, Any]) -> str:
+    anotado = _contexto_anotado(creencias)
     inicio = f"Anoté: {', '.join(anotado)}. " if anotado else ""
-    return f"{inicio}¿Algo más? Cuando quieras, toca «{TEXTO_VER_RESULTADOS}»."
+    faltan = preguntas_contexto(creencias)
+    pregunta = " ".join(p[0].upper() + p[1:] for p in faltan) if faltan else "¿Algo más?"
+    return f"{inicio}{pregunta} Cuando quieras, toca «{TEXTO_VER_RESULTADOS}»."
+
+
+def _entrar_contexto(creencias: dict[str, Any]) -> str:
+    """Primera pregunta de CONTEXTO: lo ya anotado y solo lo que falta."""
+    anotado = _contexto_anotado(creencias)
+    if not anotado:
+        return PREGUNTA_CONTEXTO
+    faltan = " ".join(p[0].upper() + p[1:] for p in preguntas_contexto(creencias))
+    return f"Por último, ya anoté: {', '.join(anotado)}. {faltan} {AVISO_CONTEXTO}"
+
+
+def _entrar_habilidades(creencias: dict[str, Any]) -> str:
+    """Primera pregunta de HABILIDADES: si ya dijo alguna, no se vuelve a pedir."""
+    habilidades = creencias.get("habilidades") or {}
+    if not habilidades:
+        return PREGUNTA_HABILIDADES
+    anotadas = _lista_niveles(habilidades, NOMBRE_HABILIDAD)
+    return (
+        f"Ya anoté: {anotadas}. ¿Qué otras tareas resuelves bien? Si no tienes experiencia "
+        "en algo, dímelo: no contará como cero."
+    )
 
 
 def _aclaracion(pendiente: dict[str, Any]) -> str:
@@ -267,12 +313,21 @@ def _resultados(resultados: dict[str, Any] | None) -> str:
     return f"{texto} El contexto va aparte y no cambia el puntaje."
 
 
-def _siguiente_fase(fase: str) -> str:
+def _siguiente_fase(fase: str, creencias: dict[str, Any]) -> str:
     if fase == "HABILIDADES":
-        return f"Listo, ya tengo tus intereses. {PREGUNTA_HABILIDADES}"
+        return f"Listo, ya tengo tus intereses. {_entrar_habilidades(creencias)}"
     if fase == "CONTEXTO":
-        return f"Bien, ya tengo tus habilidades. {PREGUNTA_CONTEXTO}"
+        return f"Bien, ya tengo tus habilidades. {_entrar_contexto(creencias)}"
     return PREGUNTA_INTERESES
+
+
+def _evidencia_insuficiente(fase: str, creencias: dict[str, Any]) -> str:
+    """Avisa de la falta de intereses y pregunta por la fase a la que se llegó."""
+    pregunta = _entrar_contexto(creencias) if fase == "CONTEXTO" else _entrar_habilidades(creencias)
+    return (
+        "Me falta información de tus intereses y quizá no pueda calcular el núcleo. "
+        f"Sigamos. {pregunta}"
+    )
 
 
 def _preguntar_fase(fase: str, creencias: dict[str, Any]) -> str:
@@ -300,10 +355,17 @@ def mensaje(
     if accion == "PEDIR_CONFIRMACION_INTERESES":
         return _confirmacion(creencias)
     if accion == "SIGUIENTE_FASE":
-        return _siguiente_fase(fase)
+        return _siguiente_fase(fase, creencias)
     if accion == "AVISAR_EVIDENCIA_INSUFICIENTE":
-        return (
-            "Me falta información de tus intereses y quizá no pueda calcular el núcleo. "
-            f"Sigamos. {PREGUNTA_HABILIDADES}"
-        )
+        return _evidencia_insuficiente(fase, creencias)
     return _preguntar_fase(fase, creencias)
+
+
+class RedactorPlantillas:
+    """Implementa `Redactor` sin red (`GEMINI_MODE=off`): devuelve la plantilla tal cual."""
+
+    async def redactar(
+        self, accion: str, plantilla: str, datos: Mapping[str, Any]
+    ) -> ResultadoRedaccion:
+        """La plantilla de la acción, sin cambios."""
+        return ResultadoRedaccion(plantilla, IaEstado.OFF)

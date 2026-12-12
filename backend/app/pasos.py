@@ -53,10 +53,12 @@ NOMBRES_DIMENSION: dict[str, dict[str, str]] = {
     "formacion": templates.NOMBRE_FORMACION,
     "movilidad": templates.NOMBRE_MOVILIDAD,
 }
+# Claves: valores de `settings.IaEstado` (T06).
 TEXTO_REDACTOR = {
     "off": "Escribí la respuesta con plantillas fijas, sin IA.",
-    "degradado": "Usé plantillas fijas como respaldo de la IA.",
-    "ok": "Redacté la respuesta con IA sobre datos ya calculados.",
+    "respaldo": "Usé plantillas o palabras clave como respaldo de la IA.",
+    "live": "Redacté la respuesta con IA sobre datos ya calculados.",
+    "mock": "Usé respuestas de IA guardadas (modo de prueba) y plantillas fijas.",
 }
 
 

@@ -7,7 +7,7 @@ import asyncio
 import logging
 import mimetypes
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any
@@ -25,7 +25,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app import templates
 from backend.app.errores import ErrorVocAccion
-from backend.app.extractor_respaldo import ExtractorPalabrasClave
+from backend.app.gemini_client import crear_servicios_ia, estado_de_modo
 from backend.app.graph.build import build_graph, config_turno
 from backend.app.graph.state import Accion, Fase
 from backend.app.log_config import configurar_logging
@@ -48,14 +48,13 @@ from backend.app.settings import (
     MENSAJE_SIN_SESION,
     PREFIJO_ESTATICOS,
     TIPOS_MIME_FRONTEND,
+    IaEstado,
     Settings,
     cargar_settings,
 )
 
 logger = logging.getLogger(__name__)
 
-GEMINI_SIN_CLIENTE = "off"  # T06 lo reemplaza por el estado real del cliente
-IA_ESTADO_INICIAL = "off"
 SWIPL_OK = "ok"
 SWIPL_ERROR = "error"
 
@@ -129,6 +128,7 @@ class Sesiones:
     checkpointer: AsyncSqliteSaver
     deps: Dependencias
     recursion_limit: int
+    estado_ia: Callable[[], IaEstado]
     candados: dict[str, asyncio.Lock] = field(default_factory=dict)
 
     def candado_nuevo(self, session_id: str) -> asyncio.Lock:
@@ -202,15 +202,27 @@ def crear_app(settings: Settings | None = None, deps: Dependencias | None = None
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         config = settings or cargar_settings()
         configurar_logging(config.log_level)
-        dependencias = deps or Dependencias(
-            evaluador=PrologRunner(), extractor=ExtractorPalabrasClave()
-        )
+        if deps is None:
+            servicios = crear_servicios_ia(config)
+            await servicios.verificar_modelos()
+            dependencias = Dependencias(
+                evaluador=PrologRunner(),
+                extractor=servicios.extractor,
+                redactor=servicios.redactor,
+            )
+        else:  # tests: dependencias inyectadas; el estado de /salud sale del modo
+            servicios, dependencias = None, deps
+        modo = config.gemini_mode
+        estado_ia = servicios.estado if servicios else (lambda: estado_de_modo(modo))
+        logger.info("gemini_modo modo=%s", config.gemini_mode.value)
         config.ruta_sesiones.parent.mkdir(parents=True, exist_ok=True)
         async with aiosqlite.connect(config.ruta_sesiones) as conexion:
             checkpointer = _abrir_checkpointer(conexion)
             await checkpointer.setup()
             grafo = build_graph(dependencias, checkpointer)
-            app.state.sesiones = Sesiones(grafo, checkpointer, dependencias, config.recursion_limit)
+            app.state.sesiones = Sesiones(
+                grafo, checkpointer, dependencias, config.recursion_limit, estado_ia
+            )
             logger.info("app_lista")
             yield
 
@@ -272,7 +284,7 @@ def _registrar_rutas(app: FastAPI) -> None:
             "session_id": session_id,
             "fase": Fase.BIENVENIDA.value,
             "entrada": {"texto": None, "chip": None},
-            "ia_estado": IA_ESTADO_INICIAL,
+            "ia_estado": IaEstado.OFF.value,  # el redactor fija el real en el mismo turno
         }
         async with sesiones.candado_nuevo(session_id):
             estado, recorrido = await sesiones.turno(session_id, inicial)
@@ -340,7 +352,7 @@ def _registrar_rutas(app: FastAPI) -> None:
             swipl = SWIPL_OK
         except ErrorVocAccion:
             swipl = SWIPL_ERROR
-        return Salud(swipl=swipl, gemini=GEMINI_SIN_CLIENTE)
+        return Salud(swipl=swipl, gemini=_sesiones(request).estado_ia().value)
 
 
 app = crear_app()

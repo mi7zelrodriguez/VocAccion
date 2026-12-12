@@ -8,7 +8,13 @@ from typing import Any
 
 from langgraph.graph.state import CompiledStateGraph
 
-from backend.app.graph.agentes import ChipValidado, Especialista, Percepcion, crear_subgrafo
+from backend.app.graph.agentes import (
+    ChipValidado,
+    Especialista,
+    Percepcion,
+    Registro,
+    crear_subgrafo,
+)
 from backend.app.graph.state import Fase
 from backend.app.puertos import Dependencias, ResultadoEvaluacion
 from backend.app.validator import NO_INDICA
@@ -31,12 +37,18 @@ def percibir(
             registro = ((DIMENSION_POR_CHIP[tipo], valor, None),)
             return Percepcion(registro=registro, reconocido=True)
         return Percepcion(reconocido=True, omitio=tipo == "omitir", continuo=tipo == "continuar")
+    registro = registrar(state, extraccion)
+    omitio = extraccion["omitido_explicitamente"]
+    return Percepcion(registro=registro, reconocido=bool(registro) or omitio, omitio=omitio)
+
+
+def registrar(state: Mapping[str, Any], extraccion: dict[str, Any]) -> Registro:
+    """Metas, formación y movilidad dichas en el texto (igual como agente secundario)."""
     registro = [("metas", meta, None) for meta in extraccion["metas"]]
     for dimension in ("formacion", "movilidad"):
         if extraccion[dimension] != NO_INDICA:
             registro.append((dimension, extraccion[dimension], None))
-    omitio = extraccion["omitido_explicitamente"]
-    return Percepcion(registro=tuple(registro), reconocido=bool(registro) or omitio, omitio=omitio)
+    return tuple(registro)
 
 
 def contar_contexto(resultado: ResultadoEvaluacion) -> dict[str, int]:
@@ -51,6 +63,7 @@ ESPECIALISTA = Especialista(
     agente=AGENTE,
     fase=Fase.CONTEXTO.value,
     percibir=percibir,
+    registrar=registrar,
     contar_cobertura=contar_contexto,
 )
 

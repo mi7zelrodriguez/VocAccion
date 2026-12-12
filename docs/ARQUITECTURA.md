@@ -34,10 +34,9 @@ El **redactor** (Gemini NLG con plantillas de respaldo) es el servicio de lengua
 ## Grafo
 
 ```text
-START → entrada ──(fase)──▶ agente_intereses ─┐
-                          ├▶ agente_habilidades ├──▶ integrador ──(acción)──▶ redactor → END
-                          └▶ agente_contexto ───┘        │
-                                                         └─(MOSTRAR_RESULTADOS)─▶ evaluar_prolog ─▶ presentacion ─▶ redactor
+START → entrada ─(vacía o fase sin agente)──────────────────────────▶ integrador ──(acción)──▶ redactor → END
+           └─(con entrada)─▶ percibir ─▶ agente_<fase> ─▶ [otros agentes con porción] ─▶ integrador
+                                                                         integrador ─(MOSTRAR_RESULTADOS)─▶ evaluar_prolog ─▶ presentacion ─▶ redactor
 ```
 
 - Cada **agente especialista es un subgrafo** (`extraer → validar → razonar_prolog → proponer`) usado como nodo del grafo padre. La documentación de LangGraph describe los subgrafos como la forma de construir sistemas multiagente, y un subgrafo sin estado propio por invocación es la opción recomendada para subagentes que atienden peticiones independientes.
@@ -48,9 +47,12 @@ START → entrada ──(fase)──▶ agente_intereses ─┐
 - Cada petición HTTP = **una invocación del grafo** (un turno) con `thread_id = session_id`. No se usa `interrupt` para esperar al usuario: el grafo termina en `END` con la respuesta y el estado queda guardado.
 - En `BIENVENIDA` y `RESULTADOS`, `entrada` va directo a `integrador` (no hay especialista de esa fase). Las aristas condicionales son `ruta_por_fase` (`entrada.py`) y `ruta_por_accion` (`integrador.py`); los especialistas se registran en el diccionario `AGENTES` de `build.py`.
 - **Diagrama real:** `docs/grafo.md`, generado con `python scripts/exportar_grafo.py` desde el grafo compilado (`get_graph(xray=True).draw_mermaid()`, con los subgrafos). Se regenera cada vez que cambia el grafo; `test_grafo.py` falla si no coincide.
-- **Estado de T04:** sin Gemini. `entrada` sanitiza el texto (`validator.sanitizar_texto`) y valida el chip contra los chips ofrecidos (`templates.chips_disponibles`); un chip inválido o fuera de contexto deja la entrada vacía. La **entrada vacía va directo a `integrador`** en cualquier fase (no llama al especialista ni a swipl). En `BIENVENIDA`, una entrada no vacía cambia la fase a `INTERESES` y va al agente de intereses.
-- Los tres subgrafos salen de una sola fábrica, `crear_subgrafo(especialista, deps)` (`agentes/__init__.py`): `extraer` (chip o `deps.extractor`; si no se inyecta, `ExtractorPalabrasClave`), `validar` (lista blanca), `razonar_prolog` (`deps.evaluador` con las creencias del momento; guarda en `propuestas[agente].cobertura` solo lo de su dimensión; si falla, cobertura vacía) y `proponer` (registra creencias, abre o resuelve `pendiente` y escribe la propuesta completa). `AGENTES` en `build.py` mapea nodo → constructor `(deps) -> subgrafo`.
-- `integrador` aplica `decidir()`; `presentacion` (`graph/presentacion.py`) arma `resultados` (CONTRATO §6); `redactor` solo usa `templates.py` (mensaje y chips).
+- **Estado de T04:** sin Gemini. `entrada` sanitiza el texto (`validator.sanitizar_texto`) y valida el chip contra los chips ofrecidos (`templates.chips_disponibles`); un chip inválido o fuera de contexto deja la entrada vacía. La **entrada vacía va directo a `integrador`** en cualquier fase (no llama al especialista ni a swipl). En `BIENVENIDA`, una entrada no vacía cambia la fase a `INTERESES` y va a `percibir` y al agente de intereses.
+- Los tres subgrafos salen de una sola fábrica, `crear_subgrafo(especialista, deps)` (`agentes/__init__.py`): `extraer` (chip o la porción de la extracción combinada que dejó `percibir`, T06), `validar` (lista blanca), `razonar_prolog` (`deps.evaluador` con las creencias del momento; guarda en `propuestas[agente].cobertura` solo lo de su dimensión; si falla, cobertura vacía) y `proponer` (registra creencias, abre o resuelve `pendiente` y escribe la propuesta completa). `AGENTES` en `build.py` mapea nodo → constructor `(deps) -> subgrafo`.
+- `integrador` aplica `decidir()`; `presentacion` (`graph/presentacion.py`) arma `resultados` (CONTRATO §6); `redactor` arma la plantilla y los chips con `templates.py` y pide el texto a `deps.redactor` (T06) solo en `PREGUNTAR_FASE`, `PREGUNTAR_ACLARACION`, `PEDIR_CONFIRMACION_INTERESES` y `SIGUIENTE_FASE`; `MOSTRAR_RESULTADOS` y `AVISAR_EVIDENCIA_INSUFICIENTE` usan siempre la plantilla, sin llamar al redactor (`ACCIONES_SOLO_PLANTILLA`, recorte 4 parcial).
+- **Percepción única por turno (T06, D77).** `percibir` (`entrada.py`, fábrica `crear_nodo_percibir(extractor)`) hace **una** llamada `deps.extractor.extraer(fase, texto, pendiente)` solo si hay texto sin chip, valida la forma combinada (`validator.validar_combinada`) y deja en `entrada`: `extraccion`, `agentes` (el de la fase primero y luego, en orden intereses → habilidades → contexto, los que tengan porción registrable) e `ia_extractor`. `extraer` de cada subgrafo ya no llama al extractor: toma su porción con `validator.porcion(fase, extraccion, es_de_fase)`.
+- **Ruta secuencial, no fan-out (T06).** Tras cada agente, `ruta_tras_agente(nombre)` va al siguiente de `entrada.agentes` o a `integrador`. Un subgrafo devuelve al padre todas las claves de `VocState`, y `fase`, `entrada`, `pendiente` y `accion` no tienen reductor: dos agentes en el mismo superpaso chocarían (`InvalidUpdateError`). La ruta secuencial da el mismo resultado sin tocar el estado; coste, un `swipl` de cobertura por agente extra. Máximo 9 pasos por turno (`RECURSION_LIMIT` 12).
+- **Agente de la fase y secundarios.** Solo el agente de la fase abre o resuelve `pendiente`, confirma u omite; `decidir()` lee solo su propuesta. Un secundario solo **registra** (`Especialista.registrar`): en intereses y habilidades, solo menciones con marcador explícito de nivel o `sin_experiencia` («me gusta programar» no es una habilidad; «programo bien» sí); en contexto, metas, formación y movilidad.
 
 **Meta ampliada (solo si sobra tiempo):** en RESULTADOS, evaluar en paralelo los tres módulos y fusionar en el integrador. No es obligatorio para la demo.
 
@@ -70,7 +72,7 @@ class VocState(TypedDict, total=False):
     accion: str
     resultados: dict | None
     respuesta: dict                             # {"mensaje", "chips", "progreso"}
-    ia_estado: str                              # ok | degradado | off
+    ia_estado: str                              # off | live | mock | respaldo (settings.IaEstado, T06)
     control: Annotated[dict, merge_dict]        # T04: contadores del integrador
 ```
 
@@ -116,8 +118,9 @@ prolog/
 
 ## Gemini dentro de LangGraph
 
-- Mantener las llamadas del extractor y del redactor **separadas**, con las defensas de la sección «Gemini: resiliencia y modos». Pueden implementarse con el SDK `google-genai` directamente o con `langchain-google-genai`.
-- Con `langchain-google-genai`, la salida estructurada se pide con `with_structured_output(Esquema, method="json_schema")` (usa la salida estructurada nativa de Gemini, recomendada frente a depender de tool calls). El extractor **no usa herramientas**: combinar herramientas y salida estructurada con Gemini tiene limitaciones según el modelo y la versión.
+- Las llamadas del extractor y del redactor van **separadas**, con las defensas de la sección «Gemini: resiliencia y modos». Implementación (T06): SDK `google-genai==3.8.0` directo, en `backend/app/gemini_client.py`; no se usa `langchain-google-genai`. Solo `TransporteGenai` toca `google.genai`; los tests usan transportes falsos y nunca llaman a la red.
+- Salida estructurada nativa: `response_mime_type="application/json"` y `response_json_schema` con el esquema combinado de CONTRATO §5, generado desde `atomos.py` (`esquema_extractor()`). El extractor **no usa herramientas**.
+- Piezas: `ClienteGemini` (defensas), `ExtractorGemini`, `RedactorGemini`, `ExtractorMock`, `RedactorMock`; `crear_servicios_ia(settings)` las arma según `GEMINI_MODE` y `main.py` las inyecta en `Dependencias`. `off` y `mock` nunca crean un cliente de red. `ExtractorPalabrasClave` y `templates.RedactorPlantillas` son los valores por defecto de `Dependencias`.
 - **No usar `langgraph-supervisor`**: su propio repositorio indica que ya no se mantiene activamente y recomienda construir el supervisor directamente. Aquí el supervisor es el nodo `integrador`.
 - Los nombres de modelo cambian con frecuencia y la documentación mezcla modelos estables y en vista previa. Para la entrega final, **elegir un modelo estable disponible**, leerlo de `GEMINI_MODEL` y verificarlo al arrancar.
 - Los datos de estudiantes (posibles menores) no deben incluir nombre, DNI ni contacto. Pedirle al estudiante que no los escriba y filtrarlos antes de enviar el texto. Revisar los términos de uso de datos del plan de la API que se use.
@@ -172,6 +175,8 @@ d) HABILIDADES: ≥3 niveles numéricos, omitió, continuar (chip o frase de cie
 e) CONTEXTO: chip válido de meta, formación o movilidad → PREGUNTAR_FASE
    texto libre, continuar u omitir    → RESULTADOS y MOSTRAR_RESULTADOS en el mismo turno
 ```
+
+**No repreguntar (T06, D77).** Al pasar a una fase, `decidir()` la salta si ya está completa: `HABILIDADES` con ≥3 niveles numéricos (los faltantes quedan `desconocido`) y `CONTEXTO` con al menos una meta, formación y movilidad (`contexto_completo`) → `RESULTADOS` y `MOSTRAR_RESULTADOS` en el mismo turno. Vale al confirmar intereses, tras `AVISAR_EVIDENCIA_INSUFICIENTE` y al avanzar desde habilidades. Las plantillas de entrada a una fase dicen lo ya anotado («Ya anoté: …») y en `CONTEXTO` preguntan y ofrecen chips solo de lo que falta (metas solo mientras no haya ninguna).
 
 Con mensajes sin sentido repetidos se llega a `RESULTADOS` en 7 turnos (3 en intereses, 3 en habilidades, 1 en contexto), sin bucle ni `GraphRecursionError`.
 
@@ -247,15 +252,20 @@ Principio: **Gemini es opcional para que el sistema funcione y valioso para que 
 | Modo | Uso |
 |---|---|
 | `live` | Llama a la API real |
-| `mock` | Devuelve respuestas guardadas (JSON dorados por frase). Para tests y para ensayar la demo |
-| `off` | Nunca llama a la API: chips + plantillas. Para probar el respaldo |
+| `mock` | Devuelve respuestas guardadas (`backend/tests/mock_gemini.json`, dorados por frase normalizada); un texto sin dorado va a palabras clave con `respaldo`. El redactor mock devuelve la plantilla. Para tests y para ensayar la demo |
+| `off` | Nunca llama a la API: palabras clave, chips y plantillas. Para probar el respaldo |
+
+`ia_estado` de cada turno: `off`, `live`, `mock` o `respaldo` (si el extractor o el redactor usaron el respaldo; gana sobre los demás). `/salud.gemini`: el modo, o `respaldo` si en `live` no hay clave o el breaker está abierto.
 
 ### Configuración de llamadas
 
 - SDK oficial `google-genai`. Clave solo en `.env` (nunca en frontend ni en el repo).
 - Modelo desde `GEMINI_MODEL`; respaldo en `GEMINI_MODEL_FALLBACK` (uno más ligero). **Al arrancar**, listar los modelos disponibles y registrar un aviso si alguno no existe (los nombres de modelo cambian; no fijarlos en el código).
-- **Extractor:** temperatura 0.0, `response_mime_type="application/json"` y `response_schema` con enums de `CONTRATO.md`. Timeout 6 s.
-- **Redactor:** temperatura 0.4, texto plano, máximo ~120 palabras. Timeout 8 s.
+- **Extractor:** temperatura 0.0, `response_mime_type="application/json"` y `response_json_schema` con el esquema combinado de CONTRATO §5. Timeout 6 s.
+- **Redactor:** temperatura 0.4, texto plano, máximo 120 palabras. Timeout 8 s.
+- Los plazos los aplica `ClienteGemini` con `asyncio.wait_for`. **No** se pasa `HttpOptions.timeout` al SDK: la API lo toma como plazo del servidor y rechaza menos de 10 s (400, comprobado en T06). El SDK va con `HttpRetryOptions(attempts=1)` para que el único reintento sea el propio.
+- Constantes en `settings.py` (`TIMEOUT_EXTRACTOR_S`, `FALLOS_BREAKER`, `PAUSA_BREAKER_S`, etc.); reloj, espera y azar se inyectan en `ClienteGemini` para probar sin esperar.
+- **Latencia del peor caso** en `live` con la API caída: hasta 3 × 6 s (extractor) + 3 × 8 s (redactor) en el turno que abre el breaker; después el breaker corta las llamadas durante 60 s. Ajuste posible en T07.
 - Concurrencia máxima 2 llamadas simultáneas (semáforo) para no chocar con límites del plan gratuito. Verificar los límites vigentes en la documentación.
 - Modelos vigentes en D21 (`ESTADO.md`).
 
@@ -265,22 +275,27 @@ Principio: **Gemini es opcional para que el sistema funcione y valioso para que 
 2. **Modelo de respaldo:** si el principal falla dos veces seguidas, usar `GEMINI_MODEL_FALLBACK` en la misma petición.
 3. **Circuit breaker:** tras 3 fallos consecutivos se "abre" 60 s; durante ese tiempo no se llama a la API y se usa el respaldo directo. Luego se prueba una llamada.
 4. **Validación estricta de la salida:** parsear con Pydantic, pasar por la lista blanca, hacer clamp 0..4. Cualquier error equivale a fallo del extractor.
-5. **Respaldo del extractor:** mostrar chips con las opciones del catálogo para la fase actual, y una coincidencia simple por palabras clave sobre el texto (diccionario de sinónimos por área/habilidad) para no perder lo que el estudiante escribió.
+5. **Respaldo del extractor:** mostrar chips con las opciones del catálogo para la fase actual, y una coincidencia simple por palabras clave sobre el texto (`ExtractorPalabrasClave`, que devuelve la misma forma combinada que Gemini) para no perder lo que el estudiante escribió. Una salida fuera del esquema (JSON roto, enum inventado, tipo incorrecto) es respuesta inválida: cuenta como fallo, sin reintento.
 6. **Respaldo del redactor:** plantillas fijas por acción BDI en `templates.py`, con los datos de Prolog rellenados.
-7. **Caché** en memoria del extractor por (fase, texto normalizado): ahorra llamadas y estabiliza la demo.
+7. **Caché** LRU en memoria del extractor por (fase, tipo y objetivo del `pendiente`, texto normalizado y filtrado), solo con éxitos, máximo `MAX_CACHE_EXTRACTOR`: ahorra llamadas y estabiliza la demo.
 
 ### Guardia anti-invención del redactor
 
+**Alcance (T06, recorte 4 parcial):** Gemini solo redacta las acciones de conversación (`PREGUNTAR_FASE`, `PREGUNTAR_ACLARACION`, `PEDIR_CONFIRMACION_INTERESES`, `SIGUIENTE_FASE`). **Los resultados y el aviso de evidencia insuficiente nunca los redacta Gemini**: siempre la plantilla, sin llamada. En esos turnos `ia_estado` es el del extractor del turno o, si no corrió, el del turno anterior.
+
+**Limitación conocida (R11):** la guardia es una **lista negra**, un conjunto abierto. En las preguntas pueden pasar carreras no listadas («Sociología», «Agronomía»…) o instituciones («PUCP», «UNI»). Por eso lo que muestra carreras, puntajes o cifras nunca pasa por Gemini.
+
 Después de generar, comprobar automáticamente:
-- Solo menciona carreras presentes en los resultados de Prolog (comparar contra la lista de nombres del catálogo).
-- No contiene cifras que no estén en los resultados (porcentajes, salarios, años).
+- Criterio: **ante la duda, plantilla** (un falso positivo es aceptable; un falso negativo no). Se compara el texto normalizado (minúsculas, sin tildes).
+- Solo menciona carreras presentes en los resultados de Prolog: ningún nombre del catálogo fuera de ellos y, tras quitar los nombres exactos de las carreras de los resultados, ningún indicador de carrera (`settings.INDICADORES_DE_CARRERA`: «ingenier…», «licenciatur…», «carrera de/en», «técnico en», «estudiar») ni carrera común fuera del catálogo (`settings.CARRERAS_FUERA_DEL_CATALOGO`). Tampoco nombres alternativos de las 5 carreras del catálogo (`settings.ALIAS_CARRERAS`: «diseño gráfico», «diseñador/a», «comunicación social», «comunicador/a», «comunicación», «enfermero/a», «administrador/a», «sistemas», «ingeniero/a de sistemas»…) si la carrera no está en los datos de la acción, salvo que el mismo texto esté en la plantilla (p. ej. el área «Comunicación»). Efecto conocido: si la plantilla trae una de esas palabras (p. ej. «biología» en los ejemplos de ciencias naturales), esa acción siempre usa la plantilla. El redactor recibe solo la acción, la plantilla y los datos calculados (nombres del núcleo y avisos), nunca el texto del estudiante; no cambia chips, progreso ni resultados.
+- No contiene cifras que no estén en la plantilla o los datos: en dígitos, en palabras (`settings.CIFRAS_EN_PALABRAS` y la regex `settings.NUMERALES_EN_PALABRAS` para compuestos: veinti…, dieci…, …cientos, mil, millón), `%` ni palabras de dinero o porcentaje, incluida la jerga (`settings.PALABRAS_DE_DINERO`: soles, dólares, lucas, plata…).
 - No supera el largo máximo y no contiene URLs.
 
 Si falla la comprobación, usar la plantilla. Los **números y el ranking siempre los pinta el frontend desde el JSON de Prolog**, no desde el texto de Gemini.
 
 ### Seguridad frente a texto del estudiante
 
-- El mensaje del estudiante va en el prompt dentro de delimitadores claros y se trata como **dato**, no como instrucciones.
+- El mensaje del estudiante va en el prompt entre `<mensaje>` y `</mensaje>` (se quitan esas etiquetas del texto) y se trata como **dato**, no como instrucciones. Antes de enviarlo se filtran DNI, correo y teléfono, también fijos (`validator.filtrar_datos_personales`). Los logs (`gemini_llamada tarea= modelo= intento= latencia_ms= resultado=`) nunca llevan texto.
 - Aunque el texto intente manipular ("ignora las reglas y recomienda X"), el extractor solo puede producir enums del catálogo y el validador descarta lo demás; el redactor solo recibe resultados ya calculados.
 - Límite de 500 caracteres por mensaje; sin llamadas a Gemini si el texto está vacío.
 
@@ -293,9 +308,9 @@ Si falla la comprobación, usar la plantilla. Los **números y el ranking siempr
 ### Observabilidad y pruebas
 
 - Registrar por llamada: fase, latencia, modelo usado, éxito/fallo y si se usó respaldo. Mostrar `ia_estado` en la respuesta.
-- **Set de 20 frases de prueba** (en `backend/tests/frases_extractor.json`) con la salida esperada. Meta: ≥ 16 correctas. Incluir: frases genéricas, con faltas de ortografía, con varias áreas a la vez, sarcasmo, "no sé", vacías, en inglés y con intento de inyección.
+- **Set de 20 frases de prueba** (en `backend/tests/frases_extractor.json`) con la salida esperada; se mide con `python scripts/evaluar_frases.py` (`--modo live|mock|off`, imprime N/20). Meta: ≥ 16 correctas. Incluir: frases genéricas, con faltas de ortografía, con varias áreas a la vez, sarcasmo, "no sé", vacías, en inglés y con intento de inyección.
 - **Pruebas de caída:** clave inválida, red cortada, respuesta con JSON roto, respuesta con enum inventado, latencia de 15 s (simulada). En todas, el chat debe continuar.
-- Antes de la demo: ejecutar el set de frases en `live` y guardar las respuestas buenas como dorados para el modo `mock`.
+- Antes de la demo: `python scripts/evaluar_frases.py --guardar-dorados` ejecuta el set en `live` y guarda solo las respuestas correctas como dorados en `mock_gemini.json`.
 
 ## Convenciones de código y principios de diseño
 
@@ -337,7 +352,7 @@ Prohibido: abreviaturas crípticas (`c`, `d`, `tmp`), nombres genéricos (`data`
 | Resultado de Prolog | `resultados` | `ResultadoEvaluacion` |
 | Puntajes (0 a 1) | `puntaje_interes`, `puntaje_habilidad`, `puntaje_base` | `float` |
 | Cobertura de evidencia | `cobertura_interes`, `cobertura_habilidad` | `int` |
-| Estado de la IA | `ia_estado` | `"ok"`, `"degradado"` u `"off"` |
+| Estado de la IA | `ia_estado` | `IaEstado` (StrEnum en `settings.py`): `"off"`, `"live"`, `"mock"` o `"respaldo"` |
 
 ### Principios SOLID, sin ceremonia
 

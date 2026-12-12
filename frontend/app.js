@@ -26,8 +26,9 @@ const TEXTO_FALLA = {
   servidor: "Algo salió mal de nuestro lado. Intenta de nuevo en un momento: lo que escribiste sigue aquí.",
 };
 const TEXTO_IA = {
-  ok: "Asistente de lenguaje activo.",
-  degradado: "Asistente de lenguaje con respaldo.",
+  live: "Asistente de lenguaje activo.",
+  mock: "Modo de prueba: respuestas de IA guardadas.",
+  respaldo: "Asistente de lenguaje con respaldo.",
   off: "Modo sin IA: respuestas con plantillas.",
 };
 

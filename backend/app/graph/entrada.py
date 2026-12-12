@@ -4,16 +4,30 @@
   anterior (`templates.chips_disponibles`) deja la entrada vacía.
 - En BIENVENIDA, una entrada no vacía pasa a INTERESES y la atiende el agente de intereses.
 - La entrada vacía va directo al integrador en cualquier fase.
+
+Nodo `percibir` (T06, D77): UNA llamada al extractor por mensaje con texto (cero con chip) que
+extrae las tres porciones a la vez. Deja en `entrada` la extracción validada, la lista de
+agentes del turno (el de la fase primero y luego los que tienen algo que registrar) y quién
+extrajo (`ia_extractor`). Los agentes corren en secuencia (`ruta_tras_agente`): en paralelo,
+los subgrafos escribirían a la vez canales sin reductor (`pendiente`, `fase`, `entrada`).
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from backend.app.graph.state import Fase, VocState
+from backend.app.puertos import Extractor
 from backend.app.templates import chips_disponibles
-from backend.app.validator import sanitizar_texto, validar_chip
+from backend.app.validator import (
+    hay_registro,
+    porcion,
+    sanitizar_texto,
+    validar_chip,
+    validar_combinada,
+)
 
 NODO_INTEGRADOR = "integrador"
+NODO_PERCIBIR = "percibir"
 # Fase → nodo del especialista que la atiende; el resto de fases van directo al integrador.
 AGENTE_POR_FASE: dict[str, str] = {
     Fase.INTERESES.value: "agente_intereses",
@@ -57,7 +71,54 @@ def hay_entrada(state: Mapping[str, Any]) -> bool:
 
 
 def ruta_por_fase(state: VocState) -> str:
-    """Arista condicional: especialista de la fase con entrada; si no, el integrador."""
-    if not hay_entrada(state):
+    """Arista condicional: con entrada en una fase con especialista, a percibir; si no, al
+    integrador."""
+    fase = state.get("fase", Fase.BIENVENIDA.value)
+    if not hay_entrada(state) or fase not in AGENTE_POR_FASE:
         return NODO_INTEGRADOR
-    return AGENTE_POR_FASE.get(state.get("fase", Fase.BIENVENIDA.value), NODO_INTEGRADOR)
+    return NODO_PERCIBIR
+
+
+def agentes_del_turno(fase: str, extraccion: Mapping[str, Any] | None) -> list[str]:
+    """El agente de la fase y, detrás, los demás con algo que registrar (orden fijo)."""
+    agentes = [AGENTE_POR_FASE[fase]]
+    if extraccion is None:
+        return agentes
+    for otra, agente in AGENTE_POR_FASE.items():
+        if otra != fase and hay_registro(otra, porcion(otra, dict(extraccion), es_de_fase=False)):
+            agentes.append(agente)
+    return agentes
+
+
+def crear_nodo_percibir(extractor: Extractor) -> Callable[[VocState], Any]:
+    """Nodo de percepción con el extractor inyectado (una llamada por mensaje con texto)."""
+
+    async def percibir(state: VocState) -> dict[str, Any]:
+        entrada = dict(state.get("entrada") or {})
+        fase = state.get("fase", Fase.BIENVENIDA.value)
+        extraccion = None
+        ia_extractor = None
+        if entrada.get("texto") and not entrada.get("chip"):
+            resultado = await extractor.extraer(fase, entrada["texto"], state.get("pendiente"))
+            extraccion = validar_combinada(resultado.datos)
+            ia_extractor = resultado.ia_estado.value
+        entrada.update(
+            extraccion=extraccion,
+            agentes=agentes_del_turno(fase, extraccion),
+            ia_extractor=ia_extractor,
+        )
+        return {"entrada": entrada}
+
+    return percibir
+
+
+def ruta_tras_agente(agente: str) -> Callable[[VocState], str]:
+    """Arista condicional tras un agente: el siguiente de la lista del turno o el integrador."""
+
+    def ruta(state: VocState) -> str:
+        agentes = (state.get("entrada") or {}).get("agentes") or []
+        if agente in agentes and agentes.index(agente) + 1 < len(agentes):
+            return agentes[agentes.index(agente) + 1]
+        return NODO_INTEGRADOR
+
+    return ruta

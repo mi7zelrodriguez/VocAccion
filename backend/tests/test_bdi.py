@@ -14,7 +14,8 @@ from backend.app.graph.build import build_graph, config_turno
 from backend.app.graph.presentacion import presentar
 from backend.app.graph.state import Accion, Fase
 from backend.app.prolog_runner import PrologRunner
-from backend.app.puertos import Dependencias
+from backend.app.puertos import Dependencias, ResultadoExtraccion
+from backend.app.settings import IaEstado
 from backend.app.templates import NOTA_INTERES_MAYOR, aviso_sin_datos
 
 RECURSION_LIMIT = 12
@@ -27,17 +28,22 @@ TEXTO_CONTEXTO = "quiero innovar en tecnología, universidad, en Perú"
 class ExtractorInventor:
     """Extractor que devuelve átomos inventados y niveles fuera de rango."""
 
-    async def extraer(self, fase: str, texto: str) -> dict[str, Any]:
-        return {
-            "intereses_detectados": [
+    async def extraer(
+        self, fase: str, texto: str, pendiente: dict[str, Any] | None
+    ) -> ResultadoExtraccion:
+        datos = {
+            "intereses": [
                 {"area": "astrologia", "nivel": 4},
                 {"area": "informatica", "nivel": 9, "actividad_concreta": "hackear"},
                 {"area": "gestion", "nivel": -5, "actividad_concreta": "vender"},
             ],
+            "habilidades": [],
+            "contexto": {"metas": [], "formacion": "no_indica", "movilidad": "no_indica"},
             "ambiguedades": [],
             "omitido_explicitamente": False,
             "carrera_elegida": "ing_sistemas",
         }
+        return ResultadoExtraccion(datos, IaEstado.LIVE)
 
 
 def crear_grafo(deps: Dependencias | None = None) -> Any:

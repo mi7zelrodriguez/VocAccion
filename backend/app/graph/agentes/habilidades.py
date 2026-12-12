@@ -14,6 +14,7 @@ from backend.app.graph.agentes import (
     ChipValidado,
     Especialista,
     Percepcion,
+    Registro,
     abrir_pendiente,
     cambia_lo_registrado,
     contar_trazas,
@@ -109,10 +110,20 @@ def percibir(
     )
 
 
+def registrar(state: Mapping[str, Any], extraccion: dict[str, Any]) -> Registro:
+    """Como agente secundario: solo habilidades con nivel explícito o sin experiencia (D77)."""
+    return tuple(
+        (DIMENSION, item["habilidad"], _valor(item))
+        for item in extraccion["habilidades_detectadas"]
+        if _tiene_marcador(item)
+    )
+
+
 ESPECIALISTA = Especialista(
     agente=AGENTE,
     fase=Fase.HABILIDADES.value,
     percibir=percibir,
+    registrar=registrar,
     contar_cobertura=contar_trazas("habilidad"),
 )
 

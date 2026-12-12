@@ -1,7 +1,9 @@
 """Construye el grafo padre con las dependencias inyectadas.
 
-START → entrada ─(fase)→ agente_* ─→ integrador ─(accion)→ redactor → END
-                 └────────────────────↗        └→ evaluar_prolog → presentacion → redactor
+START → entrada ─(con entrada)→ percibir → agente_<fase> ─(siguiente | integrador)→ …
+                 └─(vacía)──────────────────────────────────────────→ integrador
+integrador ─(accion)→ redactor → END
+           └→ evaluar_prolog → presentacion → redactor
 """
 
 from collections.abc import Callable
@@ -12,7 +14,14 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from backend.app.graph.agentes import contexto, habilidades, intereses
-from backend.app.graph.entrada import NODO_INTEGRADOR, nodo_entrada, ruta_por_fase
+from backend.app.graph.entrada import (
+    NODO_INTEGRADOR,
+    NODO_PERCIBIR,
+    crear_nodo_percibir,
+    nodo_entrada,
+    ruta_por_fase,
+    ruta_tras_agente,
+)
 from backend.app.graph.evaluar import crear_nodo_evaluar
 from backend.app.graph.integrador import (
     NODO_EVALUAR,
@@ -21,7 +30,7 @@ from backend.app.graph.integrador import (
     ruta_por_accion,
 )
 from backend.app.graph.presentacion import presentar
-from backend.app.graph.redactor import nodo_redactor
+from backend.app.graph.redactor import crear_nodo_redactor
 from backend.app.graph.state import VocState
 from backend.app.puertos import Dependencias
 
@@ -35,6 +44,11 @@ AGENTES: dict[str, Callable[[Dependencias], CompiledStateGraph]] = {
 }
 
 
+def ruta_primer_agente(state: VocState) -> str:
+    """Arista condicional tras percibir: el agente de la fase (primero de la lista del turno)."""
+    return (state.get("entrada") or {})["agentes"][0]
+
+
 def nodo_presentacion(state: VocState) -> dict[str, Any]:
     """Convierte la salida de Prolog en `resultados` (CONTRATO §6) con `presentacion.py`."""
     return {"resultados": presentar(state.get("resultados"))}
@@ -45,20 +59,26 @@ def build_graph(
 ) -> CompiledStateGraph:
     """Compila el grafo de un turno; `thread_id` = `session_id` en cada invocación.
 
-    Sin extractor inyectado, los especialistas usan `ExtractorPalabrasClave` (GEMINI_MODE=off).
+    El extractor y el redactor llegan inyectados en `deps` (el grafo no elige modo).
     """
     grafo = StateGraph(VocState)
     grafo.add_node(NODO_ENTRADA, nodo_entrada)
+    grafo.add_node(NODO_PERCIBIR, crear_nodo_percibir(deps.extractor))
     for nombre, construir in AGENTES.items():
         grafo.add_node(nombre, construir(deps))
-        grafo.add_edge(nombre, NODO_INTEGRADOR)
+        grafo.add_conditional_edges(
+            nombre,
+            ruta_tras_agente(nombre),
+            [*(a for a in AGENTES if a != nombre), NODO_INTEGRADOR],
+        )
     grafo.add_node(NODO_INTEGRADOR, nodo_integrador)
     grafo.add_node(NODO_EVALUAR, crear_nodo_evaluar(deps.evaluador))
     grafo.add_node(NODO_PRESENTACION, nodo_presentacion)
-    grafo.add_node(NODO_REDACTOR, nodo_redactor)
+    grafo.add_node(NODO_REDACTOR, crear_nodo_redactor(deps.redactor))
 
     grafo.add_edge(START, NODO_ENTRADA)
-    grafo.add_conditional_edges(NODO_ENTRADA, ruta_por_fase, [*AGENTES, NODO_INTEGRADOR])
+    grafo.add_conditional_edges(NODO_ENTRADA, ruta_por_fase, [NODO_PERCIBIR, NODO_INTEGRADOR])
+    grafo.add_conditional_edges(NODO_PERCIBIR, ruta_primer_agente, list(AGENTES))
     grafo.add_conditional_edges(NODO_INTEGRADOR, ruta_por_accion, [NODO_EVALUAR, NODO_REDACTOR])
     grafo.add_edge(NODO_EVALUAR, NODO_PRESENTACION)
     grafo.add_edge(NODO_PRESENTACION, NODO_REDACTOR)

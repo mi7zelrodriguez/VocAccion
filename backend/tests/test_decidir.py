@@ -296,3 +296,69 @@ def test_e_texto_continuar_u_omitir_muestra_resultados(valores: dict[str, Any]) 
 def test_f_resultados_siempre_muestra(texto: str | None) -> None:
     decision = decidir(estado(Fase.RESULTADOS, texto=texto))
     assert decision == Decision(accion=Accion.MOSTRAR_RESULTADOS, fase=Fase.RESULTADOS)
+
+
+# --- No repreguntar: una fase ya completa se salta (T06, D77) ---
+
+HABILIDADES_TRES = {"analisis_logico": 4, "programacion_tecnica": 3, "trabajo_equipo": 3}
+CONTEXTO_COMPLETO = {"metas": ["emprender"], "formacion": "universitaria", "movilidad": "peru"}
+
+
+def test_salto_confirmar_intereses_con_habilidades_completas_pasa_a_contexto() -> None:
+    creencias = {"intereses": {"informatica": 4}, "habilidades": dict(HABILIDADES_TRES)}
+    decision = decidir(estado(Fase.INTERESES, creencias=creencias, confirmo=True))
+    assert decision.accion is Accion.SIGUIENTE_FASE
+    assert decision.fase is Fase.CONTEXTO
+    faltantes = set(atomos.HABILIDADES) - set(HABILIDADES_TRES)
+    assert decision.creencias["habilidades"] == dict.fromkeys(faltantes, "desconocido")
+    assert decision.creencias["intereses_confirmados"] is True
+
+
+def test_salto_con_habilidades_y_contexto_completos_muestra_resultados() -> None:
+    creencias = {
+        "intereses": {"informatica": 4},
+        "habilidades": dict(HABILIDADES_TRES),
+        **CONTEXTO_COMPLETO,
+    }
+    decision = decidir(estado(Fase.INTERESES, creencias=creencias, confirmo=True))
+    assert decision.accion is Accion.MOSTRAR_RESULTADOS
+    assert decision.fase is Fase.RESULTADOS
+
+
+def test_salto_habilidades_con_contexto_completo_muestra_resultados() -> None:
+    creencias = {"habilidades": dict(HABILIDADES_TRES), **CONTEXTO_COMPLETO}
+    decision = decidir(estado(Fase.HABILIDADES, creencias=creencias, reconocido=True))
+    assert decision.accion is Accion.MOSTRAR_RESULTADOS
+    assert decision.fase is Fase.RESULTADOS
+
+
+def test_sin_salto_si_el_contexto_esta_incompleto() -> None:
+    creencias = {"habilidades": dict(HABILIDADES_TRES), "metas": ["emprender"]}
+    decision = decidir(estado(Fase.HABILIDADES, creencias=creencias, reconocido=True))
+    assert decision == Decision(
+        accion=Accion.SIGUIENTE_FASE,
+        fase=Fase.CONTEXTO,
+        creencias={
+            "habilidades": dict.fromkeys(
+                set(atomos.HABILIDADES) - set(HABILIDADES_TRES), "desconocido"
+            )
+        },
+    )
+
+
+def test_salto_tras_aviso_de_evidencia_insuficiente() -> None:
+    creencias = {"habilidades": dict(HABILIDADES_TRES)}
+    decision = decidir(estado(Fase.INTERESES, creencias=creencias, omitio=True))
+    assert decision.accion is Accion.AVISAR_EVIDENCIA_INSUFICIENTE
+    assert decision.fase is Fase.CONTEXTO
+    assert decision.omitidos == ("intereses",)
+
+
+def test_dos_habilidades_no_saltan_la_fase() -> None:
+    creencias = {
+        "intereses": {"informatica": 4},
+        "habilidades": {"analisis_logico": 4, "creatividad": 3},
+    }
+    decision = decidir(estado(Fase.INTERESES, creencias=creencias, confirmo=True))
+    assert decision.fase is Fase.HABILIDADES
+    assert "habilidades" not in decision.creencias

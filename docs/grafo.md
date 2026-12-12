@@ -13,22 +13,30 @@ config:
 graph TD;
 	__start__([<p>__start__</p>]):::first
 	entrada(entrada)
+	percibir(percibir)
 	integrador(integrador)
 	evaluar_prolog(evaluar_prolog)
 	presentacion(presentacion)
 	redactor(redactor)
 	__end__([<p>__end__</p>]):::last
 	__start__ --> entrada;
-	agente_contexto\3aproponer --> integrador;
-	agente_habilidades\3aproponer --> integrador;
-	agente_intereses\3aproponer --> integrador;
-	entrada -.-> agente_contexto\3aextraer;
-	entrada -.-> agente_habilidades\3aextraer;
-	entrada -.-> agente_intereses\3aextraer;
+	agente_contexto\3aproponer -.-> agente_habilidades\3aextraer;
+	agente_contexto\3aproponer -.-> agente_intereses\3aextraer;
+	agente_contexto\3aproponer -.-> integrador;
+	agente_habilidades\3aproponer -.-> agente_contexto\3aextraer;
+	agente_habilidades\3aproponer -.-> agente_intereses\3aextraer;
+	agente_habilidades\3aproponer -.-> integrador;
+	agente_intereses\3aproponer -.-> agente_contexto\3aextraer;
+	agente_intereses\3aproponer -.-> agente_habilidades\3aextraer;
+	agente_intereses\3aproponer -.-> integrador;
 	entrada -.-> integrador;
+	entrada -.-> percibir;
 	evaluar_prolog --> presentacion;
 	integrador -.-> evaluar_prolog;
 	integrador -.-> redactor;
+	percibir -.-> agente_contexto\3aextraer;
+	percibir -.-> agente_habilidades\3aextraer;
+	percibir -.-> agente_intereses\3aextraer;
 	presentacion --> redactor;
 	redactor --> __end__;
 	subgraph agente_intereses

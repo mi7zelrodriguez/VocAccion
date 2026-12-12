@@ -5,11 +5,12 @@ from typing import Any
 
 from backend.app.extractor_respaldo import ExtractorPalabrasClave
 from backend.app.graph.agentes import Percepcion, habilidades, intereses
-from backend.app.validator import validar_extraccion
+from backend.app.validator import porcion, validar_extraccion
 
 
 def percibir(modulo: Any, fase: str, texto: str, **estado: Any) -> Percepcion:
-    crudo = asyncio.run(ExtractorPalabrasClave().extraer(fase, texto))
+    combinada = asyncio.run(ExtractorPalabrasClave().extraer(fase, texto, None)).datos
+    crudo = porcion(fase, combinada, es_de_fase=True)
     return modulo.percibir(estado, validar_extraccion(fase, crudo), None, texto)
 
 

@@ -1,7 +1,12 @@
 """Agentes especialistas: un subgrafo por agente (extraer → validar → razonar_prolog → proponer).
 
 Una sola fábrica, `crear_subgrafo(especialista, deps)`; cada agente aporta su `percibir`
-(interpretación pura de la extracción o del chip) y su `contar_cobertura`.
+(interpretación pura de la extracción o del chip), su `registrar` (lo que registra como
+agente secundario) y su `contar_cobertura`.
+
+T06 (D77): `extraer` ya no llama al extractor; toma su porción de la extracción combinada que
+dejó el nodo `percibir` en `entrada.extraccion`. El agente de la fase percibe con todas sus
+reglas; un agente secundario solo registra (no toca `pendiente`, ni confirma, omite o sigue).
 
 Los subgrafos usan `VocState` y no tienen checkpointer propio: el padre los persiste. Los
 pasos se comunican por `propuestas[<agente>]`; como `merge_dict` fusiona diccionarios en
@@ -18,11 +23,10 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from backend.app.errores import ErrorProlog, ErrorValidacion
-from backend.app.extractor_respaldo import ExtractorPalabrasClave
-from backend.app.graph.state import VocState, merge_dict
+from backend.app.graph.state import Fase, VocState, merge_dict
 from backend.app.puertos import Dependencias, ResultadoEvaluacion
 from backend.app.settings import NIVEL_DESCONOCIDO, NIVEL_MENCION_POSITIVA
-from backend.app.validator import validar_chip, validar_extraccion
+from backend.app.validator import porcion, validar_chip, validar_extraccion
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +51,9 @@ Percibir = Callable[
     [Mapping[str, Any], dict[str, Any], ChipValidado | None, str | None], Percepcion
 ]
 ContarCobertura = Callable[[ResultadoEvaluacion], dict[str, int]]
+Registro = tuple[tuple[str, str, Any], ...]
+# Registro de un agente secundario: (state, porción validada) → (dimension, atomo, valor).
+Registrar = Callable[[Mapping[str, Any], dict[str, Any]], Registro]
 
 
 @dataclass(frozen=True)
@@ -56,6 +63,7 @@ class Especialista:
     agente: str  # clave en `propuestas`: intereses | habilidades | contexto
     fase: str  # valor de Fase
     percibir: Percibir
+    registrar: Registrar
     contar_cobertura: ContarCobertura
 
 
@@ -133,27 +141,32 @@ def _nuevos(creencias: Mapping[str, Any], registro: tuple[tuple[str, str, Any], 
 def crear_subgrafo(especialista: Especialista, deps: Dependencias) -> CompiledStateGraph:
     """Encadena los cuatro pasos del especialista en un subgrafo compilado."""
     agente, fase = especialista.agente, especialista.fase
-    extractor = deps.extractor or ExtractorPalabrasClave()
 
     def propia(state: VocState) -> dict[str, Any]:
         return (state.get("propuestas") or {}).get(agente) or {}
 
-    async def extraer(state: VocState) -> dict[str, Any]:
-        """Chip (sin extractor) o texto con el extractor inyectado."""
-        entrada = state.get("entrada") or {}
-        crudo: Any = {}
-        if not entrada.get("chip") and entrada.get("texto"):
-            crudo = await extractor.extraer(fase, entrada["texto"])
+    def es_de_fase(state: VocState) -> bool:
+        return state.get("fase", Fase.BIENVENIDA.value) == fase
+
+    def extraer(state: VocState) -> dict[str, Any]:
+        """Toma su porción de la extracción combinada del turno (si la hay)."""
+        extraccion = (state.get("entrada") or {}).get("extraccion")
+        crudo = porcion(fase, extraccion, es_de_fase(state)) if extraccion else {}
         # Lista de un elemento: merge_dict la reemplaza entera (no deja claves viejas).
         return {"propuestas": {agente: {"extraccion_cruda": [crudo]}}}
 
+    def percibir(state: VocState, extraccion: dict[str, Any], chip: Any) -> Percepcion:
+        if es_de_fase(state):
+            return especialista.percibir(state, extraccion, chip, state["entrada"].get("texto"))
+        return Percepcion(registro=especialista.registrar(state, extraccion))
+
     def validar(state: VocState) -> dict[str, Any]:
-        """Lista blanca de la extracción y del chip; luego la percepción del agente."""
+        """Lista blanca de la porción y del chip; luego la percepción del agente."""
         entrada = state.get("entrada") or {}
         cruda = (propia(state).get("extraccion_cruda") or [{}])[0]
         extraccion = validar_extraccion(fase, cruda)
-        chip = validar_chip(entrada.get("chip"))
-        percepcion = especialista.percibir(state, extraccion, chip, entrada.get("texto"))
+        chip = validar_chip(entrada.get("chip")) if es_de_fase(state) else None
+        percepcion = percibir(state, extraccion, chip)
         return {
             "propuestas": {
                 agente: {
@@ -188,11 +201,11 @@ def crear_subgrafo(especialista: Especialista, deps: Dependencias) -> CompiledSt
         propuesta = propia(state)
         registro = tuple(tuple(item) for item in propuesta.get("registro") or [])
         creencias = state.get("creencias") or {}
-        pendiente = (propuesta.get("pendiente_resultante") or [None])[0]
         actualizacion: dict[str, Any] = {
-            "pendiente": pendiente,
             "propuestas": {agente: {"nuevos": _nuevos(creencias, registro)}},
         }
+        if es_de_fase(state):  # un secundario nunca abre ni cierra la aclaración de la fase
+            actualizacion["pendiente"] = (propuesta.get("pendiente_resultante") or [None])[0]
         if cambios := aplicar_registro(creencias, registro):
             actualizacion["creencias"] = cambios
         return actualizacion

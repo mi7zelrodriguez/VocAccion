@@ -1,6 +1,7 @@
-"""Extractor de respaldo por palabras clave (`GEMINI_MODE=off`): determinista y sin red.
+"""Extractor de respaldo por palabras clave (`GEMINI_MODE=off` y respaldo de Gemini).
 
-Devuelve la forma de CONTRATO §5 por fase y nunca lanza. Reglas (T04, ronda 2):
+Determinista y sin red. Devuelve la forma combinada de CONTRATO §5 (intereses, habilidades
+y contexto a la vez, T06) y nunca lanza. Reglas por porción (T04, ronda 2):
 - Normaliza a minúsculas sin tildes y compara palabras completas; en cada posición gana la
   frase más larga.
 - Cláusulas: se separan por `. , ; : ! ?` y por "pero" y "aunque"; nada cruza una cláusula.
@@ -20,7 +21,8 @@ Devuelve la forma de CONTRATO §5 por fase y nunca lanza. Reglas (T04, ronda 2):
   experiencia se mantiene. No niegan "no solo" ni "no me cuesta" (= 3).
 - "no sé <actividad>": en intereses no se registra; en habilidades es `sin_experiencia`.
 - `actividad_concreta` solo si el área coincidió por una actividad (no por su nombre).
-- Omisión explícita solo si es el mensaje entero ("no sé", "paso", "prefiero no decir").
+- Omisión explícita solo si es el mensaje entero ("no sé", "paso", "prefiero no decir") y
+  no se detectó nada en ninguna porción.
 - `nivel_expresado` devuelve solo niveles libres (de ninguna mención) para resolver una
   aclaración sin contagio entre menciones.
 """
@@ -28,9 +30,12 @@ Devuelve la forma de CONTRATO §5 por fase y nunca lanza. Reglas (T04, ronda 2):
 import logging
 import re
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
+
+from backend.app.puertos import ResultadoExtraccion
+from backend.app.settings import IaEstado
 
 logger = logging.getLogger(__name__)
 
@@ -128,9 +133,15 @@ CLAVES_INTERES: dict[Frase, tuple[str, bool]] = _menciones(
         "informatica": (
             "programar",
             "programacion",
+            "tecnologia",
+            "tecnologias",
+            "tecnologica",
+            "tecnologico",
+            "codigo",
             "videojuegos",
             "apps",
             "paginas web",
+            "computadora",
             "computadoras",
         ),
         "comunicacion": (
@@ -165,7 +176,7 @@ CLAVES_INTERES: dict[Frase, tuple[str, bool]] = _menciones(
 CLAVES_HABILIDAD: dict[Frase, str] = _tabla(
     {
         "analisis_logico": ("logica", "analizar", "resolver problemas"),
-        "programacion_tecnica": ("programar", "programacion", "codigo"),
+        "programacion_tecnica": ("programar", "programo", "programando", "programacion", "codigo"),
         "comunicacion_oral": ("exponer", "exposiciones", "hablar en publico", "explicar"),
         "trabajo_equipo": ("equipo", "en grupo", "colaborar"),
         "creatividad": ("creativo", "creativa", "creatividad", "ideas", "crear"),
@@ -182,7 +193,15 @@ CLAVES_HABILIDAD: dict[Frase, str] = _tabla(
 CLAVES_META: dict[Frase, str] = _tabla(
     {
         "estabilidad_laboral": ("trabajo estable", "estabilidad"),
-        "emprender": ("emprender", "negocio propio", "mi empresa"),
+        "emprender": (
+            "emprender",
+            "negocio propio",
+            "mi propio negocio",
+            "mi empresa",
+            "independiente",
+            "por mi cuenta",
+            "mi propio jefe",
+        ),
         "ayudar_personas": ("ayudar",),
         "investigar": ("investigar", "investigacion"),
         "innovar_tecnologia": ("innovar", "crear tecnologia"),
@@ -480,7 +499,7 @@ def _hay_omision(texto: str) -> bool:
 # --- Extracción por fase ---
 
 
-def _extraer_intereses(texto: str) -> dict[str, Any]:
+def _extraer_intereses(texto: str) -> list[dict[str, Any]]:
     detectados: dict[str, dict[str, Any]] = {}
     for mencion, nivel in analizar(texto, REGLAS_INTERES).menciones:
         if nivel == DESCARTAR:
@@ -493,14 +512,10 @@ def _extraer_intereses(texto: str) -> dict[str, Any]:
             item["nivel"] = nivel
         if es_actividad and item["actividad_concreta"] is None:
             item["actividad_concreta"] = " ".join(mencion.frase)
-    return {
-        "intereses_detectados": list(detectados.values()),
-        "ambiguedades": [],
-        "omitido_explicitamente": not detectados and _hay_omision(texto),
-    }
+    return list(detectados.values())
 
 
-def _extraer_habilidades(texto: str) -> dict[str, Any]:
+def _extraer_habilidades(texto: str) -> list[dict[str, Any]]:
     detectadas: dict[str, dict[str, Any]] = {}
     for mencion, nivel in analizar(texto, REGLAS_HABILIDAD).menciones:
         habilidad = mencion.valor
@@ -517,11 +532,7 @@ def _extraer_habilidades(texto: str) -> dict[str, Any]:
             item["nivel"], item["sin_experiencia"] = None, True
         elif nivel is not None:
             item["nivel"], item["sin_experiencia"] = nivel, False
-    return {
-        "habilidades_detectadas": list(detectadas.values()),
-        "ambiguedades": [],
-        "omitido_explicitamente": not detectadas and _hay_omision(texto),
-    }
+    return list(detectadas.values())
 
 
 def _primero(texto: str, tabla: dict[Frase, str]) -> str:
@@ -537,38 +548,55 @@ def _extraer_contexto(texto: str) -> dict[str, Any]:
         for coincidencia in _buscar(palabras, CLAVES_META):
             if coincidencia.valor not in metas:
                 metas.append(coincidencia.valor)
-    formacion = _primero(texto, CLAVES_FORMACION)
-    movilidad = _primero(texto, CLAVES_MOVILIDAD)
-    hay_dato = bool(metas) or formacion != NO_INDICA or movilidad != NO_INDICA
     return {
         "metas": metas,
-        "formacion": formacion,
-        "movilidad": movilidad,
+        "formacion": _primero(texto, CLAVES_FORMACION),
+        "movilidad": _primero(texto, CLAVES_MOVILIDAD),
+    }
+
+
+def _hay_contexto(contexto: dict[str, Any]) -> bool:
+    return bool(contexto["metas"]) or NO_INDICA not in (
+        contexto["formacion"],
+        contexto["movilidad"],
+    )
+
+
+def extraer_todo(texto: str) -> dict[str, Any]:
+    """Extracción combinada (CONTRATO §5): las tres porciones del mismo mensaje."""
+    intereses = _extraer_intereses(texto)
+    habilidades = _extraer_habilidades(texto)
+    contexto = _extraer_contexto(texto)
+    hay_dato = bool(intereses) or bool(habilidades) or _hay_contexto(contexto)
+    return {
+        "intereses": intereses,
+        "habilidades": habilidades,
+        "contexto": contexto,
         "ambiguedades": [],
         "omitido_explicitamente": not hay_dato and _hay_omision(texto),
     }
 
 
-EXTRACCION_POR_FASE = {
-    "INTERESES": _extraer_intereses,
-    "HABILIDADES": _extraer_habilidades,
-    "CONTEXTO": _extraer_contexto,
-}
-
-
 class ExtractorPalabrasClave:
     """Implementa `Extractor` (puertos.py) sin red; nunca lanza al llamador."""
 
-    async def extraer(self, fase: str, texto: str) -> dict[str, Any]:
-        """Extracción de la fase (CONTRATO §5); ante cualquier fallo, la extracción vacía."""
-        extraer = EXTRACCION_POR_FASE.get(fase)
-        if extraer is None:
-            return {}
-        try:
-            return extraer(texto)
-        except Exception as error:  # noqa: BLE001 — el respaldo nunca debe romper el turno
-            logger.warning("extractor_respaldo_fallo fase=%s error=%s", fase, type(error).__name__)
-            return extraer("")
+    async def extraer(
+        self, fase: str, texto: str, pendiente: Mapping[str, Any] | None = None
+    ) -> ResultadoExtraccion:
+        """Extracción combinada de las tres porciones; ante cualquier fallo, la vacía.
+
+        `fase` y `pendiente` no cambian el resultado: los usan los especialistas al percibir.
+        """
+        return ResultadoExtraccion(extraer_respaldo(texto, fase), IaEstado.OFF)
+
+
+def extraer_respaldo(texto: str, fase: str = "") -> dict[str, Any]:
+    """`extraer_todo` que nunca lanza (también lo usa el respaldo de Gemini)."""
+    try:
+        return extraer_todo(texto)
+    except Exception as error:  # noqa: BLE001 — el respaldo nunca debe romper el turno
+        logger.warning("extractor_respaldo_fallo fase=%s error=%s", fase, type(error).__name__)
+        return extraer_todo("")
 
 
 # --- Ayudas para aclaraciones y confirmación ---

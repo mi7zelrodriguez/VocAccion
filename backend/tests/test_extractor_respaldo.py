@@ -10,12 +10,14 @@ from backend.app.extractor_respaldo import (
     es_frase_de_cierre,
     nivel_expresado,
 )
-from backend.app.settings import NIVEL_MENCION_POSITIVA
-from backend.app.validator import validar_extraccion
+from backend.app.settings import NIVEL_MENCION_POSITIVA, IaEstado
+from backend.app.validator import porcion, validar_combinada, validar_extraccion
 
 
 def extraer(fase: str, texto: str) -> dict[str, Any]:
-    return asyncio.run(ExtractorPalabrasClave().extraer(fase, texto))
+    """Porción de la fase (forma de T04) de la extracción combinada (T06)."""
+    resultado = asyncio.run(ExtractorPalabrasClave().extraer(fase, texto, None))
+    return porcion(fase, resultado.datos, es_de_fase=True)
 
 
 def intereses(texto: str) -> dict[str, tuple[int | None, str | None]]:
@@ -42,12 +44,74 @@ def test_salida_tiene_la_forma_del_contrato_y_pasa_la_lista_blanca(fase: str, te
 
 
 def test_fase_desconocida_no_lanza() -> None:
-    assert extraer("RESULTADOS", "hola") == {}
+    resultado = asyncio.run(ExtractorPalabrasClave().extraer("RESULTADOS", "hola", None))
+    assert resultado.datos == VACIA
+    assert resultado.ia_estado is IaEstado.OFF
 
 
 def test_nunca_lanza_con_entrada_rara() -> None:
-    salida = asyncio.run(ExtractorPalabrasClave().extraer("INTERESES", None))  # type: ignore[arg-type]
-    assert salida["intereses_detectados"] == []
+    resultado = asyncio.run(ExtractorPalabrasClave().extraer("INTERESES", None, None))  # type: ignore[arg-type]
+    assert resultado.datos == VACIA
+
+
+# --- Forma combinada (T06, D77) ---
+
+VACIA = {
+    "intereses": [],
+    "habilidades": [],
+    "contexto": {"metas": [], "formacion": "no_indica", "movilidad": "no_indica"},
+    "ambiguedades": [],
+    "omitido_explicitamente": False,
+}
+
+
+@pytest.mark.parametrize("texto", ["", "asdf qwerty", "me encanta programar", "x" * 500])
+def test_extraccion_combinada_pasa_la_lista_blanca(texto: str) -> None:
+    datos = asyncio.run(ExtractorPalabrasClave().extraer("INTERESES", texto, None)).datos
+    assert validar_combinada(datos) == datos
+
+
+def test_frase_d77_trae_interes_y_meta_a_la_vez() -> None:
+    texto = "me gusta la tecnología y quiero trabajar de forma independiente"
+    datos = asyncio.run(ExtractorPalabrasClave().extraer("INTERESES", texto, None)).datos
+    assert datos["intereses"] == [
+        {"area": "informatica", "nivel": 3, "actividad_concreta": "tecnologia"}
+    ]
+    assert datos["contexto"]["metas"] == ["emprender"]
+
+
+@pytest.mark.parametrize(
+    ("texto", "area"),
+    [
+        ("me gusta la tecnologia", "informatica"),
+        ("me encantan las computadoras", "informatica"),
+        ("me interesa lo tecnológico", "informatica"),
+    ],
+)
+def test_sinonimos_de_tecnologia(texto: str, area: str) -> None:
+    assert area in intereses(texto)
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "quiero ser mi propio jefe",
+        "trabajar por mi cuenta",
+        "tener mi propio negocio",
+        "trabajar de forma independiente",
+    ],
+)
+def test_sinonimos_de_emprender(texto: str) -> None:
+    assert extraer("CONTEXTO", texto)["metas"] == ["emprender"]
+
+
+def test_programo_bien_es_habilidad_con_nivel() -> None:
+    assert habilidades("programo bien") == {"programacion_tecnica": 3}
+
+
+def test_omision_solo_si_no_hay_nada_en_ninguna_porcion() -> None:
+    datos = asyncio.run(ExtractorPalabrasClave().extraer("HABILIDADES", "no sé", None)).datos
+    assert datos["omitido_explicitamente"] is True
 
 
 # --- Intereses ---

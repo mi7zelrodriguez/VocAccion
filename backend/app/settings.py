@@ -38,8 +38,8 @@ PATRON_ATOMO = r"[a-z][a-z0-9_]*"
 
 # --- API y grafo ---
 MAX_LARGO_MENSAJE = 500
-# Pasos del grafo padre en un turno: entrada, agente, integrador, evaluar, presentacion,
-# redactor (6). El margen cubre cambios de T04 sin permitir ciclos sin salida.
+# Pasos del grafo padre en un turno: entrada, percibir, hasta 3 agentes, integrador, evaluar,
+# presentacion y redactor (9 como máximo, T06). El margen no permite ciclos sin salida.
 RECURSION_LIMIT_POR_DEFECTO = 12
 TOTAL_PASOS = 4
 RUTA_SESIONES_POR_DEFECTO = RAIZ_REPO / "sesiones.sqlite"
@@ -84,6 +84,156 @@ UMBRAL_DESACUERDO = 0.25
 # Decimales con que se comparan los puntajes de Prolog (salen con 4 decimales, D33).
 DECIMALES_COMPARACION = 4
 
+# --- Gemini (T06, ARQUITECTURA «Gemini: resiliencia y modos») ---
+TIMEOUT_EXTRACTOR_S = 6.0
+TIMEOUT_REDACTOR_S = 8.0
+TEMPERATURA_EXTRACTOR = 0.0
+TEMPERATURA_REDACTOR = 0.4
+# Tokens de salida: holgura para el JSON del extractor y ~120 palabras del redactor.
+MAX_TOKENS_EXTRACTOR = 1024
+MAX_TOKENS_REDACTOR = 400
+MAX_PALABRAS_REDACTOR = 120
+MAX_LLAMADAS_SIMULTANEAS = 2
+# Reintento único: espera fija más un azar de hasta AZAR_REINTENTO_S.
+ESPERA_REINTENTO_S = 0.5
+AZAR_REINTENTO_S = 0.25
+# Fallos seguidos del modelo principal antes de probar el de respaldo en la misma petición.
+FALLOS_PARA_MODELO_RESPALDO = 2
+# Circuit breaker: llamadas fallidas seguidas para abrirlo y segundos que queda abierto.
+FALLOS_BREAKER = 3
+PAUSA_BREAKER_S = 60.0
+CODIGO_LIMITE_CUOTA = 429
+CODIGO_ERROR_SERVIDOR = 500
+MAX_CACHE_EXTRACTOR = 256
+MIME_JSON = "application/json"
+PREFIJO_MODELO = "models/"
+# Dorados del modo mock (salen de scripts/evaluar_frases.py --guardar-dorados).
+RUTA_MOCK_GEMINI = RAIZ_REPO / "backend" / "tests" / "mock_gemini.json"
+RUTA_FRASES_EXTRACTOR = RAIZ_REPO / "backend" / "tests" / "frases_extractor.json"
+# Guardia del redactor (T06, R1). Criterio: ante la duda, plantilla. Todo se compara con el texto
+# normalizado (minúsculas, sin tildes) después de quitar los nombres exactos de las carreras de
+# los resultados. Indicadores de carrera, como fragmentos de regex al inicio de palabra.
+INDICADORES_DE_CARRERA = (
+    r"ingenier",
+    r"licenciatur",
+    r"carrera (?:de|en)\b",
+    r"tecnico en\b",
+    r"estudiar\b",
+)
+# Carreras comunes fuera del catálogo (las del catálogo se comprueban por su nombre en atomos).
+CARRERAS_FUERA_DEL_CATALOGO = (
+    "medicina",
+    "derecho",
+    "psicologia",
+    "biologia",
+    "marketing",
+    "contabilidad",
+    "arquitectura",
+    "civil",
+    "industrial",
+    "mecanica",
+    "electronica",
+    "economia",
+    "odontologia",
+    "veterinaria",
+    "obstetricia",
+    "farmacia",
+    "nutricion",
+    "periodismo",
+    "turismo",
+    "educacion",
+    "computacion",
+    "informatica empresarial",
+    "negocios internacionales",
+    "publicidad",
+    "gastronomia",
+)
+# Nombres alternativos de las 5 carreras del catálogo (fragmentos de regex sobre texto
+# normalizado, al inicio de palabra). Se rechazan si la carrera no está en los datos de la acción,
+# salvo que el mismo texto esté en la plantilla (p. ej. el área «Comunicación»).
+ALIAS_CARRERAS: dict[str, tuple[str, ...]] = {
+    "ing_sistemas": (
+        r"ingenier[oa]s? de sistemas",
+        r"ing\.? de sistemas",
+        r"sistemas e informatica",
+        r"sistemas\b",
+    ),
+    "enfermeria": (r"enfermer\w*",),
+    "administracion": (r"administracion\b", r"administrador\w*"),
+    "comunicacion_social": (
+        r"comunicacion social",
+        r"ciencias de la comunicacion",
+        r"comunicador\w*",
+        r"comunicacion\b",
+    ),
+    "diseno_grafico": (r"diseno grafico", r"diseno profesional", r"disenador\w*"),
+}
+# Numerales en palabras, también compuestos (veinti…, dieci…, …cientos, mil, millón).
+NUMERALES_EN_PALABRAS = (
+    r"\b(?:dieci\w+|veinti\w+|trece|catorce|quinient[oa]s|\w*cient[oa]s|mil(?:es)?"
+    r"|millon(?:es)?|billon(?:es)?)\b"
+)
+# Cifras en palabras, moneda y porcentaje: rechazadas salvo que estén en la plantilla o los datos.
+CIFRAS_EN_PALABRAS = (
+    "cero",
+    "uno",
+    "dos",
+    "tres",
+    "cuatro",
+    "cinco",
+    "seis",
+    "siete",
+    "ocho",
+    "nueve",
+    "diez",
+    "once",
+    "doce",
+    "quince",
+    "veinte",
+    "treinta",
+    "cuarenta",
+    "cincuenta",
+    "sesenta",
+    "setenta",
+    "ochenta",
+    "noventa",
+    "cien",
+    "ciento",
+    "cientos",
+    "mil",
+    "miles",
+    "millon",
+    "millones",
+    "billon",
+    "billones",
+    "doble",
+    "triple",
+    "mitad",
+)
+PALABRAS_DE_DINERO = (
+    "sol",
+    "soles",
+    "dolar",
+    "dolares",
+    "euro",
+    "euros",
+    "por ciento",
+    "porcentaje",
+    "sueldo",
+    "sueldos",
+    "salario",
+    "salarios",
+    "ingreso",
+    "ingresos",
+    "ganar",
+    "ganaras",
+    "luca",
+    "lucas",
+    "luka",
+    "lukas",
+    "plata",
+)
+
 NivelLog = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 
@@ -93,6 +243,15 @@ class ModoGemini(StrEnum):
     LIVE = "live"
     MOCK = "mock"
     OFF = "off"
+
+
+class IaEstado(StrEnum):
+    """Estado de la capa de lenguaje en un turno (`ia_estado`) y en `/salud` (`gemini`)."""
+
+    OFF = "off"
+    LIVE = "live"
+    MOCK = "mock"
+    RESPALDO = "respaldo"
 
 
 class Settings(BaseSettings):

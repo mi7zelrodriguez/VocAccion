@@ -13,6 +13,7 @@ from backend.app.graph.agentes import (
     ChipValidado,
     Especialista,
     Percepcion,
+    Registro,
     abrir_pendiente,
     cambia_lo_registrado,
     contar_trazas,
@@ -128,10 +129,20 @@ def percibir(
     return _por_texto(state, extraccion, texto)
 
 
+def registrar(state: Mapping[str, Any], extraccion: dict[str, Any]) -> Registro:
+    """Como agente secundario: solo áreas con intensidad explícita (D77)."""
+    return tuple(
+        (DIMENSION, item["area"], item["nivel"])
+        for item in extraccion["intereses_detectados"]
+        if item["nivel"] is not None
+    )
+
+
 ESPECIALISTA = Especialista(
     agente=AGENTE,
     fase=Fase.INTERESES.value,
     percibir=percibir,
+    registrar=registrar,
     contar_cobertura=contar_trazas("interes"),
 )
 

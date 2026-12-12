@@ -225,48 +225,53 @@ El archivo temporal se crea con `tempfile` (nunca una ruta `/tmp` fija: el desar
 
 Interpretación en backend: una carrera en `CARRERA` y no en `VOCACIONAL` = "evidencia insuficiente" (se informa, no se oculta). Ordenar por `Base` descendente, desempatar por nombre.
 
-## 5. Esquemas del extractor Gemini (uno por fase)
+## 5. Esquema del extractor (combinado, T06)
 
-Uno por fase (intereses transcrito en T01 desde `docs/referencia/01-arquitectura-hibrida.md`, §3.1, ajustado a la sección 1 y al estilo de las otras dos fases):
+**Una sola llamada por mensaje con texto** extrae a la vez intereses, habilidades y contexto (D77). Nunca hay llamada con texto vacío o con chip. Cada especialista toma **su porción** y la valida con `validator.py`; el de la fase actual además recibe `ambiguedades` y `omitido_explicitamente`. El esquema se genera desde `atomos.py` (`gemini_client.esquema_extractor()`, un test lo compara con este bloque):
 
 ```json
-// FASE intereses
-{"type":"OBJECT","properties":{
-  "intereses_detectados":{"type":"ARRAY","items":{"type":"OBJECT","properties":{
-    "area":{"type":"STRING","enum":["matematica","informatica","comunicacion","ciencias_naturales","gestion","arte_diseno"]},
-    "nivel":{"type":"INTEGER"},
-    "actividad_concreta":{"type":"STRING"}},
+{"type":"object","properties":{
+  "intereses":{"type":"array","items":{"type":"object","properties":{
+    "area":{"type":"string","enum":["matematica","informatica","comunicacion","ciencias_naturales","gestion","arte_diseno"]},
+    "nivel":{"type":"integer"},
+    "actividad_concreta":{"type":"string"}},
     "required":["area"]}},
-  "ambiguedades":{"type":"ARRAY","items":{"type":"STRING"}},
-  "omitido_explicitamente":{"type":"BOOLEAN"}},
- "required":["intereses_detectados","ambiguedades","omitido_explicitamente"]}
-
-// FASE habilidades
-{"type":"OBJECT","properties":{
-  "habilidades_detectadas":{"type":"ARRAY","items":{"type":"OBJECT","properties":{
-    "habilidad":{"type":"STRING","enum":["analisis_logico","programacion_tecnica","comunicacion_oral","trabajo_equipo","creatividad","organizacion_liderazgo"]},
-    "nivel":{"type":"INTEGER"},
-    "sin_experiencia":{"type":"BOOLEAN"},
-    "evidencia":{"type":"STRING"}},
+  "habilidades":{"type":"array","items":{"type":"object","properties":{
+    "habilidad":{"type":"string","enum":["analisis_logico","programacion_tecnica","comunicacion_oral","trabajo_equipo","creatividad","organizacion_liderazgo"]},
+    "nivel":{"type":"integer"},
+    "sin_experiencia":{"type":"boolean"},
+    "evidencia":{"type":"string"}},
     "required":["habilidad","sin_experiencia"]}},
-  "ambiguedades":{"type":"ARRAY","items":{"type":"STRING"}},
-  "omitido_explicitamente":{"type":"BOOLEAN"}},
- "required":["habilidades_detectadas","ambiguedades","omitido_explicitamente"]}
-
-// FASE contexto
-{"type":"OBJECT","properties":{
-  "metas":{"type":"ARRAY","items":{"type":"STRING","enum":["estabilidad_laboral","emprender","ayudar_personas","investigar","innovar_tecnologia","buen_ingreso"]}},
-  "formacion":{"type":"STRING","enum":["universitaria","tecnica","no_indica"]},
-  "movilidad":{"type":"STRING","enum":["peru","extranjero","indistinto","no_indica"]},
-  "ambiguedades":{"type":"ARRAY","items":{"type":"STRING"}},
-  "omitido_explicitamente":{"type":"BOOLEAN"}},
- "required":["metas","formacion","movilidad","ambiguedades","omitido_explicitamente"]}
+  "contexto":{"type":"object","properties":{
+    "metas":{"type":"array","items":{"type":"string","enum":["estabilidad_laboral","emprender","ayudar_personas","investigar","innovar_tecnologia","buen_ingreso"]}},
+    "formacion":{"type":"string","enum":["universitaria","tecnica","no_indica"]},
+    "movilidad":{"type":"string","enum":["peru","extranjero","indistinto","no_indica"]}},
+    "required":["metas","formacion","movilidad"]},
+  "ambiguedades":{"type":"array","items":{"type":"string"}},
+  "omitido_explicitamente":{"type":"boolean"}},
+ "required":["intereses","habilidades","contexto","ambiguedades","omitido_explicitamente"]}
 ```
+
+**Estilo de tipos (verificado en T06 con `google-genai==3.8.0` instalado, 2026-12-12).** El bloque es JSON Schema estándar con tipos en minúscula y se envía en `GenerateContentConfig.response_json_schema` (acepta el dict tal cual), con `response_mime_type="application/json"`. `response_schema` (`types.Schema`) también acepta `"OBJECT"` y `"object"`, pero no se usa. Se sustituyen los tres bloques por fase de T01–T04 (estilo `"OBJECT"`).
+
+**Porción por fase (forma interna, la que valida `validar_extraccion` y leen los especialistas).** `validator.porcion(fase, combinada, es_de_fase)` la arma así; es la forma de T04, sin cambios:
+
+| Fase | Porción |
+|---|---|
+| `INTERESES` | `{intereses_detectados: [{area, nivel, actividad_concreta}], ambiguedades, omitido_explicitamente}` |
+| `HABILIDADES` | `{habilidades_detectadas: [{habilidad, nivel, sin_experiencia, evidencia}], ambiguedades, omitido_explicitamente}` |
+| `CONTEXTO` | `{metas, formacion, movilidad, ambiguedades, omitido_explicitamente}` |
+
+- **Agente de la fase:** recibe su porción completa y aplica todas las reglas de abajo (aclaraciones, confirmación, omisión).
+- **Agente secundario** (otra fase, D77): recibe `ambiguedades: []` y `omitido_explicitamente: false`, y en intereses y habilidades solo los elementos con **marcador explícito** (`nivel` presente o `sin_experiencia`): «me gusta programar» no es una habilidad; «programo bien» sí. Solo **registra**: nunca abre ni cierra `pendiente`, ni confirma, omite o continúa. Contexto registra metas, formación y movilidad.
+- **Salida de Gemini inválida** (no es JSON, falta una clave obligatoria, un tipo no coincide o un `enum` fuera de la lista): cuenta como **fallo del extractor**, sin reintento, y se usa el extractor de respaldo (`ia_estado = "respaldo"`). Lo que sí cumple el esquema pasa igualmente por `validator.py` (clamp 0..4, texto sanitizado).
+- **Plazos:** el timeout (6 s extractor, 8 s redactor) lo aplica el backend con `asyncio.wait_for`; **no** se pasa `HttpOptions.timeout` al SDK porque la API lo toma como plazo del servidor y exige al menos 10 s (400 `INVALID_ARGUMENT` con 6 s, comprobado en T06).
+- **Prompt:** el mensaje va entre `<mensaje>` y `</mensaje>` (esas etiquetas se quitan del texto del estudiante) y se trata como dato; antes de enviarlo se sustituyen DNI (8 dígitos), correos y teléfonos (celulares, `+51…` y fijos como `01 6195000` o `044-123456`; nunca un nivel ni un año). El prompt incluye la fase y, si hay `pendiente`, sobre qué se pidió la aclaración (nunca texto anterior del estudiante).
 
 Notas:
 - No confiar en `minimum`/`maximum` del esquema: **el backend hace clamp a 0..4** y descarta lo inválido. Verificar en la documentación vigente qué palabras clave del esquema soporta el modelo elegido.
-  - Consultado el 2026-12-09 (https://ai.google.dev/gemini-api/docs/structured-output): la salida estructurada admite un subconjunto de JSON Schema que incluye `enum`, `required`, `items` y, para enteros, `minimum`/`maximum`. Los ejemplos vigentes usan tipos en minúscula (`"object"`, `"string"`) en el campo de esquema JSON; los bloques de arriba usan el estilo en mayúscula (`"OBJECT"`). T06 confirma qué estilo acepta el SDK elegido y adapta los bloques sin cambiar su contenido.
-- `nivel` no es obligatorio en ninguna fase (no está en `required`): si falta, se aplica la nota de abajo.
+  - Consultado el 2026-12-09 (https://ai.google.dev/gemini-api/docs/structured-output): la salida estructurada admite un subconjunto de JSON Schema que incluye `enum`, `required`, `items` y, para enteros, `minimum`/`maximum`. T06 usa tipos en minúscula en `response_json_schema` (ver arriba).
+- `nivel` no es obligatorio en ninguna porción (no está en `required`): si falta, se aplica la nota de abajo.
 - `evidencia` y `actividad_concreta` son texto libre solo para mostrar; **nunca** entran a Prolog.
 - **Nivel faltante (T04).** Toda salida de un extractor pasa por `validator.py` (descarta lo desconocido, clamp 0..4). Si `nivel` falta:
   - **En texto**, una mención de área o habilidad sin marcador de intensidad cuenta como mención positiva: `NIVEL_MENCION_POSITIVA = 3` (`settings.py`). Excepción: si el mensaje trae **exactamente un área y es genérica** (sin `actividad_concreta`), no se registra aún: se abre `pendiente` `actividad_interes` con `nivel_provisional` = la intensidad expresada (o ninguna) y se pide una actividad concreta.
@@ -274,13 +279,14 @@ Notas:
   - Una aclaración agotada (`MAX_ACLARACIONES = 2` intentos) se cierra con `nivel_provisional` o, si no hay, con 3.
 - **Re-mención (T04, R6).** Una mención sin marcador explícito no cambia un nivel ya registrado; con marcador o negación sí. `desconocido` siempre se puede sobrescribir. Un área genérica ya registrada no reabre la aclaración, y tampoco un área genérica negada ("no me gusta el arte" registra 0).
 - **Aclaración abierta (T04, R2).** Solo la resuelve un nivel **libre**: un marcador que no acompaña a ninguna otra mención ("mucho", "no", o "mucho, pero odio la biología" → 4 para el objetivo). "odio la biología" registra biología en 0 y cuenta un intento más para el objetivo.
-- El extractor de respaldo (`extractor_respaldo.py`, `GEMINI_MODE=off`) devuelve exactamente esta forma con `ambiguedades: []`. Reglas (ronda 2 de T04):
+- El extractor de respaldo (`extractor_respaldo.py`, `GEMINI_MODE=off` y respaldo de `live`/`mock`) devuelve la forma combinada con las tres porciones y `ambiguedades: []` (T06). Reglas (ronda 2 de T04):
   - **Cláusulas** por `. , ; : ! ?`, "pero" y "aunque"; nada cruza una cláusula. **Segmentos** dentro de la cláusula por "y", "e" y "ni".
   - Un segmento con marcador propio lo usa (anterior más cercano y, si no hay, el siguiente); un intensificador pegado se une al marcador ("me gusta mucho" = 4). Un segmento sin marcador lo hereda del vecino de la misma cláusula: del anterior si allí el marcador iba antes de la mención, del siguiente si iba después ("programar y dibujar me encantan" = 4 y 4).
   - **Negación** ("no", "ni", "tampoco", "nunca"): niega el marcador siguiente del segmento; si no hay, la mención siguiente; si no hay nada a su derecha (**pospuesta**: "la matemática no", "exponer tampoco"), la mención anterior del mismo segmento. Un segmento que empieza por "ni" va negado (negación **antepuesta**, que se propaga: "no me gusta ni dibujar ni pintar" = 0). Un segmento con negación propia **nunca hereda** el marcador de un vecino, y la negación pospuesta no sale de su segmento ("me encanta programar y la matemática no" = 4 y 0). Nunca da 2 o más: intereses 0 ("no me gusta"), o 1 si niega "mucho"/"tanto" ("no me gusta mucho"); habilidades 1 ("no soy muy bueno"), y sin experiencia se mantiene. No niegan "no solo" ni "no me cuesta" (= 3).
   - "no sé <actividad>": en intereses no se registra; en habilidades es `sin_experiencia` ("no se me da bien" sí es negación).
   - **Omisión explícita** ("no sé", "paso", "prefiero no decir", "ni idea") solo si es el mensaje entero.
   - "ciencias de la comunicación" → `comunicacion` y "ciencias de la computación" → `informatica`; "ciencias" solo vale `ciencias_naturales` sola o como "ciencias naturales".
+  - T06: "tecnología" (y "tecnológico/a", "código", "computadora") es actividad de `informatica`; "programo"/"programando" son `programacion_tecnica`; "independiente", "por mi cuenta", "mi propio negocio" y "mi propio jefe" son la meta `emprender`.
   - En habilidades, sin aclaración abierta, una frase de cierre con el mensaje entero ("eso es todo", "nada más", "listo", "no") equivale a `continuar`.
 
 ## 6. API REST
@@ -292,7 +298,7 @@ Notas:
 | ~~POST~~ | ~~`/corregir`~~ | — | **fuera de alcance (D18)**; Reiniciar = `DELETE /sesion/{id}` y nueva sesión |
 | GET | `/sesion/{id}` | — | `200 {session_id, fase, creencias}` (para el panel "lo que entendí") |
 | DELETE | `/sesion/{id}` | — | `204` sin cuerpo; borra el hilo del checkpointer |
-| GET | `/salud` | — | `200 {swipl: "ok"\|"error", gemini: "live"\|"degradado"\|"off"}` |
+| GET | `/salud` | — | `200 {swipl: "ok"\|"error", gemini: "off"\|"mock"\|"live"\|"respaldo"}` (T06) |
 | GET | `/etiquetas` | — | `200 {areas, habilidades, metas, formacion, movilidad, carreras}`, cada uno `{atomo o id: nombre visible}` (T05) |
 | GET | `/` | — | `200` `frontend/index.html` (`text/html`) (T05) |
 | GET | `/static/{ruta}` | — | archivos de `frontend/` (`.js` → `text/javascript`, `.css` → `text/css`, `.woff2` → `font/woff2`, `.svg` → `image/svg+xml`, `.png` → `image/png`, `.webmanifest` → `application/manifest+json`); fuera de `frontend/` o inexistente → `404 {"detalle"}` (T05) |
@@ -306,7 +312,7 @@ Tipos y reglas (T03, T04):
   - `BIENVENIDA` e `INTERESES`: áreas aún no dadas + `omitir` ("Prefiero no decir"). Con la confirmación pedida: `confirmar` ("Eso es todo") + áreas restantes.
   - `HABILIDADES`: habilidades aún no dadas + `omitir` (+ `continuar` si ya hay alguna).
   - Con un nivel pendiente: `nivel:0..4` (Nada, Un poco, Regular, Bastante, Mucho); en habilidades además `sin_experiencia`. Con una actividad pendiente: solo `omitir`.
-  - `CONTEXTO`: metas no elegidas, formación y movilidad si aún no se eligieron (cada una es un valor único) + `continuar` ("Ver resultados").
+  - `CONTEXTO`: metas solo mientras no haya ninguna registrada (T06, D77: una meta ya dicha, también en otra fase, cubre la dimensión), formación y movilidad si aún no se eligieron (cada una es un valor único) + `continuar` ("Ver resultados").
   - `RESULTADOS`: `[]`.
 - `progreso`: `{"fase": str, "paso": int, "total": 4}`, con `paso` de 0 (`BIENVENIDA`) a 4 (`RESULTADOS`).
 - `accion`: valor de `Accion` (ARQUITECTURA, «Acciones posibles»).
@@ -315,14 +321,14 @@ Tipos y reglas (T03, T04):
 - Cuerpo inválido (JSON mal formado, campo desconocido, tipo incorrecto, `texto` o `chip` de más de 500 caracteres, `session_id` ausente o que no es texto) → `422 {"detalle": "La petición no es válida. Revisa los datos enviados."}`.
 - **Toda respuesta de error tiene la forma `{"detalle": <texto fijo>}`** (también 404 de ruta y 405) y nunca devuelve contenido de la petición: ni el texto, ni el id, ni `input`, `ctx` o mensajes derivados del valor.
 - Error interno → `500 {"detalle": "Algo salió mal de nuestro lado. Intenta de nuevo en un momento."}`; el estudiante nunca ve una traza. Si Prolog falla, `/mensaje` responde `200` con un mensaje amable, la sesión sigue utilizable y el siguiente turno reintenta.
-- `/salud`: `swipl` es `ok` si una evaluación vacía termina bien; `gemini` es `off` mientras no exista el cliente (T06).
+- `/salud`: `swipl` es `ok` si una evaluación vacía termina bien; `gemini` es el modo (`off`, `mock`, `live`) o `respaldo` si en `live` no hay clave o el circuit breaker está abierto (T06).
 - Dos turnos simultáneos de la misma sesión se ejecutan uno tras otro (un candado por sesión). Un id inexistente no crea candado y `DELETE` libera el de la sesión borrada.
 - Los logs nunca incluyen el texto del mensaje.
 - `/etiquetas` (T05): nombres visibles de `templates.py` en el orden de los átomos de `atomos.py` (§1) y `carreras` (id → nombre) de `atomos.CARRERAS`; el frontend no duplica listas de átomos ni de carreras. Ejemplo: `{"areas": {"matematica": "Matemática", …}, "movilidad": {"peru": "En el Perú", …}}`.
 - `mensaje` puede traer saltos de línea (la bienvenida tiene 2 líneas como máximo); el frontend los respeta y siempre lo muestra como texto, nunca como HTML.
 - `pasos` (T05 ronda 2, `backend/app/pasos.py`, función pura): `[{"agente": str, "texto": str}]` en el orden en que corrieron los nodos del turno (`astream` con `subgraphs=True`). `agente` ∈ `Entrada`, `Agente de intereses`, `Agente de habilidades`, `Agente de metas y contexto`, `Integrador`, `Prolog`, `Presentación`, `Redactor`. Solo describe lo que la actualización del nodo prueba: sin cobertura no se afirma la consulta a Prolog y sin `resultados` no hay paso de Presentación. **Nunca incluye texto del estudiante**: solo nombres visibles de átomos validados, niveles y conteos.
 
-`ia_estado`: `ok`, `degradado` (se usó respaldo) o `off` (siempre `off` hasta T06). El frontend lo muestra de forma discreta.
+`ia_estado` (T06, `settings.IaEstado`): `off` (`GEMINI_MODE=off`: palabras clave y plantillas), `live` (Gemini extrajo y redactó), `mock` (dorados y plantillas) o `respaldo` (en el turno el extractor o el redactor de `live`/`mock` usaron el respaldo determinista: fallo, breaker abierto, guardia, o texto sin dorado). Cualquier `respaldo` del turno gana. `MOSTRAR_RESULTADOS` y `AVISAR_EVIDENCIA_INSUFICIENTE` nunca pasan por el redactor (siempre plantilla): en esos turnos vale el estado del extractor del turno o, si no corrió, el del turno anterior. El frontend lo muestra de forma discreta (`TEXTO_IA` en `frontend/app.js`, con las cuatro claves).
 `resultados` (T04, `graph/presentacion.py`, funciones puras):
 
 ```

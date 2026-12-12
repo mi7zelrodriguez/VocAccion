@@ -15,7 +15,7 @@ Una persona; fecha límite domingo 13 de diciembre, máximo lunes 14 (D18). Cale
 1. **APLICADO (D18).** Paralelismo en RESULTADOS (no se hace).
 2. **APLICADO (D18).** Docker (un script de arranque documentado en su lugar).
 3. **APLICADO (D18).** Corrección puntual de datos → "Reiniciar".
-4. Redactor Gemini → plantillas fijas.
+4. **PARCIAL (D83).** Resultados y aviso siempre con plantilla; Gemini redacta solo las preguntas.
 5. Extractor Gemini → chips y coincidencia por palabras clave.
 
 **Nunca se recorta:** núcleo Prolog, tres agentes como subgrafos con supervisor, trazas explicables, lista blanca, chips de respaldo, tests de caída. Cortes: si T05 no cierra el viernes 11, se aplica el recorte 4; si T06 no funciona el sábado 12 a las 18:00, se aplica el recorte 5.

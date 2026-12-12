@@ -3,6 +3,9 @@
 `decidir()` es una función pura: lee las creencias, la intención abierta (`pendiente`), los
 contadores (`control`) y la propuesta del especialista del turno, y devuelve una `Decision`.
 El nodo solo aplica esa decisión al estado (ARQUITECTURA, «Agente BDI»).
+
+No repreguntar (T06, D77): al pasar a una fase cuya condición de avance ya se cumple (por lo
+que el estudiante dijo antes), `decidir` la salta en el mismo turno.
 """
 
 from collections.abc import Mapping
@@ -88,10 +91,45 @@ def _cierre_de_pendiente(pendiente: Mapping[str, Any]) -> dict[str, Any]:
     return {DIMENSION_PENDIENTE[pendiente["tipo"]]: {pendiente["objetivo"]: valor}}
 
 
+def _numericas(habilidades: Mapping[str, Any]) -> int:
+    return sum(isinstance(nivel, int) for nivel in habilidades.values())
+
+
+def _faltantes_desconocido(habilidades: Mapping[str, Any]) -> dict[str, str]:
+    return {h: NIVEL_DESCONOCIDO for h in atomos.HABILIDADES if h not in habilidades}
+
+
+def contexto_completo(creencias: Mapping[str, Any]) -> bool:
+    """Ya hay al menos una meta, la formación y la movilidad: no queda nada que preguntar."""
+    return (
+        bool(creencias.get("metas"))
+        and bool(creencias.get("formacion"))
+        and bool(creencias.get("movilidad"))
+    )
+
+
+def _entrar(
+    turno: _Turno,
+    destino: Fase,
+    accion: Accion,
+    creencias: dict[str, Any],
+    omitidos: tuple[str, ...] = (),
+) -> Decision:
+    """Pasa a `destino`, saltando las fases ya completas (D77)."""
+    actuales = merge_dict(turno.creencias, creencias)
+    habilidades = actuales.get("habilidades") or {}
+    if destino is Fase.HABILIDADES and _numericas(habilidades) >= MIN_HABILIDADES_AVANCE:
+        creencias = merge_dict(creencias, {"habilidades": _faltantes_desconocido(habilidades)})
+        destino = Fase.CONTEXTO
+    if destino is Fase.CONTEXTO and contexto_completo(actuales):
+        destino, accion = Fase.RESULTADOS, Accion.MOSTRAR_RESULTADOS
+    return turno.decision(accion, destino, creencias=creencias, omitidos=omitidos)
+
+
 def _confirmar_intereses(turno: _Turno, areas: Mapping[str, Any]) -> Decision:
     ceros = {area: 0 for area in atomos.AREAS if area not in areas}
     creencias = {"intereses": ceros, "intereses_confirmados": True}
-    return turno.decision(Accion.SIGUIENTE_FASE, Fase.HABILIDADES, creencias=creencias)
+    return _entrar(turno, Fase.HABILIDADES, Accion.SIGUIENTE_FASE, creencias)
 
 
 def _intereses(turno: _Turno) -> Decision:
@@ -100,8 +138,12 @@ def _intereses(turno: _Turno) -> Decision:
     propuesta, control = turno.propuesta, turno.control
     if not areas:
         if propuesta.get("omitio") or turno.repreguntas() >= MAX_REPREGUNTAS:
-            return turno.decision(
-                Accion.AVISAR_EVIDENCIA_INSUFICIENTE, Fase.HABILIDADES, omitidos=("intereses",)
+            return _entrar(
+                turno,
+                Fase.HABILIDADES,
+                Accion.AVISAR_EVIDENCIA_INSUFICIENTE,
+                {},
+                omitidos=("intereses",),
             )
         return turno.repreguntar()
     if propuesta.get("confirmo") or propuesta.get("continuo") or propuesta.get("omitio"):
@@ -124,21 +166,20 @@ def _intereses(turno: _Turno) -> Decision:
 def _habilidades(turno: _Turno) -> Decision:
     """d) Habilidades: avanza con suficientes niveles, omisión, continuar o repreguntas."""
     habilidades = turno.creencias.get("habilidades") or {}
-    numericas = sum(isinstance(nivel, int) for nivel in habilidades.values())
     propuesta = turno.propuesta
     avanza = (
-        numericas >= MIN_HABILIDADES_AVANCE
+        _numericas(habilidades) >= MIN_HABILIDADES_AVANCE
         or propuesta.get("omitio")
         or propuesta.get("continuo")
         or turno.repreguntas() >= MAX_REPREGUNTAS
     )
     if not avanza:
         return turno.repreguntar()
-    faltantes = {h: NIVEL_DESCONOCIDO for h in atomos.HABILIDADES if h not in habilidades}
-    return turno.decision(
-        Accion.SIGUIENTE_FASE,
+    return _entrar(
+        turno,
         Fase.CONTEXTO,
-        creencias={"habilidades": faltantes},
+        Accion.SIGUIENTE_FASE,
+        {"habilidades": _faltantes_desconocido(habilidades)},
         omitidos=("habilidades",) if propuesta.get("omitio") else (),
     )
 

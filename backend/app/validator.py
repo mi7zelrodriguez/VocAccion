@@ -5,6 +5,7 @@ niveles a 0..4 y sanitiza el texto libre (que nunca entra a Prolog).
 """
 
 import math
+import re
 import unicodedata
 from typing import Any
 
@@ -27,6 +28,18 @@ VALORES_CHIP: dict[str, frozenset[str]] = {
 CHIP_NIVEL = "nivel"
 # Categorías Unicode de control y formato (incluye caracteres invisibles como U+200B).
 CATEGORIAS_CONTROL = frozenset({"Cc", "Cf"})
+# Datos personales que nunca salen hacia Gemini (ARQUITECTURA, «Gemini dentro de LangGraph»).
+# El orden importa: correo, teléfonos y luego DNI (8 dígitos) y cualquier número largo.
+DATOS_PERSONALES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[correo]"),
+    (re.compile(r"\+\d[\d\s-]{7,}\d"), "[telefono]"),
+    (re.compile(r"(?<!\d)9\d{2}[\s-]?\d{3}[\s-]?\d{3}(?!\d)"), "[telefono]"),
+    # Fijo peruano: 01 6195000, (01) 619-5000, 044-123456. Empieza por 0, así que no toma un
+    # nivel ni un año.
+    (re.compile(r"(?<!\d)\(?0\d{1,2}\)?[\s-]?\d{3}[\s-]?\d{3,4}(?!\d)"), "[telefono]"),
+    (re.compile(r"(?<!\d)\d{8}(?!\d)"), "[dni]"),
+    (re.compile(r"(?<!\d)\d{9,}(?!\d)"), "[telefono]"),
+)
 
 
 def sanitizar_texto(texto: Any) -> str | None:
@@ -120,6 +133,73 @@ def validar_extraccion(fase: str, crudo: Any) -> dict[str, Any]:
     if validador is None:
         raise ErrorValidacion("fase sin extractor")
     return validador(crudo if isinstance(crudo, dict) else {})
+
+
+# --- Extracción combinada (CONTRATO §5, T06) ---
+
+FASE_INTERESES = "INTERESES"
+FASE_HABILIDADES = "HABILIDADES"
+FASE_CONTEXTO = "CONTEXTO"
+
+
+def validar_combinada(crudo: Any) -> dict[str, Any]:
+    """Extracción combinada solo con datos válidos: cada porción pasa por su lista blanca."""
+    crudo = crudo if isinstance(crudo, dict) else {}
+    contexto = crudo.get("contexto") if isinstance(crudo.get("contexto"), dict) else {}
+    intereses = _intereses({"intereses_detectados": crudo.get("intereses")})
+    habilidades = _habilidades({"habilidades_detectadas": crudo.get("habilidades")})
+    metas_y_contexto = _contexto(contexto)
+    return {
+        "intereses": intereses["intereses_detectados"],
+        "habilidades": habilidades["habilidades_detectadas"],
+        "contexto": {
+            clave: metas_y_contexto[clave] for clave in ("metas", "formacion", "movilidad")
+        },
+        **_comunes(crudo),
+    }
+
+
+def _con_marcador(item: dict[str, Any]) -> bool:
+    """Mención con intensidad explícita (o sin experiencia): la única que registra un secundario."""
+    return item.get("nivel") is not None or item.get("sin_experiencia") is True
+
+
+def porcion(fase: str, combinada: dict[str, Any], es_de_fase: bool) -> dict[str, Any]:
+    """Porción de un especialista (forma de T04). Un secundario no recibe omisión ni
+    ambigüedades, y en intereses y habilidades solo menciones con marcador explícito."""
+    validada = validar_combinada(combinada)
+    comunes = (
+        {k: validada[k] for k in ("ambiguedades", "omitido_explicitamente")}
+        if es_de_fase
+        else {"ambiguedades": [], "omitido_explicitamente": False}
+    )
+    if fase == FASE_INTERESES:
+        items = [i for i in validada["intereses"] if es_de_fase or _con_marcador(i)]
+        return {"intereses_detectados": items, **comunes}
+    if fase == FASE_HABILIDADES:
+        items = [i for i in validada["habilidades"] if es_de_fase or _con_marcador(i)]
+        return {"habilidades_detectadas": items, **comunes}
+    if fase == FASE_CONTEXTO:
+        return {**validada["contexto"], **comunes}
+    raise ErrorValidacion("fase sin extractor")
+
+
+def hay_registro(fase: str, porcion_fase: dict[str, Any]) -> bool:
+    """La porción trae algo que registrar (decide si corre un agente secundario)."""
+    if fase == FASE_CONTEXTO:
+        return bool(porcion_fase["metas"]) or NO_INDICA not in (
+            porcion_fase["formacion"],
+            porcion_fase["movilidad"],
+        )
+    clave = "intereses_detectados" if fase == FASE_INTERESES else "habilidades_detectadas"
+    return bool(porcion_fase[clave])
+
+
+def filtrar_datos_personales(texto: str) -> str:
+    """Sustituye correos, teléfonos y DNI antes de enviar el texto fuera del servidor."""
+    for patron, reemplazo in DATOS_PERSONALES:
+        texto = patron.sub(reemplazo, texto)
+    return texto
 
 
 def validar_chip(chip: Any) -> tuple[str, str | int | None] | None:
