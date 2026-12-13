@@ -17,6 +17,9 @@
 # Scripts de PowerShell con CRLF
 *.ps1 text eol=crlf
 
+# Scripts de bash: siempre LF
+*.sh text eol=lf
+
 # Binarios
 *.png binary
 *.jpg binary

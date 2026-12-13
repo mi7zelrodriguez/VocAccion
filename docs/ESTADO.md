@@ -2,7 +2,7 @@
 
 **Fuente de verdad del estado.** Vive en el repo y se actualiza **siempre, antes del commit** de cada ticket. Tras el push se copia a mano al Proyecto de Claude, reemplazando la copia anterior. Regla completa en `FLUJO.md`, sección 4.
 
-**Última sincronización:** T08 CERRADO · 2026-12-13
+**Última sincronización:** T09 CERRADO · 2026-12-13
 
 **Estados:** `PENDIENTE` · `EN CURSO` · `EN REVISIÓN` · `CAMBIOS` · `CERRADO`
 
@@ -18,14 +18,14 @@
 | T05b | Completar habilidades | CERRADO | ligera | 2 |
 | T07 | Robustez, seguridad y observabilidad | CERRADO | ligera | 2 |
 | T08 | Frontend final y reinicio | CERRADO | ligera + humana | 2 + extra |
-| T09 | Empaquetado y documentación | PENDIENTE | ligera | — |
+| T09 | Empaquetado y documentación | CERRADO | ligera + humana | 1 |
 | T10 | Evaluación y cierre | PENDIENTE | completa | — |
 
 ## Ticket actual
-Ninguno en curso. Siguiente: T09 (Empaquetado y documentación).
+Ninguno en curso. Siguiente: T10 (Evaluación y cierre).
 
 ## Deuda técnica abierta
-- MENOR · T00 · `PYTHON_MINIMO` vive en `scripts/verificar_entorno.py` y no en `settings.py` (justificado: se comprueba antes de importar settings).
+- MENOR · T10 · `PYTHON_MINIMO` vive en `scripts/verificar_entorno.py` y no en `settings.py` (justificado: se comprueba antes de importar settings). Desde T09 el mínimo 3.11 también está en `scripts/arrancar.ps1` y `scripts/arrancar.sh` (comprobación antes de crear `.venv`, con comentarios que remiten de un sitio a otro).
 - MENOR · T01 · Fuentes más sólidas para Enfermería (solo plan de estudios), Comunicación (UNICA, Ica) y Diseño (UTP, Lima, sin fecha visible); tras T02, si sobra tiempo.
 - MENOR · T10 · limitación del respaldo (GEMINI_MODE=off) · (T04 R9) El extractor de respaldo no distingue dudas ni frases rebuscadas: «no sé si me gusta la química» da 3, «no dibujo nada bien pero me gusta» da 0 y «nada más» como respuesta a una aclaración de nivel da 0 (la frase de cierre solo se aplica sin pendiente). En `live` lo cubre Gemini; queda en `off` y en caídas. Revisar también los chips de aclaración.
 - MENOR · T10 · limitación del respaldo (GEMINI_MODE=off) · (T04 R11) Matices dentro de una misma área: gana la última mención con nivel, así que «me gusta la química y la biología no» da `ciencias_naturales 0`, «las finanzas no, los negocios sí» da `gestion 0` y «me gusta la química pero no tanto» da 3 (el «no tanto» queda en otra cláusula). En `live` lo cubre Gemini; queda en `off` y en caídas, con chips.
@@ -34,14 +34,10 @@ Ninguno en curso. Siguiente: T09 (Empaquetado y documentación).
 - MENOR · T10 · (T06 R12) En las preguntas (no en resultados) siguen pasando la guardia «Admin de Empresas», «media docena» y dinero sin cifra («dineral», «billetes»). Opcional, junto a R10: `admin\b` en el alias de administración, «docena» en numerales y «dineral» y «billete(s)» en dinero.
 - MENOR · T10 · (prueba humana) (T05b) La caja de texto que se desplazaba tras "Nueva consulta" no se reprodujo; el arreglo del desborde (D87) es un candidato, no una causa probada. Observarlo en la prueba con personas.
 - MENOR · T10 · Turnos que registran en varias dimensiones siguen lanzando un `swipl` por agente (reducido en T07, D95).
-- MENOR · T09 · (T07 R6) Un valor no booleano en `LANGSMITH_TRACING` o equivalentes impide arrancar; documentarlo en el README.
 - MENOR · T10 · (T07 R7) El bucle de espera del test de cancelación no tiene timeout; se colgaría en lugar de fallar.
 - MENOR · T10 · (T05b, T08) La comprobación de navegador usa playwright-core fuera del repo (D63); pasos manuales en `traspasos/T08-cierre.md`.
 - MENOR · T10 · (T08) Sin prueba automática de `app.js` (no hay runner de JavaScript en el repo).
-- MENOR · T09 · limitación conocida · (T08) `Retry-After` es fijo (la ventana entera, 60 s), aunque la primera marca venza antes; el valor exacto exige que `Limitador` lo calcule.
 - MENOR · T10 · El log del redactor no registra si la guardia rechazó el texto; añadirlo antes de medir y aflojar R10/R12.
-- MENOR · T09 · Los comandos de los cierres usaban sintaxis cmd (`%TEMP%`); README y scripts en PowerShell.
-- MENOR · T09 · Limitaciones: Firefox y Safari sin probar; grupos de empate separados (con dos pares, A–B y C–D, el frontend uniría C al primer grupo; en navegadores sin `::details-content`, "Cómo lo pensé" abre sin transición).
 - MENOR · T10 · Tras un 429 o un fallo de red, el mensaje enviado no se ve hasta pulsar "Reintentar"; tras un 404 se pierde. Opción: dejar la burbuja atenuada.
 - MENOR · v1.1 · Redacción de resultados por Gemini con guardia de lista blanca (carreras del catálogo y cifras de resultados) y más libertad en la conversación.
 
@@ -49,9 +45,9 @@ Ninguno en curso. Siguiente: T09 (Empaquetado y documentación).
 (ninguno)
 
 ## Última sesión
-2026-12-13 · T08 · CERRADO (revisión APROBADO, ronda 2 + verificación V2). 404 por TTL, 429 con espera y `Retry-After`, aviso visible en todas las vistas, textos de resultados, consulta guardada a todo el alto y caja que se vacía al enviar.
-Verificado: pytest 787 passed (off y mock); ruff limpio; flujo en Edge (escritorio y móvil emulado) sin errores de JavaScript. Firefox y Safari sin probar.
-Siguiente: T09.
+2026-12-13 · T09 · CERRADO. Scripts de arranque (PowerShell y bash), README, `docs/DECISIONES.md` y paso de CI que prueba el arranque.
+Verificado: pytest 787, ruff limpio, `arrancar -SoloComprobar` en PS 5.1, CI verde, clon limpio en ruta con espacios siguiendo solo el README con flujo completo en Edge (off).
+Siguiente: T10.
 
 ## Mapa del código
 
@@ -60,11 +56,11 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | Ruta | Responsabilidad | Ticket | Estado |
 |---|---|---|---|
 | `scripts/verificar_entorno.py` | Comprueba Python, swipl, git, clave y modelo; T07: aviso de trazado externo (lee `settings.trazado_externo`) | T00, T07 | ESTABLE |
-| `.github/workflows/ci.yml` | Corre `ruff`, `pytest` y `verificar_entorno.py --sin-red` (Python 3.13, SWI-Prolog por PPA) | T00 | ESTABLE |
+| `.github/workflows/ci.yml` | Corre `ruff`, `pytest`, `verificar_entorno.py --sin-red` y `arrancar.sh --solo-comprobar` (Python 3.13, SWI-Prolog por PPA); T09: paso de arranque | T00, T09 | ESTABLE |
 | `requirements.txt`, `.env.example` | Dependencias ancladas (T03: `langgraph-checkpoint`, `aiosqlite`) y variables de entorno (T03: `RUTA_SESIONES`, `RECURSION_LIMIT`) | T00, T03 | ESTABLE |
 | `requirements-dev.txt` | Dependencias de desarrollo y CI ancladas (`pytest`, `pytest-asyncio`, `ruff`) | T00 | ESTABLE |
 | `pyproject.toml` | Configuración de `ruff` y `pytest` (imports `backend.app.*` desde la raíz; `testpaths` incluye `prolog/tests`) | T00, T02 | ESTABLE |
-| `.gitignore`, `.gitattributes` | Archivos ignorados (secretos, SQLite, temporales, `traspasos/`) y finales de línea LF (T05: `*.woff2 binary`; `*.sqlite-wal` y `*.sqlite-shm` ignorados) | T00, T05 | ESTABLE |
+| `.gitignore`, `.gitattributes` | Archivos ignorados (secretos, SQLite, temporales, `traspasos/`) y finales de línea LF (T05: `*.woff2 binary`; `*.sqlite-wal` y `*.sqlite-shm` ignorados; T09: `*.sh` LF) | T00, T05, T09 | ESTABLE |
 | `backend/tests/test_humo.py` | Humo: imports, estructura de carpetas, `.env.example`, versiones exactas | T00 | ESTABLE |
 | `scripts/evaluar_frases.py` | Mide el extractor con las 20 frases (`--modo live\|mock\|off`, N/20) y, con `--guardar-dorados`, escribe en `mock_gemini.json` solo las respuestas correctas de `live` (D84) | T06 | ESTABLE |
 | `scripts/exportar_grafo.py` | Regenera `docs/grafo.md` desde el grafo compilado (`get_graph(xray=True)`) | T03 | ESTABLE |
@@ -113,7 +109,8 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `backend/app/fases.py` | `Fase`, `Accion` y `ORDEN_FASES`, módulo neutral para grafo y servicios | T07 | CREADO |
 | `backend/app/sesiones.py` | `Sesiones` (candados, turno, TTL), `CheckpointerPrivado` y `limpiar_estado` (sin texto en disco), `Limitador` | T07 | CREADO |
 | `scripts/medir_latencia.py` | p50 y p95 por turno y por nodo con N flujos en proceso | T07 | CREADO |
-| `scripts/arrancar.ps1`, `scripts/arrancar.sh`, `README.md` | Arranque en un paso y guía de instalación | T09 | PLANEADO |
+| `scripts/arrancar.ps1`, `scripts/arrancar.sh`, `README.md` | Arranque en un paso (comprueba swipl y Python, `.venv`, `.env`, `verificar_entorno`, uvicorn en el puerto de CORS; `-SoloComprobar` / `--solo-comprobar`) y guía de instalación | T09 | ESTABLE |
+| `docs/DECISIONES.md` | Una página con las decisiones de arquitectura clave; la lista completa sigue en `ESTADO.md` | T09 | ESTABLE |
 
 ## Decisiones
 
@@ -223,3 +220,6 @@ Una línea por decisión: `ID · fecha · ticket · decisión — motivo`.
 - D102 · 2026-12-13 · T08 · La prueba con una persona ajena se traslada a las pruebas con personas reales de T10 — no bloquear T09.
 - D103 · 2026-12-13 · T08 · Medición en live (A10): 5 llamadas del redactor, todas ok con el modelo principal y en el primer intento; el log no registra el rechazo de la guardia, así que la tasa de plantillas queda para T10 — no afirmar lo que no se midió.
 - D104 · 2026-12-13 · T08 · Entrega v1.0 con 5 carreras. Después de T10: T11, catálogo de todas las carreras de la UNS (fuentes en PDF; un Opus propone y otro Opus valida en un chat aparte, con comprobación automática de URL y cita de página; posible revisión de áreas y habilidades en CONTRATO), y T12, búsqueda web solo para el contexto, con hechos marcados «no verificado» y nunca en el núcleo vocacional — no arriesgar la entrega.
+- D105 · 2026-12-13 · T09 · Arranque en un paso con `scripts/arrancar.ps1` (solo ASCII; PowerShell 5.1 y 7) y `scripts/arrancar.sh` (Linux y Git Bash): comprueban swipl y Python ≥ 3.11 antes de crear `.venv`, instalan requirements, copian `.env` solo si falta, ejecutan `verificar_entorno` y lanzan uvicorn en 127.0.0.1 con el puerto del primer origen CORS localhost; `-SoloComprobar` / `--solo-comprobar`, que la CI ejecuta — reproducibilidad sin Docker (D18).
+- D106 · 2026-12-13 · T09 · README con comandos en PowerShell, «Problemas frecuentes», limitaciones conocidas y trabajo futuro (v1.1, T11, T12; D104); `docs/DECISIONES.md` resume en una página las decisiones clave y remite a ESTADO — la documentación que exigen los criterios de producción local.
+- D107 · 2026-12-13 · T09 · No hay lockfile de dependencias transitivas; queda como limitación documentada (cierra lo que D15 dejó abierto) — plazo.

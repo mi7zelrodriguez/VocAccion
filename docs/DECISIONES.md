@@ -1,0 +1,38 @@
+# Decisiones de arquitectura
+
+Resumen de las decisiones que dan forma al sistema. La lista completa, con fecha y ticket, está en [ESTADO.md](ESTADO.md), sección «Decisiones».
+
+## Quién decide
+
+- **D01** · Prolog decide; Gemini solo traduce y redacta. Motivo: trazabilidad y explicabilidad.
+- **D04** · El sistema funciona con `GEMINI_MODE=off`. Motivo: respaldo ante fallos de la API.
+
+## Agentes y repositorio
+
+- **D02** · LangGraph multiagente: tres especialistas como subgrafos y un integrador supervisor determinista, sin LLM. Motivo: estabilidad y requisito del curso (pendiente de confirmar con el docente).
+- **D03** · Sin `langgraph-supervisor`. Motivo: su repositorio indica que ya no se mantiene activamente.
+- **D08** · Un solo repositorio, con backend y frontend desacoplados por la API. Motivo: un equipo y 7 días; dos repositorios duplicarían CI, CORS y versionado.
+
+## Núcleo Prolog
+
+- **D32** · `evaluar_contexto/5` trata meta, formación y movilidad por separado. Motivo: antes, si faltaba un dato desaparecía todo el contexto.
+- **D33** · Salida de líneas fijas (`CARRERA`, `VOCACIONAL`, `TRAZA`, `CONTEXTO`, `FUENTE`). Motivo: nombres y fuentes llegan de Prolog, sin duplicar el catálogo en el backend.
+- **D34** · Un error de carga o ejecución de `swipl` nunca termina con código 0. Motivo: distinguir un fallo de un resultado vacío.
+
+## Estado y API
+
+- **D38** · Checkpointer SQLite con msgpack estricto. Motivo: al leer solo deserializa tipos seguros.
+- **D41** · Toda respuesta de error es `{"detalle": <texto fijo>}`; un fallo de Prolog es 200 con mensaje amable. Motivo: el estudiante nunca ve una traza ni su texto reflejado.
+
+## Lenguaje (Gemini)
+
+- **D79** · Una sola llamada al extractor por mensaje, con esquema combinado; cada especialista valida su porción. Motivo: no repreguntar y cuidar la cuota gratuita.
+- **D80** · `decidir()` salta las fases ya cubiertas y solo se pide lo que falta. Motivo: no repetir preguntas.
+- **D83** · Resultados y aviso usan siempre plantilla; Gemini redacta solo las preguntas, tras una guardia. Motivo: una lista negra nunca es completa y los resultados no pueden llevar invenciones.
+
+## Privacidad, seguridad y observabilidad
+
+- **D91** · El checkpoint nunca guarda el texto del estudiante (`durability="exit"`, limpieza antes de escribir y `secure_delete`). Motivo: la durabilidad sola lo guardaba si un nodo fallaba o se cancelaba la petición.
+- **D93** · Límites de tamaño y de tasa, UTF-8 validado y CORS solo para localhost. Motivo: criterios de producción local.
+- **D94** · Logs `clave=valor` con `trace_id`, sin texto del estudiante; trazado externo apagado por defecto. Motivo: observar sin enviar ni guardar conversaciones.
+- **D95** · Plazo total de IA por turno y `swipl` solo si el turno registra algo. Motivo: latencia y cuota.

@@ -49,3 +49,6 @@ jobs:
 
       - name: Verificar entorno (sin red)
         run: python scripts/verificar_entorno.py --sin-red
+
+      - name: Probar el script de arranque (sin lanzar el servidor)
+        run: bash scripts/arrancar.sh --solo-comprobar
