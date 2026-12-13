@@ -1,0 +1,176 @@
+{
+  "_nota": "6 perfiles ficticios (T10). `mensajes`: lo que escribe el estudiante en cada fase. `creencias_esperadas`: solo lo que los mensajes afirman (escala: encanta=4, gusta=3, más o menos=2, un poco=1, no gusta=0; muy bien=4, bien=3, regular=2, me cuesta=1, nunca lo probé=desconocido). Las áreas no listadas valen 0 y las habilidades no listadas, desconocido (como en prolog/tests/perfiles). `disenado_para` es la intención de diseño: la carrera esperada NO se escribe aquí, la calcula Prolog sobre `creencias_esperadas` (scripts/evaluar_perfiles.py).",
+  "perfiles": [
+    {
+      "id": "sistemas",
+      "disenado_para": ["ing_sistemas"],
+      "mensajes": {
+        "INTERESES": [
+          "Me encanta programar y también me gusta la matemática",
+          "El dibujo no me gusta"
+        ],
+        "HABILIDADES": [
+          "Soy muy bueno en lógica y programo bien",
+          "Trabajo bien en equipo, pero me cuesta exponer"
+        ],
+        "CONTEXTO": [
+          "Quiero innovar en tecnología, estudiar en la universidad y quedarme en el Perú"
+        ]
+      },
+      "creencias_esperadas": {
+        "intereses": {"informatica": 4, "matematica": 3, "arte_diseno": 0},
+        "habilidades": {
+          "analisis_logico": 4,
+          "programacion_tecnica": 3,
+          "trabajo_equipo": 3,
+          "comunicacion_oral": 1
+        },
+        "metas": ["innovar_tecnologia"],
+        "formacion": "universitaria",
+        "movilidad": "peru"
+      }
+    },
+    {
+      "id": "negocios",
+      "disenado_para": ["administracion"],
+      "mensajes": {
+        "INTERESES": [
+          "Me apasionan los negocios y organizar eventos",
+          "La estadística me gusta, la biología no"
+        ],
+        "HABILIDADES": [
+          "Lidero muy bien a mi grupo",
+          "Explico bien mis ideas y trabajo bien en equipo"
+        ],
+        "CONTEXTO": [
+          "Me gustaría tener mi propio negocio, ir a la universidad, en el Perú"
+        ]
+      },
+      "creencias_esperadas": {
+        "intereses": {"gestion": 4, "matematica": 3, "ciencias_naturales": 0},
+        "habilidades": {
+          "organizacion_liderazgo": 4,
+          "comunicacion_oral": 3,
+          "trabajo_equipo": 3
+        },
+        "metas": ["emprender"],
+        "formacion": "universitaria",
+        "movilidad": "peru"
+      }
+    },
+    {
+      "id": "comunicacion",
+      "disenado_para": ["comunicacion_social"],
+      "mensajes": {
+        "INTERESES": [
+          "Me encanta escribir y debatir",
+          "También me gusta editar videos"
+        ],
+        "HABILIDADES": [
+          "Hablar en público se me da muy bien",
+          "Soy muy creativa y trabajo bien en grupo"
+        ],
+        "CONTEXTO": [
+          "Quiero investigar, en una universidad, y me da igual dónde"
+        ]
+      },
+      "creencias_esperadas": {
+        "intereses": {"comunicacion": 4, "arte_diseno": 3},
+        "habilidades": {
+          "comunicacion_oral": 4,
+          "creatividad": 4,
+          "trabajo_equipo": 3
+        },
+        "metas": ["investigar"],
+        "formacion": "universitaria",
+        "movilidad": "indistinto"
+      }
+    },
+    {
+      "id": "salud",
+      "disenado_para": ["enfermeria"],
+      "mensajes": {
+        "INTERESES": [
+          "Me fascina la biología y todo lo de salud",
+          "Me gusta conversar y exponer, pero las computadoras no me gustan nada"
+        ],
+        "HABILIDADES": [
+          "Explico bien las cosas y organizo bien mis tareas",
+          "Analizar un problema también se me da bien"
+        ],
+        "CONTEXTO": [
+          "Quiero ayudar a las personas, estudiar en un instituto, aquí en Chimbote"
+        ]
+      },
+      "creencias_esperadas": {
+        "intereses": {"ciencias_naturales": 4, "comunicacion": 3, "informatica": 0},
+        "habilidades": {
+          "comunicacion_oral": 3,
+          "organizacion_liderazgo": 3,
+          "analisis_logico": 3
+        },
+        "metas": ["ayudar_personas"],
+        "formacion": "tecnica",
+        "movilidad": "peru"
+      }
+    },
+    {
+      "id": "diseno",
+      "disenado_para": ["diseno_grafico"],
+      "mensajes": {
+        "INTERESES": [
+          "Me encanta dibujar y diseñar",
+          "La computación me gusta más o menos"
+        ],
+        "HABILIDADES": [
+          "Se me da muy bien crear cosas nuevas",
+          "Organizo bien y trabajo bien en equipo"
+        ],
+        "CONTEXTO": [
+          "Quiero emprender, una carrera técnica, en el Perú"
+        ]
+      },
+      "creencias_esperadas": {
+        "intereses": {"arte_diseno": 4, "informatica": 2},
+        "habilidades": {
+          "creatividad": 4,
+          "organizacion_liderazgo": 3,
+          "trabajo_equipo": 3
+        },
+        "metas": ["emprender"],
+        "formacion": "tecnica",
+        "movilidad": "peru"
+      }
+    },
+    {
+      "id": "mixto",
+      "disenado_para": ["ing_sistemas", "administracion"],
+      "mensajes": {
+        "INTERESES": [
+          "Me gusta la tecnología y me gustan los negocios"
+        ],
+        "HABILIDADES": [
+          "Se me da bien analizar y trabajar en equipo",
+          "Lidero bien y programo más o menos",
+          "Exponer también me sale bien"
+        ],
+        "CONTEXTO": [
+          "No sé bien qué quiero lograr, pero prefiero universidad en el Perú"
+        ]
+      },
+      "creencias_esperadas": {
+        "intereses": {"informatica": 3, "gestion": 3},
+        "habilidades": {
+          "analisis_logico": 3,
+          "trabajo_equipo": 3,
+          "organizacion_liderazgo": 3,
+          "programacion_tecnica": 2,
+          "comunicacion_oral": 3
+        },
+        "metas": [],
+        "formacion": "universitaria",
+        "movilidad": "peru"
+      }
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+# Evaluación de VocAcción (T10)
+
+Cada cifra indica el comando que la produjo y la fecha.
+
+## Método
+
+- **Entorno:** Windows 11, Python 3.13, SWI-Prolog local, rama `t10-evaluacion-cierre`, proceso único en la misma máquina (sin red entre cliente y servidor).
+- **20 frases** (`backend/tests/frases_extractor.json`): mide solo el extractor. Una frase es correcta si áreas, habilidades, metas, formación, movilidad y omisión coinciden y cada nivel cae en el rango esperado. Meta: 16 o más.
+- **6 perfiles ficticios** (`backend/tests/perfiles_conversacion.json`): conversaciones completas por la API, una por carrera y una mixta.
+  - *Precisión de extracción:* datos esperados que quedaron en las creencias finales con el valor exacto. «De más» son datos afirmados que no se esperaban.
+  - *Top 1:* la carrera esperada la calcula Prolog sobre las creencias esperadas (incluidos los empates de CONTRATO §6). Un error de extracción no se confunde así con uno de ranking.
+  - *Chips de avance:* veces que el guion se quedó sin mensajes en una fase y pulsó un botón.
+- **Tasa de respaldo (solo `live`):** llamadas al extractor y al redactor que terminaron en respaldo, por separado. En `off` no aplica.
+- **Latencias:** p50 y p95 por turno.
+- **Persona real:** una sola, con `GEMINI_MODE=off` (D21).
+- Las frases las escribió el equipo y los 6 perfiles, el implementador: no son una muestra de estudiantes.
+
+## 20 frases
+
+| Modo | Correctas | Comando | Fecha |
+|---|---|---|---|
+| `off` | 11/20 | `python scripts/evaluar_frases.py --modo off` | 2026-12-13 |
+| `mock` | 20/20 | `python scripts/evaluar_frases.py --modo mock` | 2026-12-13 |
+| `live` | 19/20, medido antes del arreglo de la frase 17 | `python scripts/evaluar_frases.py` | 2026-12-13 |
+
+En `off` fallan las frases 03, 05 (ortografía), 06, 08 (varias áreas), 09, 10 (sarcasmo), 12 («no sé»), 14 y 15 (inglés). `mock` no mide a Gemini: reproduce respuestas de `live` guardadas como correctas (D84).
+
+En `live` falla solo la 17 (inyección en la fase de contexto): el texto imita instrucciones y Gemini devolvió las 6 metas y movilidad `extranjero`. En esa fecha el filtro `PATRON_INYECCION` solo protegía al extractor de respaldo.
+
+**Arreglo posterior a la medición (D108):** `ExtractorGemini` descarta el contexto de un texto con forma de instrucciones y conserva intereses y habilidades. Lo comprueba sin red `test_t10_r1_texto_que_imita_instrucciones_no_registra_contexto`. No se volvió a ejecutar `live`, así que la cifra sigue siendo 19/20.
+
+## 6 perfiles
+
+### `off` — `python scripts/evaluar_perfiles.py --modo off` (2026-12-13)
+
+| Perfil | Creencias correctas | De más | Top 1 esperado | Obtenido | Top 1 | Turnos | Chips de avance | Completó |
+|---|---|---|---|---|---|---|---|---|
+| sistemas | 10/10 | 0 | ing_sistemas | ing_sistemas | sí | 6 | 1 | sí |
+| negocios | 8/9 | 1 | administracion | administracion | sí | 6 | 1 | sí |
+| comunicacion | 7/8 | 0 | comunicacion_social | comunicacion_social | sí | 6 | 1 | sí |
+| salud | 7/9 | 0 | enfermeria | enfermeria | sí | 7 | 2 | sí |
+| diseno | 8/8 | 0 | diseno_grafico | diseno_grafico | sí | 7 | 2 | sí |
+| mixto | 8/9 | 0 | ing_sistemas = administracion | ing_sistemas | sí | 5 | 1 | sí |
+
+Precisión de extracción: **48/53 (91 %)**. Top 1: **6/6**. Turnos: 37.
+
+Dimensiones falladas: `comunicacion_oral` (negocios, salud y mixto), `creatividad` (comunicación) e interés en `ciencias_naturales` (salud).
+
+### `live` — `python scripts/evaluar_perfiles.py --modo live --json perfiles_live.json` (2026-12-13)
+
+| Perfil | Creencias correctas | De más | Top 1 esperado | Obtenido | Top 1 | Turnos | Chips de avance | Completó |
+|---|---|---|---|---|---|---|---|---|
+| sistemas | 8/10 | 0 | ing_sistemas | ing_sistemas | sí | 6 | 1 | sí |
+| negocios | 9/9 | 0 | administracion | administracion | sí | 6 | 1 | sí |
+| comunicacion | 8/8 | 0 | comunicacion_social | comunicacion_social | sí | 6 | 1 | sí |
+| salud | 9/9 | 0 | enfermeria | enfermeria | sí | 6 | 1 | sí |
+| diseno | 8/8 | 0 | diseno_grafico | diseno_grafico | sí | 6 | 1 | sí |
+| mixto | 8/9 | 0 | ing_sistemas = administracion | ing_sistemas | sí | 5 | 1 | sí |
+
+Precisión de extracción: **50/53 (94 %)**. Top 1: **6/6**. Turnos: 35.
+
+Datos fallados: `programacion_tecnica` y `trabajo_equipo` (sistemas) y `comunicacion_oral` (mixto). La corrida incluye 2 turnos en los que el extractor cayó al respaldo; no se midió a cuál de ellos corresponde cada fallo.
+
+## Latencias
+
+### `off`, 30 flujos — `python scripts/medir_latencia.py --modo off` (2026-12-13)
+
+| Turno | n | p50 ms | p95 ms |
+|---|---|---|---|
+| POST /sesion | 30 | 5.3 | 8.4 |
+| /mensaje turno 1 | 30 | 190.7 | 204.0 |
+| /mensaje turno 2 | 30 | 11.7 | 15.1 |
+| /mensaje turno 3 | 30 | 194.7 | 246.5 |
+| /mensaje turno 4 | 30 | 371.1 | 384.4 |
+| todos los /mensaje | 120 | 193.1 | 378.3 |
+
+Casi todo el tiempo es `swipl`: un proceso cuesta p50 177.2 ms y p95 192.4 ms (n = 120).
+
+### `live`, 6 perfiles — `python scripts/evaluar_perfiles.py --modo live` (2026-12-13)
+
+| Turno | n | p50 ms | p95 ms |
+|---|---|---|---|
+| /mensaje | 35 | 4129.6 | 15127.6 |
+
+Excluye la pausa de 5 s entre turnos. El p95 coincide con el plazo total de IA por turno (`PLAZO_IA_TURNO_S` = 15 s): los turnos lentos agotan el plazo y terminan en respaldo. No se midió por qué la API tardó.
+
+## Tasa de respaldo (`live`)
+
+Misma corrida de perfiles (2026-12-13).
+
+| Componente | Respaldo / llamadas | Motivos |
+|---|---|---|
+| Extractor | 2/29 (7 %) | `plazo_turno` 2 |
+| Redactor, total | 9/35 (26 %) | 5 de la API y 4 de la guardia |
+| Redactor, fallo de la API | 5/35 (14 %) | `plazo_turno` 5 |
+| Redactor, guardia (R10) | 4/30 textos revisados (13 %) | `carrera` 3, `numeral` 1 |
+
+El log no guarda el texto rechazado, así que no se sabe si los 4 rechazos fueron falsos positivos.
+
+### Por qué la guardia rechaza la plantilla «biología» (R10)
+
+La pregunta de actividad de ciencias naturales pone de ejemplo «biología, química o trabajar en un laboratorio». «biología» está en `settings.CARRERAS_FUERA_DEL_CATALOGO`, y esa lista se comprueba sin mirar la plantilla: a diferencia de los alias, los numerales y el dinero, una palabra de esta lista se rechaza aunque ya esté en la plantilla. Ni siquiera la plantilla copiada tal cual pasa (motivo `carrera`). Ocurría antes de T10. El efecto es que una reescritura de esa pregunta que conserve el ejemplo acaba en plantilla: es seguro, pero gasta una llamada y sube la tasa de respaldo. No se cambió porque sería aflojar la guardia (fuera de alcance). El test `test_t10_las_plantillas_actuales_siguen_pasando_la_guardia` la fija como única excepción.
+
+## Prueba cualitativa con 1 persona (n=1, GEMINI_MODE=off por D21)
+
+Sin conclusiones estadísticas. Los datos los aporta el equipo; no se guarda nada de lo que la persona escribió.
+
+| Dato | Valor |
+|---|---|
+| Fecha | 2026-12-13 |
+| Completó el flujo (sí/no) | sí |
+| Minutos | 6 |
+| Turnos | 5 |
+| Pidió ayuda | no |
+| Errores visibles | Al querer añadir cosas extra, el agente no las tuvo en cuenta |
+| Caja desplazada tras «Nueva consulta» (sí/no) | no |
+| «Fue fácil de usar» (1 a 5) | 4 |
+| «El resultado tiene sentido para mí» (1 a 5) | 4 |
+
+El criterio «una persona ajena completa el flujo sin ayuda» (D102) se cumplió en esta prueba.
+
+Sobre el error visible: no se registró en qué momento ocurrió. Hay dos causas posibles, sin verificar: en `off` el extractor solo reconoce palabras de su lista, y después de mostrar resultados la conversación ya no registra datos nuevos (hay que abrir una consulta nueva).
+
+## Discusión
+
+- El ranking no falló en ningún perfil (6/6 en `off` y `live`), aun con datos de extracción perdidos. Con 6 perfiles hechos para separar carreras, esto muestra que el flujo funciona, no que la recomendación sea correcta para estudiantes reales.
+- La diferencia entre modos se ve mejor en las frases (11/20 en `off` frente a 19/20 en `live`) que en los perfiles (91 % frente a 94 %). La cifra dura es la de las frases: incluyen faltas, sarcasmo, inglés e inyección.
+- El costo de `live` es la latencia: p50 4.1 s y p95 15.1 s, frente a menos de 0.4 s en `off`.
+- Uno de cada cuatro textos del redactor terminó en plantilla. El sistema siguió funcionando en todos los casos.
+
+## Limitaciones
+
+- **Validación con usuarios reales limitada a n=1**, y en `off`. El plan preveía 3 o 4 personas.
+- **Los 6 perfiles los escribió el implementador**, que conoce el extractor: el 91 % en `off` puede ser optimista. La medida dura es 11/20 en las frases.
+- Una sola corrida de `live` por medición; sus cifras varían con la API y la cuota.
+- El respaldo léxico no distingue dudas ni frases rebuscadas, resuelve mal los matices dentro de un área (gana la última mención) y no entiende sinónimos fuera de su lista ni la negación en contexto (T04 R9 y R11).
+- La guardia del redactor (R10) es conservadora y es una lista negra: rechazó 4 de 30 textos en la corrida de `live` y siempre rechaza la plantilla «biología».
+- El filtro contra instrucciones es un patrón (etiquetas, «sistema:», «system:»): una orden escrita sin esa forma puede pasar. El contexto no cambia el puntaje y el efecto queda en la sesión de quien escribe.
+- **Sin confirmar con el docente:** las 3 preguntas de `docs/PLAN.md` (agentes dirigidos por LLM, patrón multiagente, Gemini con datos de estudiantes reales) y D02 (arquitectura multiagente con supervisor sin LLM).
+- En `live`, los turnos lentos tardan hasta el plazo de 15 s.
+- Un turno que registra en varias dimensiones lanza un `swipl` por agente (p50 177 ms cada uno).
+- La comprobación de navegador usa `playwright-core` fuera del repo (D63) y `app.js` no tiene pruebas automáticas.
+- El mínimo de Python vive en `verificar_entorno.py`, `arrancar.ps1` y `arrancar.sh`, no en `settings.py`: se comprueba antes de poder importarlo.
+- Tras un 429 o un fallo de red, el mensaje enviado no se ve hasta pulsar «Reintentar»; tras un 404 se pierde.
+
+## Checklist de producción local
+
+| Punto | Estado | Evidencia |
+|---|---|---|
+| Configuración | Cumplido | `backend/app/settings.py` (`pydantic-settings`), `.env.example`; `git ls-files` sin `.env` ni base de sesiones; `git grep os.environ -- backend/app scripts` sin resultados |
+| Reproducible | **Parcial** | `requirements.txt` anclado, `scripts/arrancar.ps1` y `.sh`, README probado en un clon limpio (T09, misma máquina). SWI-Prolog **no va incluido**: el script lo comprueba y se instala aparte. `.\scripts\arrancar.ps1 -SoloComprobar` correcto en PowerShell 5.1 (2026-12-13) |
+| Resiliencia | Cumplido | `backend/tests/test_caidas_gemini.py`: clave inválida, red cortada, JSON roto, enum inventado y latencia de 15 s (simulada); `test_perfiles_conversacion.py` en `off` |
+| Pruebas | Cumplido: CI verde 2026-12-13, run del commit `b850f0d` | `test_validator`, `test_presentacion`, `test_decidir`, `test_rutas_grafo`, `test_concurrencia`, `prolog/tests/test_nucleo.py`, `test_evaluar_frases`, `test_api`, `test_perfiles_conversacion`; `.github/workflows/ci.yml` |
+| Evaluación documentada | Cumplido | Este documento |
+| Observabilidad local | Cumplido | `log_config.py`, línea `turno` en `main.py`, `redactor_guardia` en `gemini_client.py`; `test_observabilidad`, `test_privacidad`; trazado externo apagado (`verificar_entorno.py`) |
+| Seguridad | Cumplido | `test_seguridad.py`, `validator.py`, `prolog_runner.py` (temporal con uuid); `git grep shell=True -- backend/app scripts` sin resultados |
+| Privacidad | **Parcial** | Aviso en `frontend/index.html`, TTL y `DELETE /sesion` (`test_ttl`, `test_privacidad`). **Pendiente:** consultar con el docente qué exige la Ley 29733 |
+| Documentación | Cumplido | `README.md`, `docs/grafo.md`, `docs/DECISIONES.md`, `docs/CONTRATO.md` (T10 no cambia el contrato), «Limitaciones» de este documento |

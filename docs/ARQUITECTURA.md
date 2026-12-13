@@ -100,7 +100,7 @@ class VocState(TypedDict, total=False):
 ## Observabilidad
 
 - `trace_id` (uuid4) por petición en un `ContextVar` (`log_config.py`), devuelto en `X-Trace-Id` y presente en todas las líneas de log.
-- Líneas `clave=valor`: `nodo= ms=` (nodos del grafo y pasos de cada subgrafo), `turno session_id= trace_id= fase= accion= ms_total= ia_estado= modelo= respaldo=`, `prolog_llamada ms= resultado=` y `gemini_llamada`. Nunca texto del estudiante ni fragmentos de extracción.
+- Líneas `clave=valor`: `nodo= ms=` (nodos del grafo y pasos de cada subgrafo), `turno session_id= trace_id= fase= accion= ms_total= ia_estado= modelo= respaldo=`, `prolog_llamada ms= resultado=`, `gemini_llamada` y, por cada texto del redactor de Gemini, `redactor_guardia accion= guardia=ok|rechazo motivo=` (categoría fija: `ninguno`, `vacio`, `largo`, `url`, `numeral`, `porcentaje`, `carrera` o `dinero`). Nunca texto del estudiante ni fragmentos de extracción.
 - Trazado externo (LangSmith) apagado; `verificar_entorno.py` avisa si está activo.
 - `scripts/medir_latencia.py --modo off|mock|live --n 30` da p50 y p95 por turno y por nodo a partir de esas líneas.
 
@@ -109,7 +109,7 @@ class VocState(TypedDict, total=False):
 - Middlewares ASGI en `main.py`, de fuera hacia dentro: traza (y último recurso del 500), CORS (`ORIGENES_CORS`), cuerpo (413 por encima de `MAX_BYTES_CUERPO`, 422 si no es UTF-8).
 - Límite de tasa en memoria, ventana deslizante de 60 s: por sesión en `/mensaje` y por IP en `POST /sesion` (429). Se pierde al reiniciar.
 - Plazo total de IA por turno (`PLAZO_IA_TURNO_S`, 15 s): agotado, las llamadas restantes van directo al respaldo.
-- El extractor de respaldo no registra contexto si el texto trae forma de instrucciones (`PATRON_INYECCION`: una etiqueta, «sistema:» o «system:»).
+- Ningún extractor (respaldo ni Gemini, T10) registra contexto si el texto trae forma de instrucciones (`PATRON_INYECCION`: una etiqueta, «sistema:» o «system:»); intereses y habilidades se conservan.
 - Textos de error fijos y sin eco (CONTRATO §6); `swipl` sin shell y temporales con uuid del servidor.
 
 ## Prolog modular
@@ -307,7 +307,7 @@ Principio: **Gemini es opcional para que el sistema funcione y valioso para que 
 Después de generar, comprobar automáticamente:
 - Criterio: **ante la duda, plantilla** (un falso positivo es aceptable; un falso negativo no). Se compara el texto normalizado (minúsculas, sin tildes).
 - Solo menciona carreras presentes en los resultados de Prolog: ningún nombre del catálogo fuera de ellos y, tras quitar los nombres exactos de las carreras de los resultados, ningún indicador de carrera (`settings.INDICADORES_DE_CARRERA`: «ingenier…», «licenciatur…», «carrera de/en», «técnico en», «estudiar») ni carrera común fuera del catálogo (`settings.CARRERAS_FUERA_DEL_CATALOGO`). Tampoco nombres alternativos de las 5 carreras del catálogo (`settings.ALIAS_CARRERAS`: «diseño gráfico», «diseñador/a», «comunicación social», «comunicador/a», «comunicación», «enfermero/a», «administrador/a», «sistemas», «ingeniero/a de sistemas»…) si la carrera no está en los datos de la acción, salvo que el mismo texto esté en la plantilla (p. ej. el área «Comunicación»). Efecto conocido: si la plantilla trae una de esas palabras (p. ej. «biología» en los ejemplos de ciencias naturales), esa acción siempre usa la plantilla. El redactor recibe solo la acción, la plantilla y los datos calculados (nombres del núcleo y avisos), nunca el texto del estudiante; no cambia chips, progreso ni resultados.
-- No contiene cifras que no estén en la plantilla o los datos: en dígitos, en palabras (`settings.CIFRAS_EN_PALABRAS` y la regex `settings.NUMERALES_EN_PALABRAS` para compuestos: veinti…, dieci…, …cientos, mil, millón), `%` ni palabras de dinero o porcentaje, incluida la jerga (`settings.PALABRAS_DE_DINERO`: soles, dólares, lucas, plata…).
+- No contiene cifras que no estén en la plantilla o los datos: en dígitos, en palabras (`settings.CIFRAS_EN_PALABRAS` y la regex `settings.NUMERALES_EN_PALABRAS` para compuestos: veinti…, dieci…, …cientos, mil, millón), `%` ni palabras de dinero o porcentaje, incluida la jerga (`settings.PALABRAS_DE_DINERO`: soles, dólares, lucas, plata, dineral, billetes…). Desde T10 también «docena(s)» cuenta como numeral, «admin» como alias de Administración, y un alias solo se perdona si está como palabra completa en la plantilla o los datos.
 - No supera el largo máximo y no contiene URLs.
 
 Si falla la comprobación, usar la plantilla. Los **números y el ranking siempre los pinta el frontend desde el JSON de Prolog**, no desde el texto de Gemini.

@@ -126,6 +126,8 @@ docs/           arquitectura, contrato, decisiones y catálogo
 
 ## Limitaciones conocidas
 
+Mediciones y lista completa en [docs/EVALUACION.md](docs/EVALUACION.md).
+
 - Navegadores: solo probado en Chromium (Edge de escritorio y móvil emulado). Sin probar en Firefox ni Safari.
 - El catálogo tiene 5 carreras.
 - Sin Gemini (`off`), la interpretación del texto es léxica: acierta 11 de 20 frases de referencia y no entiende la negación en contexto. Las opciones en pantalla son la vía fiable.
@@ -138,7 +140,6 @@ docs/           arquitectura, contrato, decisiones y catálogo
 
 ## Trabajo futuro
 
-- **T10:** evaluación con perfiles ficticios y personas reales.
 - **v1.1:** resultados redactados por Gemini, con una guardia de lista blanca.
 - **T11:** catálogo completo de carreras de la UNS.
 - **T12:** búsqueda web solo para el contexto, con los hechos marcados «no verificado» y nunca en el núcleo vocacional.

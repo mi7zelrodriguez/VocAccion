@@ -2,7 +2,7 @@
 
 **Fuente de verdad del estado.** Vive en el repo y se actualiza **siempre, antes del commit** de cada ticket. Tras el push se copia a mano al Proyecto de Claude, reemplazando la copia anterior. Regla completa en `FLUJO.md`, sección 4.
 
-**Última sincronización:** T09 CERRADO · 2026-12-13
+**Última sincronización:** T10 CERRADO · 2026-12-13
 
 **Estados:** `PENDIENTE` · `EN CURSO` · `EN REVISIÓN` · `CAMBIOS` · `CERRADO`
 
@@ -19,35 +19,34 @@
 | T07 | Robustez, seguridad y observabilidad | CERRADO | ligera | 2 |
 | T08 | Frontend final y reinicio | CERRADO | ligera + humana | 2 + extra |
 | T09 | Empaquetado y documentación | CERRADO | ligera + humana | 1 |
-| T10 | Evaluación y cierre | PENDIENTE | completa | — |
+| T10 | Evaluación y cierre | CERRADO | completa | 2 |
 
 ## Ticket actual
-Ninguno en curso. Siguiente: T10 (Evaluación y cierre).
+Ninguno. v1.0-final congelada (D111).
 
 ## Deuda técnica abierta
-- MENOR · T10 · `PYTHON_MINIMO` vive en `scripts/verificar_entorno.py` y no en `settings.py` (justificado: se comprueba antes de importar settings). Desde T09 el mínimo 3.11 también está en `scripts/arrancar.ps1` y `scripts/arrancar.sh` (comprobación antes de crear `.venv`, con comentarios que remiten de un sitio a otro).
 - MENOR · T01 · Fuentes más sólidas para Enfermería (solo plan de estudios), Comunicación (UNICA, Ica) y Diseño (UTP, Lima, sin fecha visible); tras T02, si sobra tiempo.
-- MENOR · T10 · limitación del respaldo (GEMINI_MODE=off) · (T04 R9) El extractor de respaldo no distingue dudas ni frases rebuscadas: «no sé si me gusta la química» da 3, «no dibujo nada bien pero me gusta» da 0 y «nada más» como respuesta a una aclaración de nivel da 0 (la frase de cierre solo se aplica sin pendiente). En `live` lo cubre Gemini; queda en `off` y en caídas. Revisar también los chips de aclaración.
-- MENOR · T10 · limitación del respaldo (GEMINI_MODE=off) · (T04 R11) Matices dentro de una misma área: gana la última mención con nivel, así que «me gusta la química y la biología no» da `ciencias_naturales 0`, «las finanzas no, los negocios sí» da `gestion 0` y «me gusta la química pero no tanto» da 3 (el «no tanto» queda en otra cláusula). En `live` lo cubre Gemini; queda en `off` y en caídas, con chips.
-- MENOR · T10 · limitación del respaldo (GEMINI_MODE=off) · El extractor de respaldo es léxico: no entiende sinónimos fuera de la lista ni la negación en contexto («no quiero emprender» registra la meta). La tabla frase → niveles de `test_extractor_respaldo.py` sirve de regresión; `scripts/evaluar_frases.py --modo off` da 11/20 (línea base del respaldo; T07, D96).
-- MENOR · T10 · (T06 R10) La guardia del redactor es muy conservadora: rechaza reescrituras fieles como «Cada uno de tus intereses cuenta», «Puedes nombrar uno o dos» o «Piensa en lo que te gustaría estudiar» («uno», «dos» y «estudiar»). No es inseguro, pero sube la tasa de `respaldo` del redactor en live: medirla en T10 y valorar acotar esas palabras.
-- MENOR · T10 · (T06 R12) En las preguntas (no en resultados) siguen pasando la guardia «Admin de Empresas», «media docena» y dinero sin cifra («dineral», «billetes»). Opcional, junto a R10: `admin\b` en el alias de administración, «docena» en numerales y «dineral» y «billete(s)» en dinero.
-- MENOR · T10 · (prueba humana) (T05b) La caja de texto que se desplazaba tras "Nueva consulta" no se reprodujo; el arreglo del desborde (D87) es un candidato, no una causa probada. Observarlo en la prueba con personas.
-- MENOR · T10 · Turnos que registran en varias dimensiones siguen lanzando un `swipl` por agente (reducido en T07, D95).
-- MENOR · T10 · (T07 R7) El bucle de espera del test de cancelación no tiene timeout; se colgaría en lugar de fallar.
-- MENOR · T10 · (T05b, T08) La comprobación de navegador usa playwright-core fuera del repo (D63); pasos manuales en `traspasos/T08-cierre.md`.
-- MENOR · T10 · (T08) Sin prueba automática de `app.js` (no hay runner de JavaScript en el repo).
-- MENOR · T10 · El log del redactor no registra si la guardia rechazó el texto; añadirlo antes de medir y aflojar R10/R12.
-- MENOR · T10 · Tras un 429 o un fallo de red, el mensaje enviado no se ve hasta pulsar "Reintentar"; tras un 404 se pierde. Opción: dejar la burbuja atenuada.
 - MENOR · v1.1 · Redacción de resultados por Gemini con guardia de lista blanca (carreras del catálogo y cifras de resultados) y más libertad en la conversación.
+- MENOR · v1.1 · Tras un 429 o un fallo de red, el mensaje enviado no se ve hasta pulsar "Reintentar"; tras un 404 se pierde. Opción: dejar la burbuja atenuada.
+- MENOR · v1.1 · (T06 R10) Guardia del redactor conservadora: 4 de 30 textos rechazados en la evaluación en live y la plantilla «biología» no pasa nunca (`CARRERAS_FUERA_DEL_CATALOGO` no mira la plantilla). La guardia de lista blanca la sustituye.
+- MENOR · v1.1 · (medido en la evaluación, prueba humana) Datos que la persona quiso añadir no se tuvieron en cuenta; causa sin verificar (respaldo léxico, o la fase de resultados ya no registra datos).
+
+### Limitaciones aceptadas (sin trabajo previsto; detalle en `docs/EVALUACION.md`)
+- Respaldo léxico (T04 R9 y R11): dudas, matices, sinónimos y negación en contexto; 11/20 en las frases.
+- Latencia en live: p95 15.1 s (plazo de IA del turno).
+- Un `swipl` por agente cuando un turno registra en varias dimensiones.
+- Comprobación de navegador con playwright-core fuera del repo (D63) y `app.js` sin pruebas automáticas.
+- `PYTHON_MINIMO` en `verificar_entorno.py`, `arrancar.ps1` y `arrancar.sh`: justificado, se comprueba antes de importar settings.
+
+Resuelto en T10: log de la guardia, R12, timeout del test de cancelación (T07 R7) y caja desplazada (T05b; no se reprodujo en la prueba humana).
 
 ## Bloqueos
-(ninguno)
+Ninguno bloquea el desarrollo. Pendiente humano: preguntas 1–3 al docente (`PLAN.md`), confirmar D02 y consultar la Ley 29733.
 
 ## Última sesión
-2026-12-13 · T09 · CERRADO. Scripts de arranque (PowerShell y bash), README, `docs/DECISIONES.md` y paso de CI que prueba el arranque.
-Verificado: pytest 787, ruff limpio, `arrancar -SoloComprobar` en PS 5.1, CI verde, clon limpio en ruta con espacios siguiendo solo el README con flujo completo en Edge (off).
-Siguiente: T10.
+2026-12-13 · T10 · CERRADO, ronda 2. La ronda 2 corrigió R1: en live, un texto con forma de inyección (frase 17) ya no registra contexto (D108).
+Cifras finales: pytest 823, ruff limpio, CI verde (`b850f0d`); frases off 11/20, mock 20/20, live 19/20 (antes de D108); perfiles off 48/53 y live 50/53, top 1 6/6; persona n=1 completó sin ayuda.
+Siguiente (humano): video, etiqueta `v1.0-final`, preguntas al docente y D02.
 
 ## Mapa del código
 
@@ -71,7 +70,7 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `prolog/contexto.pl` | `movilidad_ok/2`, `evaluar_contexto/5` (meta, formacion, movilidad) | T02 | ESTABLE |
 | `prolog/integrador.pl` | `base_vocacional/7` y `ejecutar_evaluacion/1` (salida D33 en UTF-8) | T02 | ESTABLE |
 | `prolog/tests/` | `perfiles/p1..p7.pl`, `esperado.json` y `test_nucleo.py` (pytest lanza `swipl` con el comando D34) | T02 | ESTABLE |
-| `backend/app/settings.py` | Configuración desde entorno y constantes (Prolog, API, grafo, textos de error; `ruta_sesiones`, `recursion_limit`; T04: constantes BDI y de presentación; T05: `DIR_FRONTEND`, `TIPOS_MIME_FRONTEND` con `.svg`, `.png` y `.webmanifest`; T06: constantes Gemini, guardia del redactor (`INDICADORES_DE_CARRERA`, `CARRERAS_FUERA_DEL_CATALOGO`, `ALIAS_CARRERAS`, `CIFRAS_EN_PALABRAS`, `NUMERALES_EN_PALABRAS`, `PALABRAS_DE_DINERO`), rutas del mock y `IaEstado`); T05b: `MAX_HABILIDADES_FORMULARIO`, `MAX_LARGO_ATOMO`; T07: cabecera de traza, tamaño, tasa, CORS, TTL, plazo de IA, `PATRON_INYECCION` y `trazado_externo` | T00→T06, T05b, T07 | ESTABLE |
+| `backend/app/settings.py` | Configuración desde entorno y constantes (Prolog, API, grafo, textos de error; `ruta_sesiones`, `recursion_limit`; T04: constantes BDI y de presentación; T05: `DIR_FRONTEND`, `TIPOS_MIME_FRONTEND` con `.svg`, `.png` y `.webmanifest`; T06: constantes Gemini, guardia del redactor (`INDICADORES_DE_CARRERA`, `CARRERAS_FUERA_DEL_CATALOGO`, `ALIAS_CARRERAS`, `CIFRAS_EN_PALABRAS`, `NUMERALES_EN_PALABRAS`, `PALABRAS_DE_DINERO`), rutas del mock y `IaEstado`); T05b: `MAX_HABILIDADES_FORMULARIO`, `MAX_LARGO_ATOMO`; T07: cabecera de traza, tamaño, tasa, CORS, TTL, plazo de IA, `PATRON_INYECCION` y `trazado_externo`; T10: R12 (`admin`, «docena», «dineral», «billete») y `MotivoRechazo` | T00→T06, T05b, T07, T10 | ESTABLE |
 | `backend/app/errores.py` | Jerarquía de excepciones propias (`ErrorVocAccion`, `ErrorProlog`, `ErrorGemini`, `ErrorValidacion`) | T03 | ESTABLE |
 | `backend/app/puertos.py` | Protocols (`Extractor`, `Redactor`, `EvaluadorProlog`), `ResultadoEvaluacion`, `ResultadoExtraccion`, `ResultadoRedaccion` y `Dependencias` (por defecto `ExtractorPalabrasClave` y `RedactorPlantillas`, import diferido) | T03→T06 | ESTABLE |
 | `backend/app/log_config.py` | Logging `clave=valor`, sin texto del estudiante; T07: contexto de la petición (`trace_id`, plazo, modelos) y `medido` para los nodos | T03, T07 | ESTABLE |
@@ -89,8 +88,8 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `backend/app/validator.py` | Lista blanca: `sanitizar_texto`, `validar_nivel` (clamp), `validar_extraccion`, `validar_chip`; T06: `validar_combinada`, `porcion`, `hay_registro`, `filtrar_datos_personales` (también fijos); T05b: `validar_formulario_habilidades` | T04→T06, T05b | ESTABLE |
 | `backend/app/extractor_respaldo.py` | `ExtractorPalabrasClave`: palabras clave, cláusulas, segmentos (y/e/ni), herencia y negación de marcadores; `analizar`, `es_frase_de_cierre`, `nivel_expresado`; T06: forma combinada (`extraer_todo`) y sinónimos de tecnología y emprender; T07: sin contexto si el texto imita instrucciones (`PATRON_INYECCION`) | T04→T06, T07 | ESTABLE |
 | `backend/app/templates.py` | Textos de respaldo por acción y fase, nombres visibles, avisos y `chips_disponibles`; T05: `etiquetas()`; T06: preguntas y chips solo de lo que falta, «Ya anoté: …», `RedactorPlantillas`; T05b: la pregunta de habilidades pide marcar el nivel; T07: usa `fases.py` | T04→T06, T05b, T07 | ESTABLE |
-| `backend/app/gemini_client.py` | `ClienteGemini` (reintento, modelo de respaldo, breaker, semáforo, timeouts), `TransporteGenai`, `ExtractorGemini` (esquema combinado, caché, filtro), `RedactorGemini` (guardia: alias de carreras, numerales, dinero, URLs, largo), `ExtractorMock`/`RedactorMock`, `crear_servicios_ia`; T07: plazo por turno, modelo usado y caché por hash | T06, T07 | ESTABLE |
-| `backend/tests/` | Tests unitarios, de grafo y de caída (T03: `test_prolog_runner`, `test_grafo`, `test_api`; T04: `test_atomos`, `test_validator`, `test_extractor_respaldo`, `test_decidir`, `test_presentacion`, `test_bdi`, `test_percepcion`; T05: `test_frontend`, `test_pasos`; T06: `test_gemini_client`, `test_caidas_gemini`, `test_extraccion_cruzada`, `test_evaluar_frases`; T05b: `test_formulario_habilidades`); T07: `test_seguridad`, `test_privacidad`, `test_observabilidad`, `test_ttl`, `test_concurrencia`, `test_rutas_grafo`; T08: `maxlength` igual a settings y `Retry-After` | T03→T08 | CREADO |
+| `backend/app/gemini_client.py` | `ClienteGemini` (reintento, modelo de respaldo, breaker, semáforo, timeouts), `TransporteGenai`, `ExtractorGemini` (esquema combinado, caché, filtro), `RedactorGemini` (guardia: alias de carreras, numerales, dinero, URLs, largo), `ExtractorMock`/`RedactorMock`, `crear_servicios_ia`; T07: plazo por turno, modelo usado y caché por hash; T10: `motivo_rechazo` y línea `redactor_guardia`; alias solo perdonado como palabra completa; filtro `PATRON_INYECCION` del contexto (D108) | T06, T07, T10 | ESTABLE |
+| `backend/tests/` | Tests unitarios, de grafo y de caída (T03: `test_prolog_runner`, `test_grafo`, `test_api`; T04: `test_atomos`, `test_validator`, `test_extractor_respaldo`, `test_decidir`, `test_presentacion`, `test_bdi`, `test_percepcion`; T05: `test_frontend`, `test_pasos`; T06: `test_gemini_client`, `test_caidas_gemini`, `test_extraccion_cruzada`, `test_evaluar_frases`; T05b: `test_formulario_habilidades`); T07: `test_seguridad`, `test_privacidad`, `test_observabilidad`, `test_ttl`, `test_concurrencia`, `test_rutas_grafo`; T08: `maxlength` igual a settings y `Retry-After`; T10: `test_perfiles_conversacion`, espera acotada en `test_privacidad` | T03→T08, T10 | CREADO |
 | `backend/tests/conftest.py` | Fixture autouse: `GEMINI_MODE=off`, sin `GEMINI_API_KEY` y creación del cliente real de google-genai prohibida (D85) | T06 | ESTABLE |
 | `backend/tests/frases_extractor.json`, `backend/tests/mock_gemini.json` | 20 frases con su salida esperada; dorados del modo `mock` (18, de live, solo correctas; D84) | T06 | ESTABLE |
 | `docs/grafo.md` | Diagrama Mermaid del grafo real (generado por `scripts/exportar_grafo.py`; T06: nodo `percibir`) | T03, T06 | ESTABLE |
@@ -110,6 +109,10 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `backend/app/sesiones.py` | `Sesiones` (candados, turno, TTL), `CheckpointerPrivado` y `limpiar_estado` (sin texto en disco), `Limitador` | T07 | CREADO |
 | `scripts/medir_latencia.py` | p50 y p95 por turno y por nodo con N flujos en proceso | T07 | CREADO |
 | `scripts/arrancar.ps1`, `scripts/arrancar.sh`, `README.md` | Arranque en un paso (comprueba swipl y Python, `.venv`, `.env`, `verificar_entorno`, uvicorn en el puerto de CORS; `-SoloComprobar` / `--solo-comprobar`) y guía de instalación | T09 | ESTABLE |
+| `scripts/evaluar_perfiles.py` | Recorre los 6 perfiles (`--modo off\|live`, `--json`, `--pausa`): precisión, top 1 contra Prolog, respaldo por componente y latencias | T10 | CREADO |
+| `backend/tests/perfiles_conversacion.json` | 6 perfiles ficticios: mensajes por fase y creencias esperadas (la carrera la calcula Prolog) | T10 | CREADO |
+| `backend/tests/test_perfiles_conversacion.py` | En `off`, los 6 perfiles completan el flujo; Prolog da la carrera para la que se diseñó cada uno; live sin clave sale con mensaje | T10 | CREADO |
+| `docs/EVALUACION.md` | Método, mediciones, prueba n=1, limitaciones y checklist de producción local | T10 | CREADO |
 | `docs/DECISIONES.md` | Una página con las decisiones de arquitectura clave; la lista completa sigue en `ESTADO.md` | T09 | ESTABLE |
 
 ## Decisiones
@@ -223,3 +226,7 @@ Una línea por decisión: `ID · fecha · ticket · decisión — motivo`.
 - D105 · 2026-12-13 · T09 · Arranque en un paso con `scripts/arrancar.ps1` (solo ASCII; PowerShell 5.1 y 7) y `scripts/arrancar.sh` (Linux y Git Bash): comprueban swipl y Python ≥ 3.11 antes de crear `.venv`, instalan requirements, copian `.env` solo si falta, ejecutan `verificar_entorno` y lanzan uvicorn en 127.0.0.1 con el puerto del primer origen CORS localhost; `-SoloComprobar` / `--solo-comprobar`, que la CI ejecuta — reproducibilidad sin Docker (D18).
 - D106 · 2026-12-13 · T09 · README con comandos en PowerShell, «Problemas frecuentes», limitaciones conocidas y trabajo futuro (v1.1, T11, T12; D104); `docs/DECISIONES.md` resume en una página las decisiones clave y remite a ESTADO — la documentación que exigen los criterios de producción local.
 - D107 · 2026-12-13 · T09 · No hay lockfile de dependencias transitivas; queda como limitación documentada (cierra lo que D15 dejó abierto) — plazo.
+- D108 · 2026-12-13 · T10 · En live, ExtractorGemini descarta el contexto si el texto original (antes de preparar_mensaje) coincide con PATRON_INYECCION; intereses y habilidades se mantienen; la caché guarda la respuesta sin filtrar y el filtro se aplica también al leerla — extiende D96 a live: la frase 17 registraba todas las metas y movilidad extranjero (live 19/20 medido antes del arreglo).
+- D109 · 2026-12-13 · T10 · El redactor registra guardia=ok|rechazo y motivo (MotivoRechazo en settings), sin texto; R12 endurece la guardia (admin, docena(s), dineral, billete(s)) y R10 no se afloja; respaldo del redactor en live 9/35 (26 %: 5 por plazo, 4 por guardia) — medir antes de aflojar una defensa.
+- D110 · 2026-12-13 · T10 · Evaluación v1.0 en docs/EVALUACION.md: frases off 11/20, mock 20/20, live 19/20 (antes de D108); 6 perfiles ficticios off 48/53 y live 50/53, top 1 6/6; p50/p95 off ~190/~380 ms y live 4,1/15,1 s (cola por plazo_turno); prueba cualitativa n=1 en off (D21). Los perfiles los escribió el implementador; las 20 frases son la medida dura — cada cifra con su comando y su fecha.
+- D111 · 2026-12-13 · T10 · Congelamiento en v1.0-final: después de la etiqueta solo se aceptan cambios de documentación; v1.1, T11 y T12 quedan para después (D104).

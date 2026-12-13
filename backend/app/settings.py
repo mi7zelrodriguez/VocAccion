@@ -192,7 +192,7 @@ ALIAS_CARRERAS: dict[str, tuple[str, ...]] = {
         r"sistemas\b",
     ),
     "enfermeria": (r"enfermer\w*",),
-    "administracion": (r"administracion\b", r"administrador\w*"),
+    "administracion": (r"administracion\b", r"administrador\w*", r"admin\b"),
     "comunicacion_social": (
         r"comunicacion social",
         r"ciencias de la comunicacion",
@@ -242,6 +242,8 @@ CIFRAS_EN_PALABRAS = (
     "doble",
     "triple",
     "mitad",
+    "docena",
+    "docenas",
 )
 PALABRAS_DE_DINERO = (
     "sol",
@@ -265,9 +267,24 @@ PALABRAS_DE_DINERO = (
     "luka",
     "lukas",
     "plata",
+    "dineral",
+    "billete",
+    "billetes",
 )
 
 NivelLog = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+
+
+class MotivoRechazo(StrEnum):
+    """Por qué la guardia descarta un texto del redactor (es lo único que se registra)."""
+
+    VACIO = "vacio"
+    LARGO = "largo"
+    URL = "url"
+    NUMERAL = "numeral"
+    PORCENTAJE = "porcentaje"
+    CARRERA = "carrera"
+    DINERO = "dinero"
 
 
 class ModoGemini(StrEnum):

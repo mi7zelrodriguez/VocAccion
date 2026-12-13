@@ -57,6 +57,7 @@ from backend.app.settings import (
     MIME_JSON,
     NUMERALES_EN_PALABRAS,
     PALABRAS_DE_DINERO,
+    PATRON_INYECCION,
     PAUSA_BREAKER_S,
     PREFIJO_MODELO,
     RUTA_MOCK_GEMINI,
@@ -67,6 +68,7 @@ from backend.app.settings import (
     TIMEOUT_REDACTOR_S,
     IaEstado,
     ModoGemini,
+    MotivoRechazo,
     Settings,
 )
 from backend.app.templates import NOMBRE_AREA, NOMBRE_HABILIDAD, RedactorPlantillas
@@ -524,6 +526,16 @@ def peticion_extractor(fase: str, texto: str, pendiente: Mapping[str, Any] | Non
     )
 
 
+def _sin_contexto_si_imita_instrucciones(datos: dict[str, Any], texto: str) -> dict[str, Any]:
+    """Como el respaldo (T07): un texto con forma de instrucciones no registra contexto.
+
+    Mira el texto original: `preparar_mensaje` quita las etiquetas `<mensaje>`.
+    """
+    if re.search(PATRON_INYECCION, texto.lower()):
+        datos["contexto"] = {"metas": [], "formacion": NO_INDICA, "movilidad": NO_INDICA}
+    return datos
+
+
 def extraccion_vacia() -> dict[str, Any]:
     """Extracción combinada sin datos."""
     return extraer_respaldo("")
@@ -549,14 +561,15 @@ class ExtractorGemini:
         clave = (fase, objetivo, huella)  # ni en memoria queda el texto como clave
         if clave in self._cache:
             self._cache.move_to_end(clave)
-            return json.loads(json.dumps(self._cache[clave]))
+            copia = json.loads(json.dumps(self._cache[clave]))
+            return _sin_contexto_si_imita_instrucciones(copia, texto)
         datos = await self._cliente.llamar(
             peticion_extractor(fase, mensaje, pendiente), interpretar_extraccion
         )
         self._cache[clave] = datos
         if len(self._cache) > self._max_cache:
             self._cache.popitem(last=False)
-        return json.loads(json.dumps(datos))
+        return _sin_contexto_si_imita_instrucciones(json.loads(json.dumps(datos)), texto)
 
     async def extraer(
         self, fase: str, texto: str, pendiente: Mapping[str, Any] | None
@@ -637,37 +650,50 @@ def _sin_permitidas(normalizado: str, permitidas: list[str]) -> str:
     return normalizado
 
 
-def pasa_guardia(texto: str, plantilla: str, datos: Mapping[str, Any]) -> bool:
-    """Guardia anti-invención (ante la duda, False → plantilla): largo, URLs, cifras en dígitos o
-    en palabras, dinero, porcentajes y cualquier carrera fuera de los datos calculados."""
-    if not texto.strip() or len(texto.split()) > MAX_PALABRAS_REDACTOR or URL.search(texto):
-        return False
+def motivo_rechazo(texto: str, plantilla: str, datos: Mapping[str, Any]) -> MotivoRechazo | None:
+    """Guardia anti-invención (ante la duda, plantilla): None si el texto pasa; si no, la
+    categoría del rechazo (`settings.MotivoRechazo`)."""
+    if not texto.strip():
+        return MotivoRechazo.VACIO
+    if len(texto.split()) > MAX_PALABRAS_REDACTOR:
+        return MotivoRechazo.LARGO
+    if URL.search(texto):
+        return MotivoRechazo.URL
     if not set(CIFRA.findall(texto)) <= set(CIFRA.findall(plantilla)):
-        return False
+        return MotivoRechazo.NUMERAL
     if "%" in texto and "%" not in plantilla:
-        return False
+        return MotivoRechazo.PORCENTAJE
     permitidas = [normalizar(nombre) for nombre in datos.get("carreras") or []]
     referencia = normalizar(plantilla + " " + json.dumps(dict(datos), ensure_ascii=False))
     normalizado = normalizar(texto)
     for nombre in atomos.CARRERAS.values():
         if normalizar(nombre) not in permitidas and _contiene(normalizado, normalizar(nombre)):
-            return False
+            return MotivoRechazo.CARRERA
     for carrera, alias in ALIAS.items():
         if normalizar(atomos.CARRERAS[carrera]) in permitidas:
             continue
-        if any(m.group(0) not in referencia for m in alias.finditer(normalizado)):
-            return False
+        # Palabra completa: «admin» no se perdona por ser parte de «administración» (T10).
+        if any(not _contiene(referencia, m.group(0)) for m in alias.finditer(normalizado)):
+            return MotivoRechazo.CARRERA
     if any(m.group(0) not in referencia for m in NUMERAL.finditer(normalizado)):
-        return False
+        return MotivoRechazo.NUMERAL
     resto = _sin_permitidas(normalizado, permitidas)
     if INDICADOR.search(resto):
-        return False
+        return MotivoRechazo.CARRERA
     if any(_contiene(resto, carrera) for carrera in CARRERAS_FUERA_DEL_CATALOGO):
-        return False
-    return not any(
-        _contiene(normalizado, palabra) and not _contiene(referencia, palabra)
-        for palabra in (*CIFRAS_EN_PALABRAS, *PALABRAS_DE_DINERO)
-    )
+        return MotivoRechazo.CARRERA
+    for categoria, palabras in (
+        (MotivoRechazo.NUMERAL, CIFRAS_EN_PALABRAS),
+        (MotivoRechazo.DINERO, PALABRAS_DE_DINERO),
+    ):
+        if any(_contiene(normalizado, p) and not _contiene(referencia, p) for p in palabras):
+            return categoria
+    return None
+
+
+def pasa_guardia(texto: str, plantilla: str, datos: Mapping[str, Any]) -> bool:
+    """True si el texto del redactor no inventa nada."""
+    return motivo_rechazo(texto, plantilla, datos) is None
 
 
 def peticion_redactor(accion: str, plantilla: str, datos: Mapping[str, Any]) -> Peticion:
@@ -704,8 +730,15 @@ class RedactorGemini:
         except Exception as error:  # noqa: BLE001 — el turno nunca se rompe por Gemini
             logger.warning("redactor_respaldo accion=%s motivo=%s", accion, _motivo(error))
             return ResultadoRedaccion(plantilla, IaEstado.RESPALDO)
-        if not pasa_guardia(texto, plantilla, datos):
-            logger.warning("redactor_guardia_rechazo accion=%s", accion)
+        motivo = motivo_rechazo(texto, plantilla, datos)
+        logger.log(
+            logging.INFO if motivo is None else logging.WARNING,
+            "redactor_guardia accion=%s guardia=%s motivo=%s",
+            accion,
+            "ok" if motivo is None else "rechazo",
+            motivo or "ninguno",
+        )
+        if motivo is not None:
             return ResultadoRedaccion(plantilla, IaEstado.RESPALDO)
         return ResultadoRedaccion(texto, IaEstado.LIVE)
 

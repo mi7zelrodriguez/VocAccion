@@ -91,6 +91,28 @@ async def checkpoints(ruta: Path) -> int:
         return (await cursor.fetchone())[0]
 
 
+PLAZO_ESPERA_S = 5.0
+PAUSA_SONDEO_S = 0.01
+
+
+async def esperar_checkpoint_nuevo(base: Path, antes: int, plazo_s: float) -> None:
+    """Sondea hasta que haya un checkpoint más; al vencer el plazo falla en vez de colgarse."""
+    try:
+        async with asyncio.timeout(plazo_s):
+            while await checkpoints(base) == antes:
+                await asyncio.sleep(PAUSA_SONDEO_S)
+    except TimeoutError:
+        pytest.fail(f"no apareció un checkpoint nuevo en {plazo_s} s")
+
+
+async def test_la_espera_de_checkpoint_falla_con_mensaje_si_no_llega(tmp_path: Path) -> None:
+    base = tmp_path / "sesiones.sqlite"
+    async with abrir_app(crear_settings(tmp_path)) as (_, cliente):
+        await crear_sesion(cliente)
+        with pytest.raises(pytest.fail.Exception, match="no apareció un checkpoint nuevo"):
+            await esperar_checkpoint_nuevo(base, await checkpoints(base), plazo_s=0.05)
+
+
 async def test_una_peticion_cancelada_tampoco_deja_el_texto(tmp_path: Path) -> None:
     evaluador = EvaluadorColgado()
     base = tmp_path / "sesiones.sqlite"
@@ -99,12 +121,12 @@ async def test_una_peticion_cancelada_tampoco_deja_el_texto(tmp_path: Path) -> N
         session_id = await crear_sesion(cliente)
         antes = await checkpoints(base)
         turno = asyncio.create_task(mensaje(cliente, session_id, texto=TEXTO))
-        await evaluador.dentro.wait()
+        await asyncio.wait_for(evaluador.dentro.wait(), PLAZO_ESPERA_S)
         turno.cancel()
         with pytest.raises(asyncio.CancelledError):
             await turno
-        while await checkpoints(base) == antes:  # sin checkpoint nuevo no se probaría nada
-            await asyncio.sleep(0.01)
+        # Sin checkpoint nuevo no se probaría nada.
+        await esperar_checkpoint_nuevo(base, antes, PLAZO_ESPERA_S)
         assert en_disco(tmp_path, CANARIA) == []
     assert en_disco(tmp_path, CANARIA) == []
 
