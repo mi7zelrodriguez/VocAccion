@@ -89,12 +89,28 @@ class VocState(TypedDict, total=False):
 
 - Checkpointer **SQLite en local**: `AsyncSqliteSaver` (`langgraph-checkpoint-sqlite` 3.1.3) sobre una conexión `aiosqlite` abierta en el `lifespan` de FastAPI, con `thread_id = session_id`. Ruta en `settings.ruta_sesiones` (`RUTA_SESIONES`, archivo `*.sqlite`). Las sesiones sobreviven a reinicios del servidor (probado en `test_api.py`).
 - **Serializador estricto:** `JsonPlusSerializer(allowed_msgpack_modules=None)` (`langgraph-checkpoint` 4.3.2): al leer solo deserializa los tipos seguros de LangGraph. Equivale a `LANGGRAPH_STRICT_MSGPACK=true` sin tocar `os.environ`. El estado solo tiene tipos primitivos, así que no hace falta ampliar la lista.
-- **Un `asyncio.Lock` por sesión** (`Sesiones.candados` en `main.py`): dos turnos simultáneos de la misma sesión se ejecutan uno tras otro (sin candado, el segundo leería el mismo checkpoint y se perdería un turno). El candado solo se crea para una sesión que existe en el checkpointer (un id inexistente no deja entrada) y se libera dentro del propio candado al borrar: un turno que esperaba ve la sesión borrada y responde 404. Como los `session_id` son uuid del servidor y no se reutilizan, liberar no permite dos turnos simultáneos de una misma sesión. La limpieza por TTL es de T07.
+- **Un `asyncio.Lock` por sesión** (`Sesiones.candados` en `sesiones.py`): dos turnos simultáneos de la misma sesión se ejecutan uno tras otro (sin candado, el segundo leería el mismo checkpoint y se perdería un turno). El candado solo se crea para una sesión que existe en el checkpointer (un id inexistente no deja entrada) y se libera dentro del propio candado al borrar: un turno que esperaba ve la sesión borrada y responde 404. Como los `session_id` son uuid del servidor y no se reutilizan, liberar no permite dos turnos simultáneos de una misma sesión.
 - `DELETE /sesion/{id}` usa `adelete_thread(session_id)` del checkpointer.
 - Los subgrafos se compilan sin checkpointer propio y heredan el del padre en cada invocación.
-- TTL de 60 minutos y limpieza al arrancar; el estudiante puede borrar su sesión (`DELETE /sesion/{id}`).
+- **Sin texto del estudiante en disco (T07).** `turno` usa `durability="exit"` (un checkpoint al final del turno) y `CheckpointerPrivado` limpia antes de escribir: `entrada.texto`, `entrada.extraccion`, `propuestas[*].extraccion` y `extraccion_cruda`, y reduce `__error__` al tipo. La limpieza va en el checkpointer y no en el último nodo porque, si un nodo falla o la petición se cancela, LangGraph guarda igualmente el estado a medias. La conexión usa `PRAGMA secure_delete=ON`.
+- **TTL (T07).** Tabla `actividad_sesion(session_id, ultima)` en el mismo SQLite; `TTL_SESION_MIN` (60). Se limpia al arrancar, cada `LIMPIEZA_SESIONES_S` (tarea del `lifespan`) y al acceder a una sesión vencida; se borran hilo, actividad, candado y contador de tasa. Un hilo sin fila de actividad (anterior a T07) se borra: guardaba texto. El estudiante puede borrar su sesión (`DELETE /sesion/{id}`).
 - Corrección con `fase = CORRECCION`: **fuera de alcance (D18)**. Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
 - Pruebas: reiniciar el servidor a mitad de una conversación y comprobar que continúa.
+
+## Observabilidad
+
+- `trace_id` (uuid4) por petición en un `ContextVar` (`log_config.py`), devuelto en `X-Trace-Id` y presente en todas las líneas de log.
+- Líneas `clave=valor`: `nodo= ms=` (nodos del grafo y pasos de cada subgrafo), `turno session_id= trace_id= fase= accion= ms_total= ia_estado= modelo= respaldo=`, `prolog_llamada ms= resultado=` y `gemini_llamada`. Nunca texto del estudiante ni fragmentos de extracción.
+- Trazado externo (LangSmith) apagado; `verificar_entorno.py` avisa si está activo.
+- `scripts/medir_latencia.py --modo off|mock|live --n 30` da p50 y p95 por turno y por nodo a partir de esas líneas.
+
+## Seguridad
+
+- Middlewares ASGI en `main.py`, de fuera hacia dentro: traza (y último recurso del 500), CORS (`ORIGENES_CORS`), cuerpo (413 por encima de `MAX_BYTES_CUERPO`, 422 si no es UTF-8).
+- Límite de tasa en memoria, ventana deslizante de 60 s: por sesión en `/mensaje` y por IP en `POST /sesion` (429). Se pierde al reiniciar.
+- Plazo total de IA por turno (`PLAZO_IA_TURNO_S`, 15 s): agotado, las llamadas restantes van directo al respaldo.
+- El extractor de respaldo no registra contexto si el texto trae forma de instrucciones (`PATRON_INYECCION`: una etiqueta, «sistema:» o «system:»).
+- Textos de error fijos y sin eco (CONTRATO §6); `swipl` sin shell y temporales con uuid del servidor.
 
 ## Prolog modular
 
@@ -371,7 +387,7 @@ Se aplican en **cuatro costuras**: `Extractor`, `Redactor`, `EvaluadorProlog` y 
 
 ### Capas y dirección de dependencias
 
-`main.py` (HTTP) → `graph/` (orquestación) → servicios (`validator`, `prolog_runner`, `gemini_client`, `templates`) → `settings` y `errores`. Nada importa hacia arriba. `decidir()` y `presentacion` son **funciones puras**: sin I/O, sin reloj y sin azar. Todo I/O (swipl, Gemini, disco, red) vive en los bordes.
+`main.py` (HTTP) → `graph/` (orquestación) → servicios (`validator`, `prolog_runner`, `gemini_client`, `templates`) → `settings` y `errores`. Nada importa hacia arriba. `sesiones.py` (candados, TTL, tasa y checkpointer) está en la capa de `main.py`: puede importar `graph/`, los servicios, `settings` y `errores`, y solo la importa `main.py`. `fases.py` (`Fase`, `Accion`) es neutral, al nivel de `settings`: no importa nada del proyecto y lo usan `graph/`, `templates` y `main.py`. `decidir()` y `presentacion` son **funciones puras**: sin I/O, sin reloj y sin azar. Todo I/O (swipl, Gemini, disco, red) vive en los bordes.
 
 ### Calidad
 

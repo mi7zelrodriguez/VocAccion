@@ -10,6 +10,7 @@ import logging
 import re
 import subprocess
 import tempfile
+import time
 import uuid
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -204,7 +205,17 @@ class PrologRunner:
                     destino.write(hechos)
             except OSError as error:
                 raise ErrorProlog("no se pudo escribir el archivo de hechos") from error
-            proceso = await asyncio.to_thread(self._ejecutar, archivo.resolve())
+            inicio = time.perf_counter()
+            resultado = "fallo"
+            try:
+                proceso = await asyncio.to_thread(self._ejecutar, archivo.resolve())
+                resultado = "ok" if proceso.returncode == 0 and not proceso.stderr else "fallo"
+            finally:
+                logger.info(
+                    "prolog_llamada ms=%.1f resultado=%s",
+                    (time.perf_counter() - inicio) * 1000,
+                    resultado,
+                )
         finally:
             archivo.unlink(missing_ok=True)
         if proceso.returncode != 0 or proceso.stderr:

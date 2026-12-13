@@ -1,0 +1,124 @@
+"""T07 A1: ni el texto del estudiante ni los fragmentos de extracción quedan en el SQLite."""
+
+import asyncio
+import json
+from pathlib import Path
+from typing import Any
+
+import aiosqlite
+import pytest
+
+from backend.app.gemini_client import ExtractorMock, RedactorMock
+from backend.app.prolog_runner import PrologRunner
+from backend.app.puertos import Dependencias
+from backend.app.sesiones import limpiar_estado
+from backend.app.settings import MENSAJE_ERROR_INTERNO, ModoGemini
+from backend.tests.test_api import abrir_app, crear_sesion, crear_settings, mensaje
+
+CANARIA = "zqxcanaria7f3a9"
+ACTIVIDAD = "zqxactividad5b1c2"
+TEXTO = f"me encanta programar {CANARIA}"
+
+
+def en_disco(carpeta: Path, frase: str) -> list[str]:
+    """Archivos de la base (incluido el -wal) que contienen los bytes de la frase."""
+    archivos = list(carpeta.glob("sesiones.sqlite*"))
+    assert archivos
+    return [a.name for a in archivos if frase.encode() in a.read_bytes()]
+
+
+def deps_mock(tmp_path: Path) -> Dependencias:
+    """Extractor mock cuyo dorado trae una actividad_concreta reconocible."""
+    dorado = {
+        "intereses": [{"area": "informatica", "nivel": 4, "actividad_concreta": ACTIVIDAD}],
+        "habilidades": [],
+        "contexto": {"metas": [], "formacion": "no_indica", "movilidad": "no_indica"},
+        "ambiguedades": [ACTIVIDAD],
+        "omitido_explicitamente": False,
+    }
+    ruta = tmp_path / "dorados.json"
+    ruta.write_text(json.dumps({"dorados": {TEXTO: dorado}}), encoding="utf-8")
+    return Dependencias(
+        evaluador=PrologRunner(), extractor=ExtractorMock(ruta), redactor=RedactorMock()
+    )
+
+
+@pytest.mark.parametrize("modo", [ModoGemini.OFF, ModoGemini.MOCK])
+async def test_a1_el_texto_no_llega_al_disco(tmp_path: Path, modo: ModoGemini) -> None:
+    deps = deps_mock(tmp_path) if modo is ModoGemini.MOCK else None
+    async with abrir_app(crear_settings(tmp_path, gemini_mode=modo), deps) as (_, cliente):
+        session_id = await crear_sesion(cliente)
+        respuesta = await mensaje(cliente, session_id, texto=TEXTO)
+        assert respuesta.status_code == 200
+        if modo is ModoGemini.MOCK:
+            assert respuesta.json()["ia_estado"] == "mock"
+        assert en_disco(tmp_path, CANARIA) == []
+        assert en_disco(tmp_path, ACTIVIDAD) == []
+    assert en_disco(tmp_path, CANARIA) == []
+
+
+class EvaluadorRoto:
+    """Falla con un error no previsto, con el texto del estudiante en el mensaje."""
+
+    async def evaluar(self, creencias: dict[str, Any]) -> Any:
+        raise RuntimeError(f"fallo {CANARIA}")
+
+
+async def test_un_turno_que_falla_tampoco_deja_el_texto(tmp_path: Path) -> None:
+    deps = Dependencias(evaluador=EvaluadorRoto())
+    async with abrir_app(crear_settings(tmp_path), deps) as (_, cliente):
+        session_id = await crear_sesion(cliente)
+        respuesta = await mensaje(cliente, session_id, texto=TEXTO)
+        assert respuesta.status_code == 500
+        assert respuesta.json() == {"detalle": MENSAJE_ERROR_INTERNO}
+        assert en_disco(tmp_path, CANARIA) == []
+
+
+class EvaluadorColgado:
+    """Se queda dentro del turno hasta que cancelan la petición."""
+
+    def __init__(self) -> None:
+        self.dentro = asyncio.Event()
+
+    async def evaluar(self, creencias: dict[str, Any]) -> Any:
+        self.dentro.set()
+        await asyncio.Event().wait()
+
+
+async def checkpoints(ruta: Path) -> int:
+    async with aiosqlite.connect(ruta) as conexion:
+        cursor = await conexion.execute("SELECT COUNT(*) FROM checkpoints")
+        return (await cursor.fetchone())[0]
+
+
+async def test_una_peticion_cancelada_tampoco_deja_el_texto(tmp_path: Path) -> None:
+    evaluador = EvaluadorColgado()
+    base = tmp_path / "sesiones.sqlite"
+    deps = Dependencias(evaluador=evaluador)
+    async with abrir_app(crear_settings(tmp_path), deps) as (_, cliente):
+        session_id = await crear_sesion(cliente)
+        antes = await checkpoints(base)
+        turno = asyncio.create_task(mensaje(cliente, session_id, texto=TEXTO))
+        await evaluador.dentro.wait()
+        turno.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await turno
+        while await checkpoints(base) == antes:  # sin checkpoint nuevo no se probaría nada
+            await asyncio.sleep(0.01)
+        assert en_disco(tmp_path, CANARIA) == []
+    assert en_disco(tmp_path, CANARIA) == []
+
+
+def test_limpiar_estado_es_pura_y_quita_texto_y_fragmentos() -> None:
+    original = {
+        "entrada": {"texto": CANARIA, "chip": None, "extraccion": {"x": CANARIA}},
+        "propuestas": {"intereses": {"extraccion": {"a": CANARIA}, "registro": []}},
+        "creencias": {"intereses": {"informatica": 4}},
+        "__start__": {"entrada": {"texto": CANARIA}},
+    }
+    copia = json.loads(json.dumps(original))
+    limpio = limpiar_estado(original)
+    assert original == copia
+    assert CANARIA not in json.dumps(limpio)
+    assert limpio["creencias"] == original["creencias"]
+    assert limpio["propuestas"]["intereses"] == {"registro": []}

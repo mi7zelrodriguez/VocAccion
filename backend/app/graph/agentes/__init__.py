@@ -24,6 +24,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from backend.app.errores import ErrorProlog, ErrorValidacion
 from backend.app.graph.state import Fase, VocState, merge_dict
+from backend.app.log_config import medido
 from backend.app.puertos import Dependencias, ResultadoEvaluacion
 from backend.app.settings import NIVEL_DESCONOCIDO, NIVEL_MENCION_POSITIVA
 from backend.app.validator import porcion, validar_chip, validar_extraccion
@@ -187,6 +188,8 @@ def crear_subgrafo(especialista: Especialista, deps: Dependencias) -> CompiledSt
     async def razonar_prolog(state: VocState) -> dict[str, Any]:
         """Evalúa las creencias del momento y guarda solo la cobertura de su dimensión."""
         registro = tuple(tuple(item) for item in propia(state).get("registro") or [])
+        if not registro:  # nada nuevo que evaluar: sin swipl y sin cobertura en el turno
+            return {"propuestas": {agente: {"cobertura": []}}}
         creencias = state.get("creencias") or {}
         actuales = merge_dict(creencias, aplicar_registro(creencias, registro))
         try:
@@ -220,7 +223,7 @@ def crear_subgrafo(especialista: Especialista, deps: Dependencias) -> CompiledSt
     grafo = StateGraph(VocState)
     anterior = START
     for paso in PASOS:
-        grafo.add_node(paso, nodos[paso])
+        grafo.add_node(paso, medido(f"agente_{agente}.{paso}", nodos[paso]))
         grafo.add_edge(anterior, paso)
         anterior = paso
     grafo.add_edge(anterior, END)

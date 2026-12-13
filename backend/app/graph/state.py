@@ -1,34 +1,13 @@
-"""Estado compartido del grafo (`VocState`), fases, acciones y reductores.
+"""Estado compartido del grafo (`VocState`) y reductores; reexporta `Fase` y `Accion`.
 
 Todo el estado es serializable a JSON: los Enum se guardan como su valor `str`.
 """
 
-from enum import StrEnum
 from typing import Annotated, Any, TypedDict
 
+from backend.app.fases import ORDEN_FASES, Accion, Fase
 
-class Fase(StrEnum):
-    """Fases de la conversación (ARQUITECTURA, «Fases»)."""
-
-    BIENVENIDA = "BIENVENIDA"
-    INTERESES = "INTERESES"
-    HABILIDADES = "HABILIDADES"
-    CONTEXTO = "CONTEXTO"
-    RESULTADOS = "RESULTADOS"
-
-
-ORDEN_FASES: tuple[Fase, ...] = tuple(Fase)
-
-
-class Accion(StrEnum):
-    """Acciones del integrador (ARQUITECTURA, «Acciones posibles»)."""
-
-    PREGUNTAR_FASE = "PREGUNTAR_FASE"
-    PREGUNTAR_ACLARACION = "PREGUNTAR_ACLARACION"
-    PEDIR_CONFIRMACION_INTERESES = "PEDIR_CONFIRMACION_INTERESES"
-    SIGUIENTE_FASE = "SIGUIENTE_FASE"
-    AVISAR_EVIDENCIA_INSUFICIENTE = "AVISAR_EVIDENCIA_INSUFICIENTE"
-    MOSTRAR_RESULTADOS = "MOSTRAR_RESULTADOS"
+__all__ = ["ORDEN_FASES", "Accion", "Fase", "VocState", "merge_dict", "union"]
 
 
 def merge_dict(actual: dict[str, Any] | None, nuevo: dict[str, Any] | None) -> dict[str, Any]:
@@ -67,7 +46,7 @@ class VocState(TypedDict, total=False):
     accion: str  # valor de Accion
     resultados: dict[str, Any] | None
     respuesta: dict[str, Any]  # {"mensaje", "chips", "progreso"}
-    ia_estado: str  # ok | degradado | off
+    ia_estado: str  # valor de IaEstado: off | live | mock | respaldo
     # Contadores del integrador (T04): {"intentos": {fase: n}, "confirmacion_pedida": bool,
     # "confirmacion_repetida": bool}. No se expone en la API.
     control: Annotated[dict[str, Any], merge_dict]

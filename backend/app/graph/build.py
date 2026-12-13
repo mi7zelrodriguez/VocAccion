@@ -32,6 +32,7 @@ from backend.app.graph.integrador import (
 from backend.app.graph.presentacion import presentar
 from backend.app.graph.redactor import crear_nodo_redactor
 from backend.app.graph.state import VocState
+from backend.app.log_config import medido
 from backend.app.puertos import Dependencias
 
 NODO_ENTRADA = "entrada"
@@ -62,8 +63,12 @@ def build_graph(
     El extractor y el redactor llegan inyectados en `deps` (el grafo no elige modo).
     """
     grafo = StateGraph(VocState)
-    grafo.add_node(NODO_ENTRADA, nodo_entrada)
-    grafo.add_node(NODO_PERCIBIR, crear_nodo_percibir(deps.extractor))
+
+    def nodo(nombre: str, funcion: Callable[..., Any]) -> None:
+        grafo.add_node(nombre, medido(nombre, funcion))
+
+    nodo(NODO_ENTRADA, nodo_entrada)
+    nodo(NODO_PERCIBIR, crear_nodo_percibir(deps.extractor))
     for nombre, construir in AGENTES.items():
         grafo.add_node(nombre, construir(deps))
         grafo.add_conditional_edges(
@@ -71,10 +76,10 @@ def build_graph(
             ruta_tras_agente(nombre),
             [*(a for a in AGENTES if a != nombre), NODO_INTEGRADOR],
         )
-    grafo.add_node(NODO_INTEGRADOR, nodo_integrador)
-    grafo.add_node(NODO_EVALUAR, crear_nodo_evaluar(deps.evaluador))
-    grafo.add_node(NODO_PRESENTACION, nodo_presentacion)
-    grafo.add_node(NODO_REDACTOR, crear_nodo_redactor(deps.redactor))
+    nodo(NODO_INTEGRADOR, nodo_integrador)
+    nodo(NODO_EVALUAR, crear_nodo_evaluar(deps.evaluador))
+    nodo(NODO_PRESENTACION, nodo_presentacion)
+    nodo(NODO_REDACTOR, crear_nodo_redactor(deps.redactor))
 
     grafo.add_edge(START, NODO_ENTRADA)
     grafo.add_conditional_edges(NODO_ENTRADA, ruta_por_fase, [NODO_PERCIBIR, NODO_INTEGRADOR])

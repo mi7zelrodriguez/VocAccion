@@ -7,7 +7,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
@@ -48,6 +48,32 @@ TOTAL_PASOS = 4
 RUTA_SESIONES_POR_DEFECTO = RAIZ_REPO / "sesiones.sqlite"
 SUFIJO_SESIONES = ".sqlite"
 
+# --- Robustez y seguridad (T07) ---
+CABECERA_TRACE = "X-Trace-Id"
+# Cuerpo máximo de una petición: dos textos de 500 caracteres escapados caben de sobra.
+MAX_BYTES_CUERPO = 16 * 1024
+VENTANA_TASA_S = 60.0
+LIMITE_MENSAJES_POR_MINUTO = 30
+LIMITE_SESIONES_POR_MINUTO = 10
+ORIGENES_CORS_POR_DEFECTO = "http://localhost:8000,http://127.0.0.1:8000"
+METODOS_CORS = ("GET", "POST", "DELETE")
+CABECERAS_CORS = ("Content-Type",)
+TTL_SESION_MIN_POR_DEFECTO = 60
+LIMPIEZA_SESIONES_S_POR_DEFECTO = 300.0
+PLAZO_IA_TURNO_S_POR_DEFECTO = 15.0
+SEGUNDOS_POR_MINUTO = 60
+# Si el texto en minúsculas imita instrucciones (una etiqueta como </mensaje>, «sistema:» o
+# «system:»), el respaldo no registra contexto. «<3» o «2 < 3» no son etiquetas.
+PATRON_INYECCION = r"</?[^\W\d_][^<>]*>|sistema:|system:"
+# Variables con las que LangSmith activa el trazado externo, en su mismo orden de prioridad
+# (gana la primera definida).
+VARIABLES_TRAZADO = (
+    "LANGSMITH_TRACING_V2",
+    "LANGCHAIN_TRACING_V2",
+    "LANGSMITH_TRACING",
+    "LANGCHAIN_TRACING",
+)
+
 # --- Frontend (T05) ---
 DIR_FRONTEND = RAIZ_REPO / "frontend"
 ARCHIVO_INDEX = DIR_FRONTEND / "index.html"
@@ -66,6 +92,10 @@ MENSAJE_ERROR_INTERNO = "Algo salió mal de nuestro lado. Intenta de nuevo en un
 # Textos fijos de error: nunca incluyen contenido de la petición (CONTRATO §6).
 MENSAJE_PETICION_INVALIDA = "La petición no es válida. Revisa los datos enviados."
 MENSAJE_SIN_SESION = "La sesión no existe o fue borrada."
+MENSAJE_CUERPO_GRANDE = "La petición es demasiado grande."
+MENSAJE_DEMASIADAS_PETICIONES = (
+    "Demasiadas peticiones seguidas. Espera un momento e inténtalo de nuevo."
+)
 
 # --- Agente BDI (T04, ARQUITECTURA «Agente BDI») ---
 # Intentos de una aclaración abierta (`pendiente`) antes de cerrarla con lo que haya.
@@ -272,8 +302,21 @@ class Settings(BaseSettings):
     gemini_model: str = ""
     gemini_model_fallback: str = ""
     log_level: NivelLog = "INFO"
+    # LangSmith: enviaría las conversaciones a un tercero; `verificar_entorno` avisa.
+    trazado_externo: bool = Field(default=False, validation_alias=AliasChoices(*VARIABLES_TRAZADO))
     ruta_sesiones: Path = RUTA_SESIONES_POR_DEFECTO
     recursion_limit: int = Field(default=RECURSION_LIMIT_POR_DEFECTO, gt=0)
+    origenes_cors: str = ORIGENES_CORS_POR_DEFECTO
+    limite_mensajes_min: int = Field(default=LIMITE_MENSAJES_POR_MINUTO, gt=0)
+    limite_sesiones_min: int = Field(default=LIMITE_SESIONES_POR_MINUTO, gt=0)
+    ttl_sesion_min: int = Field(default=TTL_SESION_MIN_POR_DEFECTO, gt=0)
+    limpieza_sesiones_s: float = Field(default=LIMPIEZA_SESIONES_S_POR_DEFECTO, gt=0)
+    plazo_ia_turno_s: float = Field(default=PLAZO_IA_TURNO_S_POR_DEFECTO, gt=0)
+
+    @property
+    def lista_origenes_cors(self) -> list[str]:
+        """Orígenes de `ORIGENES_CORS`, separados por comas."""
+        return [origen.strip() for origen in self.origenes_cors.split(",") if origen.strip()]
 
     @field_validator("ruta_sesiones")
     @classmethod

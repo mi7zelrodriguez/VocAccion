@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from backend.app.puertos import ResultadoExtraccion
-from backend.app.settings import IaEstado
+from backend.app.settings import PATRON_INYECCION, IaEstado
 
 logger = logging.getLogger(__name__)
 
@@ -567,6 +567,9 @@ def extraer_todo(texto: str) -> dict[str, Any]:
     intereses = _extraer_intereses(texto)
     habilidades = _extraer_habilidades(texto)
     contexto = _extraer_contexto(texto)
+    if re.search(PATRON_INYECCION, texto.lower()):
+        # T06 R6: un mensaje que imita instrucciones no registra metas, formación ni movilidad.
+        contexto = {"metas": [], "formacion": NO_INDICA, "movilidad": NO_INDICA}
     hay_dato = bool(intereses) or bool(habilidades) or _hay_contexto(contexto)
     return {
         "intereses": intereses,

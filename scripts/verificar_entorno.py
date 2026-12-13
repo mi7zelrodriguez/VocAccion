@@ -131,6 +131,14 @@ def evaluar_error_red(mensaje: str, modo: ModoGemini) -> Resultado:
     return Resultado("Modelos Gemini", estado_por_modo(modo), f"no se pudo listar: {mensaje}")
 
 
+def evaluar_trazado(activo: bool) -> Resultado:
+    """AVISO si hay trazado externo activo: enviaría las conversaciones a un tercero."""
+    if activo:
+        detalle = "ACTIVO: envía conversaciones a un tercero"
+        return Resultado("Trazado externo", Estado.AVISO, detalle)
+    return Resultado("Trazado externo", Estado.OK, "apagado")
+
+
 def codigo_salida(resultados: Iterable[Resultado]) -> int:
     """Devuelve 1 si hay alguna FALLA y 0 en otro caso."""
     return 1 if any(resultado.estado is Estado.FALLA for resultado in resultados) else 0
@@ -263,6 +271,7 @@ def main(argv: list[str] | None = None) -> int:
     resultados.append(fila_config)
     modelos: list[str] = []
     if settings is not None:
+        resultados.append(evaluar_trazado(settings.trazado_externo))
         filas_gemini, modelos = verificar_gemini(settings, opciones.sin_red)
         resultados.extend(filas_gemini)
     print(formatear_tabla(resultados))

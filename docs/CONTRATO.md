@@ -288,6 +288,7 @@ Notas:
   - "ciencias de la comunicación" → `comunicacion` y "ciencias de la computación" → `informatica`; "ciencias" solo vale `ciencias_naturales` sola o como "ciencias naturales".
   - T06: "tecnología" (y "tecnológico/a", "código", "computadora") es actividad de `informatica`; "programo"/"programando" son `programacion_tecnica`; "independiente", "por mi cuenta", "mi propio negocio" y "mi propio jefe" son la meta `emprender`.
   - En habilidades, sin aclaración abierta, una frase de cierre con el mensaje entero ("eso es todo", "nada más", "listo", "no") equivale a `continuar`.
+  - T07 (D96): si el texto trae algo con forma de etiqueta (`</mensaje>`), «sistema:» o «system:» (`settings.PATRON_INYECCION`), no se registra contexto (metas, formación ni movilidad). «<3» o «2 < 3» no cuentan.
 
 ## 6. API REST
 
@@ -332,7 +333,12 @@ Tipos y reglas (T03, T04):
 - Error interno → `500 {"detalle": "Algo salió mal de nuestro lado. Intenta de nuevo en un momento."}`; el estudiante nunca ve una traza. Si Prolog falla, `/mensaje` responde `200` con un mensaje amable, la sesión sigue utilizable y el siguiente turno reintenta.
 - `/salud`: `swipl` es `ok` si una evaluación vacía termina bien; `gemini` es el modo (`off`, `mock`, `live`) o `respaldo` si en `live` no hay clave o el circuit breaker está abierto (T06).
 - Dos turnos simultáneos de la misma sesión se ejecutan uno tras otro (un candado por sesión). Un id inexistente no crea candado y `DELETE` libera el de la sesión borrada.
-- Los logs nunca incluyen el texto del mensaje.
+- Los logs nunca incluyen el texto del mensaje ni fragmentos de la extracción.
+- **Traza (T07).** Toda respuesta lleva la cabecera `X-Trace-Id` (uuid4 por petición, el mismo de los logs de esa petición).
+- **Tamaño (T07).** Cuerpo de más de `MAX_BYTES_CUERPO` (16 384 bytes) → `413 {"detalle": "La petición es demasiado grande."}`. Cuerpo que no es UTF-8 válido → `422` con el texto de petición inválida.
+- **Límite de tasa (T07).** Ventana deslizante de 60 s en memoria: `LIMITE_MENSAJES_MIN` (30) por `session_id` en `/mensaje` y `LIMITE_SESIONES_MIN` (10) por IP en `POST /sesion` → `429 {"detalle": "Demasiadas peticiones seguidas. Espera un momento e inténtalo de nuevo."}`. Una sesión inexistente responde 404 y no crea contador.
+- **Expiración (T07).** Una sesión sin turnos durante `TTL_SESION_MIN` (60) minutos se borra (al arrancar, cada `LIMPIEZA_SESIONES_S` segundos y al acceder a ella) y responde `404` como una inexistente.
+- **CORS (T07).** Solo los orígenes de `ORIGENES_CORS` (por defecto `http://localhost:8000` y `http://127.0.0.1:8000`) reciben `Access-Control-Allow-Origin`; se expone `X-Trace-Id`. El preflight de un origen ajeno lo rechaza el middleware con `400` en texto plano (única respuesta de error sin la forma `{"detalle"}`; no hay contenido de la petición).
 - `/etiquetas` (T05): nombres visibles de `templates.py` en el orden de los átomos de `atomos.py` (§1) y `carreras` (id → nombre) de `atomos.CARRERAS`; el frontend no duplica listas de átomos ni de carreras. Ejemplo: `{"areas": {"matematica": "Matemática", …}, "movilidad": {"peru": "En el Perú", …}}`.
 - `mensaje` puede traer saltos de línea (la bienvenida tiene 2 líneas como máximo); el frontend los respeta y siempre lo muestra como texto, nunca como HTML.
 - `pasos` (T05 ronda 2, `backend/app/pasos.py`, función pura): `[{"agente": str, "texto": str}]` en el orden en que corrieron los nodos del turno (`astream` con `subgraphs=True`). `agente` ∈ `Entrada`, `Agente de intereses`, `Agente de habilidades`, `Agente de metas y contexto`, `Integrador`, `Prolog`, `Presentación`, `Redactor`. Solo describe lo que la actualización del nodo prueba: sin cobertura no se afirma la consulta a Prolog y sin `resultados` no hay paso de Presentación. **Nunca incluye texto del estudiante**: solo nombres visibles de átomos validados, niveles y conteos.

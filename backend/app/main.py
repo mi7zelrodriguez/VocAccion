@@ -6,29 +6,35 @@ Arranque: uvicorn backend.app.main:app
 import asyncio
 import logging
 import mimetypes
+import time
 import uuid
-from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Any
 
 import aiosqlite
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
-from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
-from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from backend.app import templates
 from backend.app.errores import ErrorVocAccion
+from backend.app.fases import Accion, Fase
 from backend.app.gemini_client import crear_servicios_ia, estado_de_modo
-from backend.app.graph.build import build_graph, config_turno
-from backend.app.graph.state import Accion, Fase
-from backend.app.log_config import configurar_logging
+from backend.app.graph.build import build_graph
+from backend.app.log_config import (
+    SIN_TRAZA,
+    abrir_contexto,
+    cerrar_contexto,
+    configurar_logging,
+    contexto_actual,
+)
 from backend.app.pasos import (
     PEDIDO_CHIP,
     PEDIDO_HABILIDADES,
@@ -40,16 +46,24 @@ from backend.app.pasos import (
 )
 from backend.app.prolog_runner import PrologRunner
 from backend.app.puertos import Dependencias
+from backend.app.sesiones import Limitador, Sesiones, abrir_checkpointer
 from backend.app.settings import (
     ARCHIVO_INDEX,
+    CABECERA_TRACE,
+    CABECERAS_CORS,
     DIR_FRONTEND,
+    MAX_BYTES_CUERPO,
     MAX_HABILIDADES_FORMULARIO,
     MAX_LARGO_ATOMO,
     MAX_LARGO_MENSAJE,
+    MENSAJE_CUERPO_GRANDE,
+    MENSAJE_DEMASIADAS_PETICIONES,
     MENSAJE_ERROR_INTERNO,
     MENSAJE_PETICION_INVALIDA,
     MENSAJE_SIN_SESION,
+    METODOS_CORS,
     PREFIJO_ESTATICOS,
+    SEGUNDOS_POR_MINUTO,
     TIPOS_MIME_FRONTEND,
     IaEstado,
     Settings,
@@ -127,64 +141,87 @@ class Salud(BaseModel):
     gemini: str
 
 
-# --- Servicio de sesiones ---
+# --- Middlewares (ASGI puro: comparten el contextvar y ven todas las respuestas) ---
 
 
-@dataclass
-class Sesiones:
-    """Grafo, almacén y un candado por sesión para que dos turnos no se pisen."""
+def _respuesta_error(codigo: int, detalle: str) -> JSONResponse:
+    return JSONResponse(status_code=codigo, content={"detalle": detalle})
 
-    grafo: CompiledStateGraph
-    checkpointer: AsyncSqliteSaver
-    deps: Dependencias
-    recursion_limit: int
-    estado_ia: Callable[[], IaEstado]
-    candados: dict[str, asyncio.Lock] = field(default_factory=dict)
 
-    def candado_nuevo(self, session_id: str) -> asyncio.Lock:
-        """Candado de una sesión recién creada (uuid del servidor, nunca reutilizado)."""
-        return self.candados.setdefault(session_id, asyncio.Lock())
+class MiddlewareTraza:
+    """`trace_id` por petición, cabecera `X-Trace-Id` y último recurso ante errores.
 
-    async def candado_existente(self, session_id: str) -> asyncio.Lock | None:
-        """Candado de una sesión guardada, o None si no existe (sin dejar entrada)."""
-        if session_id not in self.candados and await self.estado(session_id) is None:
-            return None
-        # setdefault no cede el control: dos turnos concurrentes obtienen el mismo candado.
-        return self.candados.setdefault(session_id, asyncio.Lock())
+    El 500 se emite aquí: el manejador de `Exception` de Starlette queda fuera de los
+    middlewares y su respuesta saldría sin traza ni CORS.
+    """
 
-    def liberar(self, session_id: str, candado: asyncio.Lock) -> None:
-        """Olvida el candado de una sesión que ya no existe (borrada o inexistente).
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
 
-        Solo se llama con la sesión ausente del checkpointer; como los ids no se reutilizan,
-        ningún turno posterior de esa sesión puede ejecutarse y no hay dos turnos a la vez.
-        """
-        if self.candados.get(session_id) is candado:
-            del self.candados[session_id]
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        traza = str(uuid.uuid4())
+        token = abrir_contexto(traza)
+        iniciada = False
 
-    def config(self, session_id: str) -> dict[str, Any]:
-        return config_turno(session_id, self.recursion_limit)
+        async def enviar(evento: Message) -> None:
+            nonlocal iniciada
+            if evento["type"] == "http.response.start":
+                iniciada = True
+                MutableHeaders(scope=evento)[CABECERA_TRACE] = traza
+            await send(evento)
 
-    async def estado(self, session_id: str) -> dict[str, Any] | None:
-        """Valores guardados de la sesión, o None si no existe."""
-        instantanea = await self.grafo.aget_state(self.config(session_id))
-        return instantanea.values or None
+        try:
+            await self.app(scope, receive, enviar)
+        except Exception as error:  # noqa: BLE001 — el estudiante nunca ve una traza
+            logger.error("error_interno ruta=%s tipo=%s", scope["path"], type(error).__name__)
+            if iniciada:
+                raise
+            await _respuesta_error(500, MENSAJE_ERROR_INTERNO)(scope, receive, enviar)
+        finally:
+            cerrar_contexto(token)
 
-    async def turno(
-        self, session_id: str, entrada: dict[str, Any]
-    ) -> tuple[dict[str, Any], list[NodoEjecutado]]:
-        """Ejecuta el grafo una vez y devuelve el estado final y los nodos que corrieron."""
-        recorrido: list[NodoEjecutado] = []
-        flujo = self.grafo.astream(
-            entrada, self.config(session_id), stream_mode="updates", subgraphs=True
-        )
-        async for espacio, actualizaciones in flujo:
-            subgrafo = espacio[0].split(":")[0] if espacio else None
-            for nodo, actualizacion in actualizaciones.items():
-                recorrido.append(NodoEjecutado(subgrafo, nodo, actualizacion or {}))
-        estado = await self.estado(session_id)
-        if estado is None:  # no ocurre: el turno acaba de escribir el checkpoint
-            raise ErrorVocAccion("estado_ausente")
-        return estado, recorrido
+
+class MiddlewareCuerpo:
+    """Rechaza cuerpos demasiado grandes (413) o que no son UTF-8 (422), sin eco."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        declarado = Headers(scope=scope).get("content-length", "")
+        if declarado.isdigit() and int(declarado) > MAX_BYTES_CUERPO:
+            await _respuesta_error(413, MENSAJE_CUERPO_GRANDE)(scope, receive, send)
+            return
+        cuerpo = bytearray()
+        evento: Message = {"type": "http.request", "more_body": True}
+        while evento.get("more_body", False):
+            evento = await receive()
+            if evento["type"] == "http.disconnect":
+                return
+            cuerpo += evento.get("body", b"")
+            if len(cuerpo) > MAX_BYTES_CUERPO:  # sin Content-Length o con uno falso
+                await _respuesta_error(413, MENSAJE_CUERPO_GRANDE)(scope, receive, send)
+                return
+        try:
+            cuerpo.decode("utf-8")
+        except UnicodeDecodeError:
+            logger.info("peticion_invalida ruta=%s motivo=utf8", scope["path"])
+            await _respuesta_error(422, MENSAJE_PETICION_INVALIDA)(scope, receive, send)
+            return
+        pendiente: list[Message] = [
+            {"type": "http.request", "body": bytes(cuerpo), "more_body": False}
+        ]
+
+        async def recibir() -> Message:
+            return pendiente.pop() if pendiente else await receive()
+
+        await self.app(scope, recibir, send)
 
 
 def _pedido(peticion: "PeticionMensaje") -> str:
@@ -202,17 +239,33 @@ def _sesiones(request: Request) -> Sesiones:
     return request.app.state.sesiones
 
 
-def _abrir_checkpointer(conexion: aiosqlite.Connection) -> AsyncSqliteSaver:
-    """Checkpointer con msgpack estricto: solo deserializa tipos seguros de LangGraph."""
-    return AsyncSqliteSaver(conexion, serde=JsonPlusSerializer(allowed_msgpack_modules=None))
+async def _limpiar_periodicamente(
+    sesiones: Sesiones, intervalo_s: float, dormir: Callable[[float], Awaitable[None]]
+) -> None:
+    while True:
+        await dormir(intervalo_s)
+        try:
+            await sesiones.limpiar_vencidas()
+        except Exception as error:  # noqa: BLE001 — un fallo no detiene la limpieza
+            logger.warning("limpieza_fallida tipo=%s", type(error).__name__)
 
 
-def crear_app(settings: Settings | None = None, deps: Dependencias | None = None) -> FastAPI:
-    """Crea la app; settings y dependencias se resuelven al arrancar si no se inyectan."""
+def crear_app(
+    settings: Settings | None = None,
+    deps: Dependencias | None = None,
+    *,
+    reloj: Callable[[], float] = time.time,
+    reloj_tasa: Callable[[], float] = time.monotonic,
+    dormir: Callable[[float], Awaitable[None]] = asyncio.sleep,
+) -> FastAPI:
+    """Crea la app; las dependencias se resuelven al arrancar si no se inyectan.
+
+    `reloj` (TTL), `reloj_tasa` y `dormir` (limpieza periódica) los sustituyen los tests.
+    """
+    config = settings or cargar_settings()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        config = settings or cargar_settings()
         configurar_logging(config.log_level)
         if deps is None:
             servicios = crear_servicios_ia(config)
@@ -229,19 +282,46 @@ def crear_app(settings: Settings | None = None, deps: Dependencias | None = None
         logger.info("gemini_modo modo=%s", config.gemini_mode.value)
         config.ruta_sesiones.parent.mkdir(parents=True, exist_ok=True)
         async with aiosqlite.connect(config.ruta_sesiones) as conexion:
-            checkpointer = _abrir_checkpointer(conexion)
-            await checkpointer.setup()
-            grafo = build_graph(dependencias, checkpointer)
-            app.state.sesiones = Sesiones(
-                grafo, checkpointer, dependencias, config.recursion_limit, estado_ia
+            checkpointer = abrir_checkpointer(conexion)
+            sesiones = Sesiones(
+                build_graph(dependencias, checkpointer),
+                checkpointer,
+                dependencias,
+                config.recursion_limit,
+                estado_ia,
+                Limitador(config.limite_mensajes_min, reloj_tasa),
+                Limitador(config.limite_sesiones_min, reloj_tasa),
+                config.ttl_sesion_min * SEGUNDOS_POR_MINUTO,
+                reloj,
+            )
+            await sesiones.preparar()
+            await sesiones.limpiar_vencidas()
+            app.state.sesiones = sesiones
+            app.state.plazo_ia_s = config.plazo_ia_turno_s
+            app.state.limpieza = asyncio.create_task(
+                _limpiar_periodicamente(sesiones, config.limpieza_sesiones_s, dormir)
             )
             logger.info("app_lista")
-            yield
+            try:
+                yield
+            finally:
+                app.state.limpieza.cancel()
+                with suppress(asyncio.CancelledError):
+                    await app.state.limpieza
 
     app = FastAPI(title="VocAcción", lifespan=lifespan)
     app.add_exception_handler(RequestValidationError, _peticion_invalida)
     app.add_exception_handler(StarletteHTTPException, _error_http)
-    app.add_exception_handler(Exception, _error_interno)
+    # El último añadido queda por fuera: traza > CORS > cuerpo.
+    app.add_middleware(MiddlewareCuerpo)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=config.lista_origenes_cors,
+        allow_methods=METODOS_CORS,
+        allow_headers=CABECERAS_CORS,
+        expose_headers=[CABECERA_TRACE],
+    )
+    app.add_middleware(MiddlewareTraza)
     _registrar_rutas(app)
     _registrar_frontend(app)
     return app
@@ -281,16 +361,42 @@ async def _error_http(request: Request, error: StarletteHTTPException) -> JSONRe
     )
 
 
-async def _error_interno(request: Request, error: Exception) -> JSONResponse:
-    """Nunca devuelve la traza al estudiante; el log solo lleva el tipo de error."""
-    logger.error("error_interno ruta=%s tipo=%s", request.url.path, type(error).__name__)
-    return JSONResponse(status_code=500, content={"detalle": MENSAJE_ERROR_INTERNO})
+def _demasiadas() -> HTTPException:
+    return HTTPException(status_code=429, detail=MENSAJE_DEMASIADAS_PETICIONES)
+
+
+async def _turno_medido(
+    request: Request, session_id: str, entrada: dict[str, Any]
+) -> tuple[dict[str, Any], list[NodoEjecutado]]:
+    """Un turno con plazo de IA y su línea de log (sin texto del estudiante)."""
+    contexto = contexto_actual()
+    if contexto is not None:
+        contexto.plazo_fin = time.monotonic() + request.app.state.plazo_ia_s
+    inicio = time.perf_counter()
+    estado, recorrido = await _sesiones(request).turno(session_id, entrada)
+    modelos = contexto.modelos if contexto else []
+    logger.info(
+        "turno session_id=%s trace_id=%s fase=%s accion=%s ms_total=%.1f ia_estado=%s "
+        "modelo=%s respaldo=%s",
+        session_id,
+        contexto.trace_id if contexto else SIN_TRAZA,
+        estado["fase"],
+        estado["accion"],
+        (time.perf_counter() - inicio) * 1000,
+        estado["ia_estado"],
+        ",".join(dict.fromkeys(modelos)) or "ninguno",
+        "si" if estado["ia_estado"] == IaEstado.RESPALDO.value else "no",
+    )
+    return estado, recorrido
 
 
 def _registrar_rutas(app: FastAPI) -> None:
     @app.post("/sesion")
     async def crear_sesion(request: Request) -> RespuestaSesion:
         sesiones = _sesiones(request)
+        origen = request.client.host if request.client else SIN_TRAZA
+        if not sesiones.limite_sesiones.permitir(origen):
+            raise _demasiadas()
         session_id = str(uuid.uuid4())
         inicial = {
             "session_id": session_id,
@@ -299,7 +405,7 @@ def _registrar_rutas(app: FastAPI) -> None:
             "ia_estado": IaEstado.OFF.value,  # el redactor fija el real en el mismo turno
         }
         async with sesiones.candado_nuevo(session_id):
-            estado, recorrido = await sesiones.turno(session_id, inicial)
+            estado, recorrido = await _turno_medido(request, session_id, inicial)
         logger.info("sesion_creada session_id=%s", session_id)
         pasos = construir_pasos(recorrido, PEDIDO_INICIO)
         return RespuestaSesion(session_id=session_id, pasos=pasos, **estado["respuesta"])
@@ -311,6 +417,8 @@ def _registrar_rutas(app: FastAPI) -> None:
         candado = await sesiones.candado_existente(session_id)
         if candado is None:
             raise _sin_sesion()
+        if not sesiones.limite_mensajes.permitir(session_id):
+            raise _demasiadas()
         async with candado:
             if await sesiones.estado(session_id) is None:  # borrada mientras esperaba
                 sesiones.liberar(session_id, candado)
@@ -318,10 +426,7 @@ def _registrar_rutas(app: FastAPI) -> None:
             entrada = {"texto": peticion.texto, "chip": peticion.chip}
             if peticion.habilidades is not None:
                 entrada["habilidades"] = peticion.habilidades
-            estado, recorrido = await sesiones.turno(session_id, {"entrada": entrada})
-        logger.info(
-            "turno session_id=%s fase=%s accion=%s", session_id, estado["fase"], estado["accion"]
-        )
+            estado, recorrido = await _turno_medido(request, session_id, {"entrada": entrada})
         extra: dict[str, Any] = {}
         resultados = estado.get("resultados")
         if estado["accion"] == Accion.MOSTRAR_RESULTADOS.value and resultados is not None:
@@ -336,7 +441,7 @@ def _registrar_rutas(app: FastAPI) -> None:
 
     @app.get("/sesion/{session_id}")
     async def leer_sesion(session_id: str, request: Request) -> EstadoSesion:
-        estado = await _sesiones(request).estado(session_id)
+        estado = await _sesiones(request).estado_vigente(session_id)
         if estado is None:
             raise _sin_sesion()
         return EstadoSesion(
@@ -353,7 +458,7 @@ def _registrar_rutas(app: FastAPI) -> None:
             if await sesiones.estado(session_id) is None:  # otro DELETE ganó
                 sesiones.liberar(session_id, candado)
                 raise _sin_sesion()
-            await sesiones.checkpointer.adelete_thread(session_id)
+            await sesiones.borrar(session_id)
             # Dentro del candado: un turno que esperaba verá la sesión borrada y dará 404.
             sesiones.liberar(session_id, candado)
         logger.info("sesion_borrada session_id=%s", session_id)

@@ -15,6 +15,7 @@ plantilla de una acción con datos ya calculados. Todo tiene un respaldo determi
 """
 
 import asyncio
+import hashlib
 import json
 import logging
 import random
@@ -35,6 +36,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from backend.app import atomos
 from backend.app.errores import ErrorGemini
 from backend.app.extractor_respaldo import ExtractorPalabrasClave, extraer_respaldo, normalizar
+from backend.app.log_config import contexto_actual
 from backend.app.puertos import Extractor, Redactor, ResultadoExtraccion, ResultadoRedaccion
 from backend.app.settings import (
     ALIAS_CARRERAS,
@@ -336,11 +338,18 @@ class ClienteGemini:
         """Resultado interpretado o `ErrorGemini` (nunca otra excepción)."""
         if self._transporte is None:
             raise ErrorGemini("sin_cliente")
+        restante = self._restante()
+        if restante is not None and restante <= 0:
+            raise ErrorGemini("plazo_turno")  # sin llamar: no cuenta para el breaker
         if not self._puede_llamar():
             raise ErrorGemini("breaker_abierto")
         es_prueba = self._probando
         try:
-            resultado = await self._intentos(self._transporte, peticion, interpretar)
+            try:
+                async with asyncio.timeout(restante):
+                    resultado = await self._intentos(self._transporte, peticion, interpretar)
+            except TimeoutError:
+                raise ErrorGemini("plazo_turno") from None
         except ErrorGemini:
             self._registrar(exito=False)
             raise
@@ -351,6 +360,13 @@ class ClienteGemini:
                 self._probando = False
         self._registrar(exito=True)
         return resultado
+
+    def _restante(self) -> float | None:
+        """Segundos que le quedan al turno para la IA; None si no hay plazo."""
+        contexto = contexto_actual()
+        if contexto is None or contexto.plazo_fin is None:
+            return None
+        return contexto.plazo_fin - time.monotonic()
 
     async def _intentos(
         self, transporte: Transporte, peticion: Peticion, interpretar: Callable[[str], T]
@@ -382,7 +398,10 @@ class ClienteGemini:
                 texto = await asyncio.wait_for(
                     transporte.generar(modelo, peticion), peticion.timeout_s
                 )
-            return interpretar(texto)
+            interpretado = interpretar(texto)
+            if (contexto := contexto_actual()) is not None:
+                contexto.modelos.append(modelo)
+            return interpretado
         except Exception as error:
             resultado = _motivo(error)
             raise
@@ -526,7 +545,8 @@ class ExtractorGemini:
         if not mensaje:
             return extraccion_vacia()  # nunca se llama a Gemini con texto vacío
         objetivo = (pendiente or {}).get("tipo"), (pendiente or {}).get("objetivo")
-        clave = (fase, objetivo, normalizar(mensaje))
+        huella = hashlib.sha256(normalizar(mensaje).encode("utf-8")).hexdigest()
+        clave = (fase, objetivo, huella)  # ni en memoria queda el texto como clave
         if clave in self._cache:
             self._cache.move_to_end(clave)
             return json.loads(json.dumps(self._cache[clave]))

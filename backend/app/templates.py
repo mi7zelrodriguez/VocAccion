@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from backend.app import atomos
+from backend.app.fases import Accion, Fase
 from backend.app.puertos import ResultadoRedaccion
 from backend.app.settings import IaEstado
 
@@ -158,11 +159,11 @@ def chips_disponibles(
     control: dict[str, Any],
 ) -> list[Chip]:
     """Chips que se ofrecen en este punto; un chip fuera de esta lista no es válido."""
-    if fase in ("BIENVENIDA", "INTERESES"):
+    if fase in (Fase.BIENVENIDA, Fase.INTERESES):
         return _chips_intereses(creencias, pendiente, control)
-    if fase == "HABILIDADES":
+    if fase == Fase.HABILIDADES:
         return _chips_habilidades(creencias, pendiente)
-    if fase == "CONTEXTO":
+    if fase == Fase.CONTEXTO:
         return _chips_contexto(creencias)
     return []
 
@@ -309,16 +310,18 @@ def _resultados(resultados: dict[str, Any] | None) -> str:
 
 
 def _siguiente_fase(fase: str, creencias: dict[str, Any]) -> str:
-    if fase == "HABILIDADES":
+    if fase == Fase.HABILIDADES:
         return f"Listo, ya tengo tus intereses. {_entrar_habilidades(creencias)}"
-    if fase == "CONTEXTO":
+    if fase == Fase.CONTEXTO:
         return f"Bien, ya tengo tus habilidades. {_entrar_contexto(creencias)}"
     return PREGUNTA_INTERESES
 
 
 def _evidencia_insuficiente(fase: str, creencias: dict[str, Any]) -> str:
     """Avisa de la falta de intereses y pregunta por la fase a la que se llegó."""
-    pregunta = _entrar_contexto(creencias) if fase == "CONTEXTO" else _entrar_habilidades(creencias)
+    pregunta = (
+        _entrar_contexto(creencias) if fase == Fase.CONTEXTO else _entrar_habilidades(creencias)
+    )
     return (
         "Me falta información de tus intereses y quizá no pueda calcular el núcleo. "
         f"Sigamos. {pregunta}"
@@ -326,11 +329,11 @@ def _evidencia_insuficiente(fase: str, creencias: dict[str, Any]) -> str:
 
 
 def _preguntar_fase(fase: str, creencias: dict[str, Any]) -> str:
-    if fase == "BIENVENIDA":
+    if fase == Fase.BIENVENIDA:
         return _bienvenida()
-    if fase == "INTERESES":
+    if fase == Fase.INTERESES:
         return _preguntar_intereses(creencias)
-    if fase == "HABILIDADES":
+    if fase == Fase.HABILIDADES:
         return _preguntar_habilidades(creencias)
     return _preguntar_contexto(creencias)
 
@@ -343,15 +346,15 @@ def mensaje(
     resultados: dict[str, Any] | None,
 ) -> str:
     """Texto de respaldo de la acción decidida en la fase actual."""
-    if accion == "MOSTRAR_RESULTADOS":
+    if accion == Accion.MOSTRAR_RESULTADOS:
         return _resultados(resultados)
-    if accion == "PREGUNTAR_ACLARACION" and pendiente:
+    if accion == Accion.PREGUNTAR_ACLARACION and pendiente:
         return _aclaracion(pendiente)
-    if accion == "PEDIR_CONFIRMACION_INTERESES":
+    if accion == Accion.PEDIR_CONFIRMACION_INTERESES:
         return _confirmacion(creencias)
-    if accion == "SIGUIENTE_FASE":
+    if accion == Accion.SIGUIENTE_FASE:
         return _siguiente_fase(fase, creencias)
-    if accion == "AVISAR_EVIDENCIA_INSUFICIENTE":
+    if accion == Accion.AVISAR_EVIDENCIA_INSUFICIENTE:
         return _evidencia_insuficiente(fase, creencias)
     return _preguntar_fase(fase, creencias)
 

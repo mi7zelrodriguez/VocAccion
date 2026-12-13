@@ -78,15 +78,14 @@ async def test_pasos_de_un_chip(tmp_path: Path) -> None:
     assert agentes(cuerpo) == [
         "Entrada",
         "Agente de intereses",
-        "Agente de intereses",
         "Integrador",
         "Redactor",
     ]
     assert "opción de la lista" in cuerpo["pasos"][0]["texto"]
     assert "Leí la opción elegida" in cuerpo["pasos"][1]["texto"]
     assert "aclaración sobre Informática" in cuerpo["pasos"][1]["texto"]
-    assert "Consulté a Prolog" in cuerpo["pasos"][2]["texto"]
-    assert "aclaración" in cuerpo["pasos"][3]["texto"]
+    assert "Consulté a Prolog" not in textos(cuerpo)  # el chip de área aún no registra nada
+    assert "aclaración" in cuerpo["pasos"][2]["texto"]
 
 
 async def test_pasos_de_un_texto_sin_texto_del_estudiante(tmp_path: Path) -> None:

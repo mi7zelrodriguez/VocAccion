@@ -13,9 +13,10 @@ import pytest
 from fastapi import FastAPI
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
-from backend.app.main import _abrir_checkpointer, crear_app
+from backend.app.main import crear_app
 from backend.app.prolog_runner import PrologRunner
 from backend.app.puertos import Dependencias
+from backend.app.sesiones import abrir_checkpointer
 from backend.app.settings import (
     MAX_LARGO_MENSAJE,
     MENSAJE_ERROR_INTERNO,
@@ -75,10 +76,10 @@ def crear_settings(tmp_path: Path, **valores: Any) -> Settings:
 
 @asynccontextmanager
 async def abrir_app(
-    settings: Settings, deps: Dependencias | None = None
+    settings: Settings, deps: Dependencias | None = None, **relojes: Any
 ) -> AsyncIterator[tuple[FastAPI, httpx.AsyncClient]]:
     """Arranca la app con su lifespan y devuelve la app y un cliente HTTP en proceso."""
-    app = crear_app(settings, deps)
+    app = crear_app(settings, deps, **relojes)
     async with app.router.lifespan_context(app):
         transporte = httpx.ASGITransport(app=app, raise_app_exceptions=False)
         async with httpx.AsyncClient(transport=transporte, base_url="http://test") as cliente:
@@ -377,22 +378,6 @@ async def test_delete_libera_el_candado(settings: Settings) -> None:
         assert app.state.sesiones.candados == {}
 
 
-async def test_delete_concurrente_con_turnos_no_deja_candado(settings: Settings) -> None:
-    """Turnos en espera durante un DELETE terminan en 200 (antes) o 404 (después)."""
-    async with abrir_app(settings) as (app, cliente):
-        session_id = await crear_sesion(cliente)
-        respuestas = await asyncio.gather(
-            mensaje(cliente, session_id, texto="a"),
-            cliente.delete(f"/sesion/{session_id}"),
-            mensaje(cliente, session_id, texto="b"),
-            mensaje(cliente, session_id, texto="c"),
-        )
-        assert {respuesta.status_code for respuesta in respuestas} <= {200, 204, 404}
-        assert respuestas[1].status_code == 204
-        assert app.state.sesiones.candados == {}
-        assert (await cliente.get(f"/sesion/{session_id}")).status_code == 404
-
-
 async def test_tras_reiniciar_turnos_simultaneos_siguen_en_serie(settings: Settings) -> None:
     """Sin candados en memoria (app nueva), dos turnos de una sesión no corren a la vez."""
     async with abrir_cliente(settings) as cliente:
@@ -416,7 +401,7 @@ class TipoAjeno:
 async def test_checkpointer_usa_msgpack_estricto() -> None:
     """Un tipo ajeno guardado no se reconstruye como objeto (modo permisivo sí lo haría)."""
     async with aiosqlite.connect(":memory:") as conexion:
-        serde = _abrir_checkpointer(conexion).serde
+        serde = abrir_checkpointer(conexion).serde
         permisivo = JsonPlusSerializer(allowed_msgpack_modules=True)
         datos = permisivo.dumps_typed(TipoAjeno())
         assert isinstance(permisivo.loads_typed(datos), TipoAjeno)

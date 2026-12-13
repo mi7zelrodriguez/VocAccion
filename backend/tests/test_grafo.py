@@ -151,8 +151,8 @@ async def test_recorrido_completo_pasa_por_los_tres_subgrafos() -> None:
     assert set(final["propuestas"]) == set(AGENTES)
     assert {item["carrera"] for item in final["resultados"]["insuficientes"]} == {"c1", "c2"}
     assert final["respuesta"]["chips"] == []
-    # Una evaluación por turno de especialista (cobertura) y una final.
-    assert evaluador.llamadas == len(TEXTOS_A1) + 1
+    # Una evaluación por turno que registra algo («eso es todo» no) y una final.
+    assert evaluador.llamadas == len(TEXTOS_A1)
 
 
 async def test_entrada_vacia_no_avanza_la_fase() -> None:
@@ -269,7 +269,7 @@ async def test_recursion_limit_se_aplica() -> None:
 
 
 async def test_fallo_de_prolog_da_mensaje_amable_y_se_reintenta() -> None:
-    final = len(TEXTOS_A1) + 1  # la evaluación final es la llamada posterior a los especialistas
+    final = len(TEXTOS_A1)  # tras las de los tres turnos que registran («eso es todo» no)
     evaluador = EvaluadorFalso(fallos={final})
     grafo = crear_grafo(evaluador)
     await iniciar(grafo, "s1")
