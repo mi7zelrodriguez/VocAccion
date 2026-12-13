@@ -7,15 +7,16 @@ Alcance, orden de trabajo, riesgos y criterios de terminado. El proceso está en
 Se entrega un sistema **robusto, reproducible y verificable**, ejecutado en una máquina local. No se promete escalado, autenticación ni despliegue en la nube. El criterio de terminado está en la sección "Criterios de producción local".
 
 ## Orden y tiempos
-
-Una persona; fecha límite domingo 13 de diciembre, máximo lunes 14 (D18). Calendario: Mié 9 → T00 y T01 · Jue 10 → T02 y T03 · Vie 11 → T04 y T05 (hito 1) · Sáb 12 → T06, T05b y T07 (T06 antes de T05b, D76) · Dom 13 → T08, T09 y T10 · Lun 14 → margen y video. Lo obligatorio es el orden y el **hito 1 (T05) a más tardar el viernes 11**. No se empieza un ticket hasta cerrar el anterior.
+v1.0 entregada (etiqueta `v1.0-final`, D111). Desde D112 se desarrolla sobre `main` hacia v1.1+, **sin fecha límite**: prima la calidad. Se mantiene un ticket a la vez y el flujo de FLUJO.md. Orden: T11 → T12 → T13 → T14 → T15 → T16 → T17.
 
 ## Recortes (si el tiempo aprieta, en este orden)
+
+> Desde D113, los recortes 1–3 vuelven como trabajo planificado: paralelismo → T14, corrección puntual → T13, Docker → T17. El recorte 4 se levanta en T11.
 
 1. **APLICADO (D18).** Paralelismo en RESULTADOS (no se hace).
 2. **APLICADO (D18).** Docker (un script de arranque documentado en su lugar).
 3. **APLICADO (D18).** Corrección puntual de datos → "Reiniciar".
-4. **PARCIAL (D83).** Resultados y aviso siempre con plantilla; Gemini redacta solo las preguntas.
+4. **LEVANTADO (T11).** Antes parcial (D83): resultados y aviso siempre con plantilla. Desde T11 Gemini redacta también su introducción, con la guardia de lista blanca y marcadores.
 5. Extractor Gemini → chips y coincidencia por palabras clave.
 
 **Nunca se recorta:** núcleo Prolog, tres agentes como subgrafos con supervisor, trazas explicables, lista blanca, chips de respaldo, tests de caída. Cortes: si T05 no cierra el viernes 11, se aplica el recorte 4; si T06 no funciona el sábado 12 a las 18:00, se aplica el recorte 5.
@@ -27,8 +28,9 @@ Una persona; fecha límite domingo 13 de diciembre, máximo lunes 14 (D18). Cale
 - Poner la clave de Gemini en `.env` y confirmar el modelo elegido.
 - Abrir cada fuente del catálogo y confirmar carreras y pesos.
 - Hacer al docente las preguntas de la sección final, cuanto antes.
-- Probar con 3 o 4 personas reales y grabar el video de respaldo.
+- Probar con personas reales cuando un ticket lo pida (T13, T15).
 - Revisar qué datos se envían a Gemini y el aviso de privacidad.
+- Aprobar el plan de cada ticket y el diff de ESTADO.md.
 
 ## Riesgos
 
@@ -39,8 +41,12 @@ Una persona; fecha límite domingo 13 de diciembre, máximo lunes 14 (D18). Cale
 | Gemini cae, se limita o cambia de modelo | Modos, modelo de respaldo, breaker y plantillas (`ARQUITECTURA.md`) |
 | SWI-Prolog no instalado en la máquina de la demo | Probado en T00 (verificar_entorno) y documentado en el script de arranque |
 | Bucle infinito de aclaraciones o ciclos en el grafo | Máximo 2 aclaraciones por tema y `recursion_limit` con test |
-| La demo falla en vivo | Video de respaldo y `GEMINI_MODE=mock` preparado |
-| Demasiado proceso para el tiempo disponible | Revisión completa solo en T02, T04, T06 y T10; el resto, ligera (D19) |
+| La demo falla en vivo | `GEMINI_MODE=mock` preparado |
+| Demasiado proceso para el tiempo disponible | Revisión completa en los tickets críticos (D113) |
+| Una mejora rompe lo entregado | `v1.0-final` es inmutable; revisión completa en tickets críticos; CI verde antes de cada squash |
+| La guardia de lista blanca deja pasar invenciones | Marcadores rellenados por el backend; conjunto adversario en los tests; ante la duda, plantilla |
+| El catálogo UNS cambia áreas y habilidades | Primero se edita CONTRATO; se regeneran frases, perfiles y dorados; validación con un segundo Opus |
+| La búsqueda web filtra datos o introduce falsedades | Consultas solo con átomos del catálogo, nunca texto del estudiante; hechos marcados «no verificado»; nunca entran al núcleo vocacional |
 
 ## Tickets
 
@@ -108,6 +114,50 @@ Cada ticket es una tarea grande con su propio ciclo. Los criterios de aceptació
 - **Entregables:** informe de evaluación (6 perfiles ficticios y 3 o 4 personas reales: precisión de extracción, tasa de respaldo, p50 y p95); correcciones; congelamiento; video de respaldo; etiqueta `v1.0-final`.
 - **Aceptación:** checklist de «Criterios de producción local» (más abajo) completa y verificada por el REV punto por punto; ningún BLOQUEANTE ni IMPORTANTE abierto; convenciones y principios de diseño de `ARQUITECTURA.md` auditados.
 - **Tareas humanas:** pruebas con personas, grabar el video, preguntas del docente respondidas.
+
+## Hoja de ruta v1.1+ (D113)
+
+### T11 — Correcciones v1.1
+- **Depende de:** T10 · **Rev:** completa · **Modelo:** Opus
+- **Entregables:** diagnóstico y arreglo de los datos que no se tuvieron en cuenta en la prueba humana; la burbuja del mensaje se queda visible y atenuada tras un 429 o un fallo de red, y el texto se recupera tras un 404; guardia del redactor por lista blanca con marcadores, con Gemini redactando también la introducción de resultados y del aviso (levanta el recorte 4; el JSON de resultados no cambia).
+- **Aceptación:** causa raíz con evidencia y un test que falla antes del arreglo; conjunto adversario rechazado al 100 % y textos válidos (también «biología») aceptados; rechazo de la guardia en `live` medido contra la línea base (4/30); flujo completo con `off`; sin regresiones.
+- **Riesgos:** si la causa es de diseño, el arreglo completo pasa a T13; en texto libre una lista blanca pura no existe, por eso se usan marcadores.
+
+### T12 — Red de pruebas: lockfile y tests de `app.js`
+- **Depende de:** T11 · **Rev:** ligera · **Modelo:** Sonnet
+- **Entregables:** lockfile de las dependencias transitivas (herramienta verificada) usado por CI y por los scripts de arranque; tests automáticos de `app.js`, `api.js` y `dom.js` en CI; cierra D107 y D63.
+- **Aceptación:** instalación reproducible desde el lockfile en CI y en Windows; tests JS que cubren 404, 429, red, reinicio y resultados; CI verde.
+- **Riesgos:** añade Node a la CI; ruta con espacios en Windows.
+
+### T13 — Corrección puntual de datos
+- **Depende de:** T12 · **Rev:** completa · **Modelo:** Opus
+- **Entregables:** el estudiante cambia un dato (interés, habilidad o contexto) después de ver los resultados sin empezar de cero, y Prolog recalcula; primero se edita CONTRATO (endpoint o acción, fase y reglas de `decidir()`).
+- **Aceptación:** el cambio recalcula el ranking y la traza lo refleja; no se pierden las demás creencias; lista blanca aplicada; Reiniciar sigue funcionando; prueba con una persona.
+- **Riesgos:** cambio de contrato y de grafo; ciclos (tests de rutas y `recursion_limit`).
+
+### T14 — Rendimiento
+- **Depende de:** T13 · **Rev:** completa · **Modelo:** Opus
+- **Entregables:** un solo `swipl` por turno; paralelismo donde el grafo lo permita (agentes secundarios y RESULTADOS); p50 y p95 en `off` y `live` con `medir_latencia.py` y `evaluar_perfiles.py`.
+- **Aceptación:** ≤ 1 `swipl` por turno (test); resultados idénticos antes y después; p95 en `live` por debajo de 15,1 s con el mismo método; tests de concurrencia verdes.
+- **Riesgos:** reductores con ramas paralelas; la cola del p95 la marca el plazo de Gemini.
+
+### T15 — Catálogo UNS
+- **Depende de:** T14 · **Rev:** completa + humana · **Modelo:** Opus (uno propone y otro valida en un chat aparte, D104)
+- **Entregables:** todas las carreras de la UNS con fuentes oficiales (PDF, cita de página, comprobación automática de URL); posible revisión de áreas y habilidades en CONTRATO; fichas, `catalogo.pl`, `atomos.py`, frases, perfiles y dorados regenerados; incluye la deuda de fuentes de T01.
+- **Aceptación:** cada afirmación con fuente y página; `test_atomos` verde; perfiles con el ranking esperado; el usuario confirma las fuentes.
+- **Riesgos:** es el ticket más largo; cambia la discriminación y el coste de Prolog (volver a medir T14).
+
+### T16 — Búsqueda web para el contexto
+- **Depende de:** T15 · **Rev:** completa · **Modelo:** Opus
+- **Entregables:** búsqueda web solo para el contexto (metas, formación, movilidad), con hechos marcados «no verificado», fuente y fecha; nunca en el núcleo vocacional; apagada por defecto; funciona sin red.
+- **Aceptación:** consultas construidas solo con átomos (test); sin red o sin clave el flujo sigue igual; ranking idéntico con y sin búsqueda; el frontend distingue lo verificado de lo que no.
+- **Riesgos:** privacidad, coste y términos del proveedor (verificarlos); aislamiento del núcleo («Prolog decide»).
+
+### T17 — Docker y navegadores
+- **Depende de:** T16 · **Rev:** ligera · **Modelo:** Sonnet
+- **Entregables:** `Dockerfile` con SWI-Prolog anclado (D17), que usa el lockfile; prueba en Firefox; README actualizado.
+- **Aceptación:** `docker run` arranca y completa el flujo en `off`; el criterio «Reproducible» queda completo; Firefox sin errores de consola.
+- **Riesgos:** versión de SWI-Prolog en la imagen; Docker Desktop en Windows.
 
 ## Criterios de producción local
 

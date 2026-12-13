@@ -129,7 +129,8 @@ CLAVES_INTERES: dict[Frase, tuple[str, bool]] = _menciones(
         "arte_diseno": ("arte", "diseno"),
     },
     {
-        "matematica": ("algebra", "calculo", "geometria", "estadistica", "ejercicios"),
+        # T11: «numeros» y «compu» (coloquiales), con su test en test_prueba_humana.
+        "matematica": ("algebra", "calculo", "geometria", "estadistica", "ejercicios", "numeros"),
         "informatica": (
             "programar",
             "programacion",
@@ -143,6 +144,7 @@ CLAVES_INTERES: dict[Frase, tuple[str, bool]] = _menciones(
             "paginas web",
             "computadora",
             "computadoras",
+            "compu",
         ),
         "comunicacion": (
             "escribir",
@@ -175,18 +177,30 @@ CLAVES_INTERES: dict[Frase, tuple[str, bool]] = _menciones(
 )
 CLAVES_HABILIDAD: dict[Frase, str] = _tabla(
     {
-        "analisis_logico": ("logica", "analizar", "resolver problemas"),
+        # T11: gerundios («soy bueno organizando»), uno por test en test_prueba_humana.
+        "analisis_logico": ("logica", "analizar", "analizando", "resolver problemas"),
         "programacion_tecnica": ("programar", "programo", "programando", "programacion", "codigo"),
-        "comunicacion_oral": ("exponer", "exposiciones", "hablar en publico", "explicar"),
+        "comunicacion_oral": (
+            "exponer",
+            "exponiendo",
+            "exposiciones",
+            "hablar en publico",
+            "hablando en publico",
+            "explicar",
+            "explicando",
+        ),
         "trabajo_equipo": ("equipo", "en grupo", "colaborar"),
         "creatividad": ("creativo", "creativa", "creatividad", "ideas", "crear"),
         "organizacion_liderazgo": (
             "liderar",
             "lidero",
             "liderazgo",
+            "liderando",
             "organizar",
             "organizo",
+            "organizando",
             "dirigir",
+            "dirigiendo",
         ),
     }
 )

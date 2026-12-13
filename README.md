@@ -134,15 +134,21 @@ Mediciones y lista completa en [docs/EVALUACION.md](docs/EVALUACION.md).
 - Empates: con dos pares empatados por separado (A–B y C–D), la pantalla uniría C al primer grupo.
 - En navegadores sin `::details-content`, «Cómo lo pensé» se abre sin transición.
 - Tras demasiadas peticiones, la espera indicada (`Retry-After`) es siempre de 60 segundos.
-- La guardia que revisa el texto redactado por Gemini es conservadora y se basa en una lista negra: puede rechazar frases válidas y no es completa. Los resultados siempre usan plantillas.
+- La guardia que revisa el texto redactado por Gemini es una lista blanca con marcadores: los nombres y puntajes de las carreras los pone el backend, no Gemini. Aun así, una carrera o institución que no esté en sus listas, escrita en minúsculas, podría pasar. Los números y el ranking de los resultados siempre salen de Prolog.
+- Lo que escribes después de ver los resultados no los cambia: para corregir un dato, usa «Nueva consulta».
 - Solo las dependencias directas tienen versión fija; no hay lockfile de las transitivas.
 - Pensado para uso local: sin autenticación ni despliegue.
 
 ## Trabajo futuro
 
-- **v1.1:** resultados redactados por Gemini, con una guardia de lista blanca.
-- **T11:** catálogo completo de carreras de la UNS.
-- **T12:** búsqueda web solo para el contexto, con los hechos marcados «no verificado» y nunca en el núcleo vocacional.
+Hoja de ruta completa en [docs/PLAN.md](docs/PLAN.md) (sección «Hoja de ruta v1.1+»).
+
+- **T12:** lockfile y tests de `app.js`.
+- **T13:** corrección puntual de un dato sin empezar de nuevo.
+- **T14:** rendimiento.
+- **T15:** catálogo completo de carreras de la UNS.
+- **T16:** búsqueda web solo para el contexto, con los hechos marcados «no verificado» y nunca en el núcleo vocacional.
+- **T17:** Docker y más navegadores.
 
 ## Más documentación
 

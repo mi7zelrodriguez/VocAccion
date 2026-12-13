@@ -31,7 +31,7 @@ from backend.app.gemini_client import (
     pasa_guardia,
 )
 from backend.app.graph.build import build_graph, config_turno
-from backend.app.graph.redactor import ACCIONES_SOLO_PLANTILLA, crear_nodo_redactor
+from backend.app.graph.redactor import crear_nodo_redactor
 from backend.app.graph.state import Accion, Fase
 from backend.app.prolog_runner import PrologRunner
 from backend.app.puertos import Dependencias, ResultadoRedaccion
@@ -50,7 +50,7 @@ from backend.app.settings import (
     ModoGemini,
     Settings,
 )
-from backend.app.templates import mensaje
+from backend.app.templates import marcadores_de, mensaje, plantilla
 from backend.app.validator import validar_combinada
 
 PRINCIPAL = "modelo-principal"
@@ -431,20 +431,30 @@ async def test_a13_logs_sin_texto_del_estudiante(caplog: pytest.LogCaptureFixtur
 
 # --- A8: guardia del redactor ---
 
+# T11: la plantilla lleva marcadores y la tabla los traduce (templates.marcadores_de).
 PLANTILLA_RESULTADOS = (
-    "Tus carreras más cercanas: Ingeniería de Sistemas (72 de 100); Administración (61 de 100). "
+    "Tus carreras más cercanas: {carrera:ing_sistemas} ({puntaje:ing_sistemas}); "
+    "{carrera:administracion} ({puntaje:administracion}). "
     "El contexto va aparte y no cambia el puntaje."
 )
-DATOS_RESULTADOS = {"carreras": ["Ingeniería de Sistemas", "Administración"], "avisos": []}
+DATOS_RESULTADOS = {
+    "marcadores": {
+        "cantidad:carreras": "5",
+        "carrera:ing_sistemas": "Ingeniería de Sistemas",
+        "puntaje:ing_sistemas": "72 de 100",
+        "carrera:administracion": "Administración",
+        "puntaje:administracion": "61 de 100",
+    }
+}
 
 
 @pytest.mark.parametrize(
     "texto",
     [
         "Te recomiendo Medicina Humana, encaja contigo.",
-        "Ingeniería de Sistemas (72 de 100) y también Enfermería.",
-        "Ingeniería de Sistemas tiene un 95% de empleabilidad.",
-        "Ingeniería de Sistemas (72 de 100); mira https://ejemplo.pe para más.",
+        "{carrera:ing_sistemas} ({puntaje:ing_sistemas}) y también Enfermería.",
+        "{carrera:ing_sistemas} tiene un 95% de empleabilidad.",
+        "{carrera:ing_sistemas}; mira https://ejemplo.pe para más.",
         "Visita www.universidad.edu.pe y elige.",
         "palabra " * (MAX_PALABRAS_REDACTOR + 1),
         "   ",
@@ -456,8 +466,9 @@ def test_a8_guardia_rechaza(texto: str) -> None:
 
 def test_a8_guardia_acepta_un_texto_fiel() -> None:
     texto = (
-        "¡Listo! Lo más cercano a ti es Ingeniería de Sistemas, con 72 de 100, y luego "
-        "Administración, con 61 de 100. El contexto no cambia el puntaje."
+        "¡Listo! Lo más cercano a ti es {carrera:ing_sistemas}, con {puntaje:ing_sistemas}, y "
+        "luego {carrera:administracion}, con {puntaje:administracion}. El contexto no cambia "
+        "el puntaje."
     )
     assert pasa_guardia(texto, PLANTILLA_RESULTADOS, DATOS_RESULTADOS)
 
@@ -524,16 +535,15 @@ async def test_a9_redactor_solo_recibe_datos_calculados_y_no_cambia_chips_ni_res
     con_espia = await _recorrer(Dependencias(evaluador=PrologRunner(), redactor=espia))
     sin_gemini = await _recorrer(Dependencias(evaluador=PrologRunner()))
     assert espia.recibido
-    for accion, plantilla, datos in espia.recibido:
-        assert SECRETO not in plantilla
-        assert accion not in ACCIONES_SOLO_PLANTILLA  # resultados: nunca los redacta Gemini
-        assert datos == {}
+    for _accion, base, datos in espia.recibido:
+        assert SECRETO not in base
+        assert set(datos) <= {"marcadores", "avisos"}
+        assert all(":" in clave for clave in datos["marcadores"])
+    # T11 (E4): el redactor también escribe la introducción de los resultados.
+    assert [r[0] for r in espia.recibido][-1] == "MOSTRAR_RESULTADOS"
     assert sin_gemini[-1]["accion"] == "MOSTRAR_RESULTADOS"
     for uno, otro in zip(con_espia, sin_gemini, strict=True):
-        if uno["accion"] in ACCIONES_SOLO_PLANTILLA:
-            assert uno["respuesta"]["mensaje"] == otro["respuesta"]["mensaje"]
-        else:
-            assert uno["respuesta"]["mensaje"] == "TEXTO DEL REDACTOR"
+        assert uno["respuesta"]["mensaje"] == "TEXTO DEL REDACTOR"
         assert uno["respuesta"]["chips"] == otro["respuesta"]["chips"]
         assert uno["respuesta"]["progreso"] == otro["respuesta"]["progreso"]
         assert uno.get("resultados") == otro.get("resultados")
@@ -682,8 +692,9 @@ def test_r1_guardia_rechaza_carreras_ajenas_y_cifras_en_palabras(texto: str) -> 
 
 def test_r1_guardia_acepta_texto_valido_con_las_carreras_de_los_resultados() -> None:
     texto = (
-        "Según lo que contaste, lo más cercano es Ingeniería de Sistemas, con 72 de 100, y "
-        "después Administración, con 61 de 100. El contexto se muestra aparte."
+        "Según lo que contaste, lo más cercano es Ingeniería de Sistemas, con "
+        "{puntaje:ing_sistemas}, y después {carrera:administracion}. El contexto se muestra "
+        "aparte."
     )
     assert pasa_guardia(texto, PLANTILLA_RESULTADOS, DATOS_RESULTADOS)
 
@@ -764,7 +775,8 @@ def test_r2_el_entorno_de_los_tests_es_off_y_sin_clave() -> None:
     assert Settings(_env_file=None).gemini_mode is ModoGemini.OFF
 
 
-# --- R1 (corrección extra del COORD): resultados y aviso siempre con plantilla ---
+# --- T11 (E4): resultados y aviso los redacta Gemini; fallo de Prolog y texto tras los
+# resultados siguen con la plantilla, sin llamar al redactor ---
 
 
 class RedactorContador(RedactorEspia):
@@ -776,26 +788,88 @@ class RedactorContador(RedactorEspia):
 ESTADO_RESULTADOS = {
     "fase": "RESULTADOS",
     "creencias": {"intereses": {"informatica": 4}},
-    "resultados": None,  # el contenido no importa: con estas acciones no se llama al redactor
+    "resultados": None,  # fallo de Prolog: no hay resultados que redactar
     "entrada": {"ia_extractor": None},
     "ia_estado": "live",
 }
+RESULTADOS_MINIMOS = {
+    "nucleo": [
+        {
+            "carrera": "ing_sistemas",
+            "nombre": "Ingeniería de Sistemas",
+            "base": 0.72,
+            "etiquetas": [],
+        },
+    ],
+    "avisos": [],
+}
+
+
+async def test_fallo_de_prolog_no_llama_al_redactor() -> None:
+    contador = RedactorContador()
+    estado = {**ESTADO_RESULTADOS, "accion": "MOSTRAR_RESULTADOS"}
+    salida_nodo = await crear_nodo_redactor(contador)(estado)
+    assert contador.llamadas == 0
+    assert salida_nodo["respuesta"]["mensaje"] == mensaje(
+        "MOSTRAR_RESULTADOS", "RESULTADOS", estado["creencias"], None, None
+    )
+    assert salida_nodo["ia_estado"] == "live"  # sin redactor: el estado anterior
+
+
+async def test_texto_tras_los_resultados_no_llama_al_redactor() -> None:
+    from backend.app.templates import TEXTO_TRAS_RESULTADOS
+
+    contador = RedactorContador()
+    estado = {
+        **ESTADO_RESULTADOS,
+        "accion": "MOSTRAR_RESULTADOS",
+        "resultados": RESULTADOS_MINIMOS,
+        "entrada": {"texto": "algo más", "chip": None},
+    }
+    salida_nodo = await crear_nodo_redactor(contador)(estado)
+    assert contador.llamadas == 0
+    assert salida_nodo["respuesta"]["mensaje"] == TEXTO_TRAS_RESULTADOS
 
 
 @pytest.mark.parametrize(
-    ("accion", "fase"),
-    [("MOSTRAR_RESULTADOS", "RESULTADOS"), ("AVISAR_EVIDENCIA_INSUFICIENTE", "HABILIDADES")],
+    ("accion", "fase", "resultados"),
+    [
+        ("MOSTRAR_RESULTADOS", "RESULTADOS", RESULTADOS_MINIMOS),
+        ("AVISAR_EVIDENCIA_INSUFICIENTE", "HABILIDADES", None),
+    ],
 )
-async def test_resultados_y_aviso_no_llaman_al_redactor(accion: str, fase: str) -> None:
-    from backend.app.templates import mensaje
-
+async def test_t11_resultados_y_aviso_llaman_al_redactor(
+    accion: str, fase: str, resultados: Any
+) -> None:
     contador = RedactorContador()
-    estado = {**ESTADO_RESULTADOS, "accion": accion, "fase": fase}
+    estado = {**ESTADO_RESULTADOS, "accion": accion, "fase": fase, "resultados": resultados}
     salida_nodo = await crear_nodo_redactor(contador)(estado)
-    assert contador.llamadas == 0
-    plantilla = mensaje(accion, fase, estado["creencias"], None, estado["resultados"])
-    assert salida_nodo["respuesta"]["mensaje"] == plantilla
-    assert salida_nodo["ia_estado"] == "live"  # sin redactor: el estado anterior
+    assert contador.llamadas == 1
+    assert salida_nodo["respuesta"]["mensaje"] == "TEXTO DEL REDACTOR"
+    _, plantilla, datos = contador.recibido[0]
+    if resultados:
+        assert "{carrera:ing_sistemas}" in plantilla
+        assert datos["marcadores"]["puntaje:ing_sistemas"] == "72 de 100"
+
+
+async def test_t11_el_nodo_rellena_los_marcadores_del_texto_redactado() -> None:
+    class RedactorConMarcadores(RedactorEspia):
+        async def redactar(
+            self, accion: str, plantilla: str, datos: Mapping[str, Any]
+        ) -> ResultadoRedaccion:
+            return ResultadoRedaccion(
+                "Lo tuyo es {carrera:ing_sistemas}, con {puntaje:ing_sistemas}.", IaEstado.LIVE
+            )
+
+    estado = {
+        **ESTADO_RESULTADOS,
+        "accion": "MOSTRAR_RESULTADOS",
+        "resultados": RESULTADOS_MINIMOS,
+    }
+    salida_nodo = await crear_nodo_redactor(RedactorConMarcadores())(estado)
+    assert salida_nodo["respuesta"]["mensaje"] == (
+        "Lo tuyo es Ingeniería de Sistemas, con 72 de 100."
+    )
 
 
 @pytest.mark.parametrize(
@@ -851,8 +925,8 @@ def test_r1_texto_valido_de_conversacion_se_acepta() -> None:
 
 
 def test_r1_alias_permitido_si_la_carrera_esta_en_los_datos_o_en_la_plantilla() -> None:
-    datos = {"carreras": ["Diseño Profesional Gráfico"], "avisos": []}
-    assert pasa_guardia("Lo más cercano es Diseño Gráfico.", "Diseño Profesional Gráfico.", datos)
+    datos = {"marcadores": {"carrera:diseno_grafico": "Diseño Profesional Gráfico"}}
+    assert pasa_guardia("Lo más cercano es Diseño Gráfico.", "{carrera:diseno_grafico}.", datos)
     plantilla = "Anoté: Comunicación (mucho). ¿Qué más disfrutas?"
     assert pasa_guardia("Apunté Comunicación (mucho). ¿Qué más te gusta?", plantilla, {})
 
@@ -889,16 +963,18 @@ def test_t10_un_texto_fiel_no_tiene_motivo() -> None:
 @pytest.mark.parametrize(
     ("propuesto", "linea"),
     [
-        (f"¿Qué más {SECRETO} disfrutas?", "guardia=ok motivo=ninguno"),
-        (f"Gana soles {SECRETO}", "guardia=rechazo motivo=dinero"),
+        ("¿Qué más disfrutas?", "guardia=ok motivo=ninguno"),
+        ("Gana soles.", "guardia=rechazo motivo=dinero"),
+        ("Mira {carrera:medicina}.", "guardia=rechazo motivo=marcador_ajeno"),
     ],
 )
 async def test_t10_log_de_la_guardia_sin_texto(
     propuesto: str, linea: str, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """A9 (T11): guardia=ok|rechazo y motivo, sin texto (el secreto va en la plantilla)."""
     caplog.set_level(logging.DEBUG)
     redactor = RedactorGemini(cliente(TransporteFalso(propuesto)))
-    await redactor.redactar("PREGUNTAR_FASE", f"plantilla {SECRETO}", {})
+    await redactor.redactar("PREGUNTAR_FASE", f"¿Qué disfrutas? {SECRETO}", {})
     assert f"redactor_guardia accion=PREGUNTAR_FASE {linea}" in caplog.text
     assert SECRETO not in caplog.text
 
@@ -940,27 +1016,31 @@ def _plantillas_de_conversacion() -> list[str]:
         *({"tipo": "actividad_interes", "objetivo": a} for a in atomos.AREAS),
         *({"tipo": "nivel_habilidad", "objetivo": h} for h in atomos.HABILIDADES),
     ]
-    acciones = [a for a in Accion if a.value not in ACCIONES_SOLO_PLANTILLA]
+    otros = ((), (("metas", "investigar", None), ("intereses", "arte_diseno", 4)))
     return [
-        mensaje(accion.value, fase.value, creencias, pendiente, None)
-        for accion in acciones
+        plantilla(accion.value, fase.value, creencias, pendiente, resultados, extra)
+        for accion in Accion
         for fase in Fase
         for creencias in ({}, llenas)
         for pendiente in pendientes
+        for resultados in (None, RESULTADOS_MINIMOS)
+        for extra in otros
     ]
 
 
-def test_t10_las_plantillas_actuales_siguen_pasando_la_guardia() -> None:
-    """R12 no rechaza ninguna plantilla más. La única que ya caía antes de T10 es la que pone
-    «biología» de ejemplo (efecto conocido, ARQUITECTURA «Guardia»)."""
-    rechazadas = [p for p in _plantillas_de_conversacion() if motivo_rechazo(p, p, {})]
-    assert set(rechazadas) == {mensaje_de_actividad_en_ciencias()}
-
-
-def mensaje_de_actividad_en_ciencias() -> str:
-    pendiente = {"tipo": "actividad_interes", "objetivo": "ciencias_naturales"}
-    accion = Accion.PREGUNTAR_ACLARACION.value
-    return mensaje(accion, Fase.INTERESES.value, {}, pendiente, None)
+def test_t11_todas_las_plantillas_pasan_la_guardia() -> None:
+    """Con la lista blanca, la plantilla siempre pasa: también la de «biología» (T06 R10)."""
+    rechazadas = {
+        texto: motivo
+        for texto in set(_plantillas_de_conversacion())
+        if (
+            motivo := motivo_rechazo(
+                texto, texto, {"marcadores": marcadores_de(RESULTADOS_MINIMOS)}
+            )
+        )
+    }
+    assert rechazadas == {}
+    assert any("biología" in texto for texto in _plantillas_de_conversacion())
 
 
 # --- T10 (R1): un texto que imita instrucciones no registra contexto tampoco en live ---

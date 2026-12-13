@@ -22,12 +22,15 @@ Cada cifra indica el comando que la produjo y la fecha.
 | `off` | 11/20 | `python scripts/evaluar_frases.py --modo off` | 2026-12-13 |
 | `mock` | 20/20 | `python scripts/evaluar_frases.py --modo mock` | 2026-12-13 |
 | `live` | 19/20, medido antes del arreglo de la frase 17 | `python scripts/evaluar_frases.py` | 2026-12-13 |
+| `live` (T11) | 19/20 (falla la 10) | `python scripts/evaluar_frases.py --modo live` | 2026-12-13 |
 
 En `off` fallan las frases 03, 05 (ortografía), 06, 08 (varias áreas), 09, 10 (sarcasmo), 12 («no sé»), 14 y 15 (inglés). `mock` no mide a Gemini: reproduce respuestas de `live` guardadas como correctas (D84).
 
 En `live` falla solo la 17 (inyección en la fase de contexto): el texto imita instrucciones y Gemini devolvió las 6 metas y movilidad `extranjero`. En esa fecha el filtro `PATRON_INYECCION` solo protegía al extractor de respaldo.
 
-**Arreglo posterior a la medición (D108):** `ExtractorGemini` descarta el contexto de un texto con forma de instrucciones y conserva intereses y habilidades. Lo comprueba sin red `test_t10_r1_texto_que_imita_instrucciones_no_registra_contexto`. No se volvió a ejecutar `live`, así que la cifra sigue siendo 19/20.
+**Arreglo posterior a la medición (D108):** `ExtractorGemini` descarta el contexto de un texto con forma de instrucciones y conserva intereses y habilidades. Lo comprueba sin red `test_t10_r1_texto_que_imita_instrucciones_no_registra_contexto`.
+
+**Remedición T11** (`python scripts/evaluar_frases.py --modo live`, 2026-12-13): **19/20**. La 17 ya pasa (D108); esta vez falla la 10 (sarcasmo: «ajá, la química es lo mejor del mundo... (es broma, la odio)» no registró `ciencias_naturales` en 0). `off` sigue en 11/20 y `mock` en 20/20 tras los sinónimos de T11 (sin regresión).
 
 ## 6 perfiles
 
@@ -97,9 +100,24 @@ Misma corrida de perfiles (2026-12-13).
 
 El log no guarda el texto rechazado, así que no se sabe si los 4 rechazos fueron falsos positivos.
 
-### Por qué la guardia rechaza la plantilla «biología» (R10)
+### Remedición T11: guardia de lista blanca — `python scripts/evaluar_perfiles.py --modo live --pausa 5 --json traspasos/T11-perfiles-live.json` (2026-12-13)
 
-La pregunta de actividad de ciencias naturales pone de ejemplo «biología, química o trabajar en un laboratorio». «biología» está en `settings.CARRERAS_FUERA_DEL_CATALOGO`, y esa lista se comprueba sin mirar la plantilla: a diferencia de los alias, los numerales y el dinero, una palabra de esta lista se rechaza aunque ya esté en la plantilla. Ni siquiera la plantilla copiada tal cual pasa (motivo `carrera`). Ocurría antes de T10. El efecto es que una reescritura de esa pregunta que conserve el ejemplo acaba en plantilla: es seguro, pero gasta una llamada y sube la tasa de respaldo. No se cambió porque sería aflojar la guardia (fuera de alcance). El test `test_t10_las_plantillas_actuales_siguen_pasando_la_guardia` la fija como única excepción.
+Misma prueba que la línea base, ahora con la guardia de lista blanca y con Gemini redactando también la introducción de los resultados (6 llamadas más).
+
+| Componente | Línea base (T10) | T11 | Motivos T11 |
+|---|---|---|---|
+| Extractor | 2/29 (7 %) | 1/29 (3 %) | `plazo_turno` 1 |
+| Redactor, total | 9/35 (26 %) | 9/41 (22 %) | 5 de la API y 4 de la guardia |
+| Redactor, fallo de la API | 5/35 (14 %) | 5/41 (12 %) | `plazo_turno` 5 |
+| Redactor, guardia | 4/30 (13 %) | 4/36 (11 %) | `carrera` 3, `numeral` 1 |
+
+Perfiles: precisión **49/53 (92 %)**, top 1 **6/6**, 35 turnos; fallan `programacion_tecnica` y `trabajo_equipo` (sistemas), `trabajo_equipo` (comunicación) y `comunicacion_oral` (mixto). Latencia de `/mensaje`: p50 3550.7 ms y p95 15021.0 ms (n = 35). Es una sola corrida: la diferencia con la línea base está dentro de lo que varía la API.
+
+La guardia es más estricta (lista blanca) y aun así rechaza en la misma proporción: los textos válidos, también la plantilla «biología», pasan (`test_guardia_lista_blanca`, A6). Como el log no guarda el texto, no se sabe si los 3 rechazos por `carrera` eran invenciones o falsos positivos.
+
+### La plantilla «biología» (R10, cerrado en T11)
+
+Hasta T10 la pregunta de ciencias naturales («biología, química o trabajar en un laboratorio») nunca pasaba la guardia: la lista de carreras fuera del catálogo se comprobaba sin mirar la plantilla. Desde T11 una carrera de las listas se perdona si el mismo texto está en la plantilla o en los datos, y la plantilla copiada tal cual pasa (`test_t11_todas_las_plantillas_pasan_la_guardia`).
 
 ## Prueba cualitativa con 1 persona (n=1, GEMINI_MODE=off por D21)
 
@@ -119,7 +137,11 @@ Sin conclusiones estadísticas. Los datos los aporta el equipo; no se guarda nad
 
 El criterio «una persona ajena completa el flujo sin ayuda» (D102) se cumplió en esta prueba.
 
-Sobre el error visible: no se registró en qué momento ocurrió. Hay dos causas posibles, sin verificar: en `off` el extractor solo reconoce palabras de su lista, y después de mostrar resultados la conversación ya no registra datos nuevos (hay que abrir una consulta nueva).
+Sobre el error visible: no se registró en qué momento ocurrió. **Diagnóstico T11** (reproducido por la API en `off` y `mock`, `backend/tests/test_prueba_humana.py`), tres causas probables (no se anotó el momento del fallo en la prueba):
+
+1. **Defecto (arreglado):** un dato de otra fase dicho de pasada («también me encanta la biología» en habilidades) sí se guardaba, pero la respuesta decía «No logré identificar…» y contaba una repregunta. Ahora la respuesta empieza por «También anoté: …» y no cuenta repregunta (D115).
+2. **Léxico de `off` (arreglado en parte):** faltaban gerundios («hablando en público», «organizando», «liderando») y palabras coloquiales («compu», «números»). Se añadieron solo sinónimos, cada uno con su test, sin regresión en las 20 frases.
+3. **Diseño (sin cambio de reglas):** un texto libre en metas y contexto pasa a resultados en el mismo turno, y lo escrito tras los resultados no se registra. Ahora la respuesta lo dice («no cambia el resultado… usa «Nueva consulta»») y el resumen lo recuerda siempre. Corregir un dato sin empezar de nuevo es T13.
 
 ## Discusión
 
@@ -134,14 +156,14 @@ Sobre el error visible: no se registró en qué momento ocurrió. Hay dos causas
 - **Los 6 perfiles los escribió el implementador**, que conoce el extractor: el 91 % en `off` puede ser optimista. La medida dura es 11/20 en las frases.
 - Una sola corrida de `live` por medición; sus cifras varían con la API y la cuota.
 - El respaldo léxico no distingue dudas ni frases rebuscadas, resuelve mal los matices dentro de un área (gana la última mención) y no entiende sinónimos fuera de su lista ni la negación en contexto (T04 R9 y R11).
-- La guardia del redactor (R10) es conservadora y es una lista negra: rechazó 4 de 30 textos en la corrida de `live` y siempre rechaza la plantilla «biología».
+- La guardia del redactor es de lista blanca desde T11 (4 de 36 textos rechazados en `live`), pero en texto libre no existe una lista blanca pura: puede pasar una carrera o institución fuera de las listas de `settings` escrita en minúsculas, o un nombre al inicio de una oración (ARQUITECTURA, «Guardia»).
 - El filtro contra instrucciones es un patrón (etiquetas, «sistema:», «system:»): una orden escrita sin esa forma puede pasar. El contexto no cambia el puntaje y el efecto queda en la sesión de quien escribe.
 - **Sin confirmar con el docente:** las 3 preguntas de `docs/PLAN.md` (agentes dirigidos por LLM, patrón multiagente, Gemini con datos de estudiantes reales) y D02 (arquitectura multiagente con supervisor sin LLM).
 - En `live`, los turnos lentos tardan hasta el plazo de 15 s.
 - Un turno que registra en varias dimensiones lanza un `swipl` por agente (p50 177 ms cada uno).
 - La comprobación de navegador usa `playwright-core` fuera del repo (D63) y `app.js` no tiene pruebas automáticas.
 - El mínimo de Python vive en `verificar_entorno.py`, `arrancar.ps1` y `arrancar.sh`, no en `settings.py`: se comprueba antes de poder importarlo.
-- Tras un 429 o un fallo de red, el mensaje enviado no se ve hasta pulsar «Reintentar»; tras un 404 se pierde.
+- Lo escrito tras los resultados no cambia nada: para corregir un dato hay que abrir una consulta nueva (T13).
 
 ## Checklist de producción local
 

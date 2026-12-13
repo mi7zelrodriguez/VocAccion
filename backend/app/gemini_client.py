@@ -41,7 +41,7 @@ from backend.app.puertos import Extractor, Redactor, ResultadoExtraccion, Result
 from backend.app.settings import (
     ALIAS_CARRERAS,
     AZAR_REINTENTO_S,
-    CARRERAS_FUERA_DEL_CATALOGO,
+    CARRERAS_COMUNES,
     CIFRAS_EN_PALABRAS,
     CODIGO_ERROR_SERVIDOR,
     CODIGO_LIMITE_CUOTA,
@@ -49,18 +49,29 @@ from backend.app.settings import (
     FALLOS_BREAKER,
     FALLOS_PARA_MODELO_RESPALDO,
     INDICADORES_DE_CARRERA,
+    INICIO_DE_ORACION,
+    INSTITUCIONES,
     MAX_CACHE_EXTRACTOR,
     MAX_LLAMADAS_SIMULTANEAS,
     MAX_PALABRAS_REDACTOR,
     MAX_TOKENS_EXTRACTOR,
     MAX_TOKENS_REDACTOR,
+    METAS_DE_PROMESA,
     MIME_JSON,
     NUMERALES_EN_PALABRAS,
     PALABRAS_DE_DINERO,
     PATRON_INYECCION,
+    PATRON_INYECCION_SALIDA,
+    PATRON_MARCADOR,
+    PATRON_ROMANO,
+    PATRON_URL,
+    PATRON_URL_ESPACIADA,
     PAUSA_BREAKER_S,
     PREFIJO_MODELO,
+    ROMANOS_EN_MINUSCULAS,
     RUTA_MOCK_GEMINI,
+    SIMBOLOS_DE_DINERO,
+    SUSTITUTO_MARCADOR,
     TEMPERATURA_EXTRACTOR,
     TEMPERATURA_REDACTOR,
     TIMEOUT_EXTRACTOR_S,
@@ -71,7 +82,7 @@ from backend.app.settings import (
     MotivoRechazo,
     Settings,
 )
-from backend.app.templates import NOMBRE_AREA, NOMBRE_HABILIDAD, RedactorPlantillas
+from backend.app.templates import NOMBRE_AREA, NOMBRE_HABILIDAD, RedactorPlantillas, etiquetas
 from backend.app.validator import NO_INDICA, filtrar_datos_personales, sanitizar_texto
 
 logger = logging.getLogger(__name__)
@@ -623,20 +634,29 @@ SISTEMA_REDACTOR = (
     "palabras.\n"
     "Conserva su sentido y su pregunta o indicación final. Usa únicamente los datos"
     " de <plantilla> y <datos>.\n"
-    "No inventes carreras, cifras, salarios, instituciones ni enlaces, y no cambies"
-    " ningún número.\n"
+    "Los datos calculados van como marcadores entre llaves, p. ej. {carrera:id} o "
+    "{puntaje:id}: cópialos tal cual, sin cambiarlos, y nunca escribas su valor; <datos> "
+    "dice a qué equivale cada uno. No escribas cifras, ni en número ni en palabras.\n"
+    "No inventes carreras, cifras, salarios, instituciones, nombres ni enlaces.\n"
     "No uses formato Markdown. Acción a comunicar: la de <accion>."
 )
-URL = re.compile(r"https?://|www\.|\b[\w-]+\.(?:com|pe|org|net|edu|gob|io)\b", re.IGNORECASE)
-CIFRA = re.compile(r"\d+(?:[.,]\d+)?")
-
-
+URL = re.compile(PATRON_URL, re.IGNORECASE)
+URL_ESPACIADA = re.compile(PATRON_URL_ESPACIADA)
+INYECCION_SALIDA = re.compile(PATRON_INYECCION_SALIDA)
+ROMANO_MINUSCULA = re.compile(r"\b(?:" + "|".join(ROMANOS_EN_MINUSCULAS) + r")\b")
+CIFRA = re.compile(r"\d")
+MARCADOR = re.compile(PATRON_MARCADOR)
+ROMANO = re.compile(PATRON_ROMANO)
+PALABRA_ORIGINAL = re.compile(r"[^\W\d_]+")
 INDICADOR = re.compile(r"\b(?:" + "|".join(INDICADORES_DE_CARRERA) + ")")
 NUMERAL = re.compile(NUMERALES_EN_PALABRAS)
 ALIAS = {
     carrera: re.compile(r"\b(?:" + "|".join(patrones) + ")")
     for carrera, patrones in ALIAS_CARRERAS.items()
 }
+CARRERA_COMUN = re.compile(r"\b(?:" + "|".join(CARRERAS_COMUNES) + r")\b")
+INSTITUCION = re.compile(r"\b(?:" + "|".join(INSTITUCIONES) + r")\b")
+ETIQUETAS_VISIBLES = " ".join(nombre for grupo in etiquetas().values() for nombre in grupo.values())
 
 
 def _contiene(texto_normalizado: str, frase: str) -> bool:
@@ -650,22 +670,43 @@ def _sin_permitidas(normalizado: str, permitidas: list[str]) -> str:
     return normalizado
 
 
-def motivo_rechazo(texto: str, plantilla: str, datos: Mapping[str, Any]) -> MotivoRechazo | None:
-    """Guardia anti-invención (ante la duda, plantilla): None si el texto pasa; si no, la
-    categoría del rechazo (`settings.MotivoRechazo`)."""
-    if not texto.strip():
-        return MotivoRechazo.VACIO
-    if len(texto.split()) > MAX_PALABRAS_REDACTOR:
-        return MotivoRechazo.LARGO
-    if URL.search(texto):
-        return MotivoRechazo.URL
-    if not set(CIFRA.findall(texto)) <= set(CIFRA.findall(plantilla)):
-        return MotivoRechazo.NUMERAL
-    if "%" in texto and "%" not in plantilla:
-        return MotivoRechazo.PORCENTAJE
-    permitidas = [normalizar(nombre) for nombre in datos.get("carreras") or []]
-    referencia = normalizar(plantilla + " " + json.dumps(dict(datos), ensure_ascii=False))
-    normalizado = normalizar(texto)
+def _ajena(coincidencias: Any, referencia: str) -> bool:
+    """Alguna coincidencia no está, como palabra completa, en la referencia."""
+    return any(not _contiene(referencia, m.group(0)) for m in coincidencias)
+
+
+def _marcadores(texto: str, tabla: Mapping[str, str]) -> tuple[MotivoRechazo | None, str]:
+    """Comprueba los marcadores y devuelve el texto con cada uno sustituido por un neutro."""
+    if any(m.group(1) not in tabla for m in MARCADOR.finditer(texto)):
+        return MotivoRechazo.MARCADOR_AJENO, texto
+    resto = MARCADOR.sub(SUSTITUTO_MARCADOR, texto)
+    if "{" in resto or "}" in resto:
+        return MotivoRechazo.MARCADOR_MAL_FORMADO, resto
+    return None, resto
+
+
+def _es_inicio_de_oracion(texto: str, posicion: int) -> bool:
+    previo = texto[:posicion].rstrip()
+    return not previo or previo[-1] in INICIO_DE_ORACION
+
+
+def _nombre_no_permitido(texto: str, vocabulario: set[str]) -> MotivoRechazo | None:
+    """Sigla (mayúsculas) o nombre propio (mayúscula inicial fuera del inicio de oración) que
+    no está en el vocabulario permitido."""
+    for coincidencia in PALABRA_ORIGINAL.finditer(texto):
+        palabra = coincidencia.group(0)
+        if normalizar(palabra) in vocabulario or not palabra[0].isupper():
+            continue
+        if len(palabra) > 1 and palabra.isupper():
+            return MotivoRechazo.SIGLA
+        if not _es_inicio_de_oracion(texto, coincidencia.start()):
+            return MotivoRechazo.NOMBRE_PROPIO
+    return None
+
+
+def _segunda_capa(normalizado: str, referencia: str, permitidas: list[str]) -> MotivoRechazo | None:
+    """Carreras e instituciones de las listas (CARRERA o INSTITUCION), salvo las carreras de
+    los datos y lo que ya dice la plantilla."""
     for nombre in atomos.CARRERAS.values():
         if normalizar(nombre) not in permitidas and _contiene(normalizado, normalizar(nombre)):
             return MotivoRechazo.CARRERA
@@ -673,22 +714,85 @@ def motivo_rechazo(texto: str, plantilla: str, datos: Mapping[str, Any]) -> Moti
         if normalizar(atomos.CARRERAS[carrera]) in permitidas:
             continue
         # Palabra completa: «admin» no se perdona por ser parte de «administración» (T10).
-        if any(not _contiene(referencia, m.group(0)) for m in alias.finditer(normalizado)):
+        if _ajena(alias.finditer(normalizado), referencia):
             return MotivoRechazo.CARRERA
-    if any(m.group(0) not in referencia for m in NUMERAL.finditer(normalizado)):
-        return MotivoRechazo.NUMERAL
     resto = _sin_permitidas(normalizado, permitidas)
-    if INDICADOR.search(resto):
-        return MotivoRechazo.CARRERA
-    if any(_contiene(resto, carrera) for carrera in CARRERAS_FUERA_DEL_CATALOGO):
-        return MotivoRechazo.CARRERA
+    for patron in (INDICADOR, CARRERA_COMUN):
+        if _ajena(patron.finditer(resto), referencia):
+            return MotivoRechazo.CARRERA
+    if _ajena(INSTITUCION.finditer(resto), referencia):
+        return MotivoRechazo.INSTITUCION
+    return None
+
+
+def _url_ajena(texto: str, referencia_literal: str) -> bool:
+    """Una URL (con o sin esquema) que no está tal cual en la plantilla o los datos (R2)."""
+    return any(
+        m.group(0).lower() not in referencia_literal
+        for patron in (URL, URL_ESPACIADA)
+        for m in patron.finditer(texto)
+    )
+
+
+def _cifra_en_palabras(normalizado: str, referencia: str) -> MotivoRechazo | None:
+    if _ajena(NUMERAL.finditer(normalizado), referencia):
+        return MotivoRechazo.NUMERAL
+    # Las palabras de dinero y las metas de promesa solo valen si están en la plantilla o los
+    # datos de esta acción; estar en /etiquetas no basta (T11 R11).
     for categoria, palabras in (
+        (MotivoRechazo.PROMESA, METAS_DE_PROMESA),
         (MotivoRechazo.NUMERAL, CIFRAS_EN_PALABRAS),
         (MotivoRechazo.DINERO, PALABRAS_DE_DINERO),
     ):
         if any(_contiene(normalizado, p) and not _contiene(referencia, p) for p in palabras):
             return categoria
     return None
+
+
+def motivo_rechazo(texto: str, plantilla: str, datos: Mapping[str, Any]) -> MotivoRechazo | None:
+    """Guardia de lista blanca con marcadores (T11; ante la duda, plantilla): None si el texto
+    pasa; si no, la categoría del rechazo (`settings.MotivoRechazo`).
+
+    Las cifras y los nombres de carrera solo pueden llegar como marcadores `{tipo:id}` de la
+    tabla `datos["marcadores"]`; el resto del texto solo puede usar el vocabulario de la
+    plantilla, de los datos y de las etiquetas visibles."""
+    if not texto.strip():
+        return MotivoRechazo.VACIO
+    if len(texto.split()) > MAX_PALABRAS_REDACTOR:
+        return MotivoRechazo.LARGO
+    tabla = dict(datos.get("marcadores") or {})
+    avisos = " ".join(datos.get("avisos") or [])
+    if INYECCION_SALIDA.search(normalizar(texto)):
+        return MotivoRechazo.INYECCION
+    if _url_ajena(texto, " ".join([plantilla, *tabla.values(), avisos]).lower()):
+        return MotivoRechazo.URL
+    motivo, resto = _marcadores(texto, tabla)
+    if motivo is not None:
+        return motivo
+    if CIFRA.search(resto):
+        return MotivoRechazo.NUMERAL
+    if "%" in resto:
+        return MotivoRechazo.PORCENTAJE
+    if any(simbolo in resto.lower() for simbolo in SIMBOLOS_DE_DINERO):
+        return MotivoRechazo.DINERO
+    base = MARCADOR.sub(" ", plantilla)
+    # Referencia estricta (segunda capa y cifras): plantilla, valores de los marcadores y avisos.
+    referencia = normalizar(" ".join([base, *tabla.values(), avisos]))
+    normalizado = normalizar(resto)
+    if any(ROMANO.match(p) for p in PALABRA_ORIGINAL.findall(resto) if p.isupper()) or _ajena(
+        ROMANO_MINUSCULA.finditer(normalizado), referencia
+    ):
+        return MotivoRechazo.ROMANO
+    permitidas = [
+        normalizar(valor) for clave, valor in tabla.items() if clave.startswith("carrera:")
+    ]
+    motivo = _segunda_capa(normalizado, referencia, permitidas)
+    if motivo is None:
+        vocabulario = set(
+            PALABRA_ORIGINAL.findall(normalizar(f"{referencia} {ETIQUETAS_VISIBLES}"))
+        )
+        motivo = _nombre_no_permitido(resto, vocabulario)
+    return motivo or _cifra_en_palabras(normalizado, referencia)
 
 
 def pasa_guardia(texto: str, plantilla: str, datos: Mapping[str, Any]) -> bool:

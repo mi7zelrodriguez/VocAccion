@@ -32,6 +32,7 @@ const TEXTO_FALLA = {
 const textoLimite = (segundos) =>
   `Vas muy rápido. Espera ${segundos} segundos y vuelve a intentarlo: no perdiste nada.`;
 const TEXTO_FIN_ESPERA = "Ya puedes volver a intentarlo.";
+const TEXTO_NO_ENVIADO = "No se envió";
 const TEXTO_IA = {
   live: "Asistente de lenguaje activo.",
   mock: "Modo de prueba: respuestas de IA guardadas.",
@@ -76,6 +77,7 @@ const estado = {
   entradaVisible: true,
   guardadaPara: null, // session_id cuya consulta ya se guardó en el historial
   viendo: null, // id de la consulta guardada abierta en solo lectura
+  textoPendiente: null, // texto de un envío que recibió 404: vuelve a la caja de la sesión nueva
 };
 
 const paneles = crearPaneles(ui);
@@ -132,6 +134,15 @@ function burbujaEstudiante(texto) {
     crear("span", { clase: "vh", texto: "Tú: " }),
     document.createTextNode(texto),
   ]);
+}
+
+// T11 (E2): tras un fallo con reintento la burbuja queda visible y atenuada; con éxito vuelve
+// a la normalidad (la misma burbuja: «Reintentar» no la duplica).
+function marcarNoEnviada(burbuja, noEnviada) {
+  if (!burbuja) return;
+  burbuja.classList.toggle("no-enviado", noEnviada);
+  burbuja.querySelector(".no-enviado-etiqueta")?.remove();
+  if (noEnviada) burbuja.append(crear("span", { clase: "no-enviado-etiqueta", texto: TEXTO_NO_ENVIADO }));
 }
 
 // La rejilla centrada es solo del inicio: una consulta guardada usa todo el alto.
@@ -308,14 +319,15 @@ function enfocarTrasTurno(origen) {
   if (origen === "texto") ui.texto.focus();
 }
 
-/** Envía un turno: `entrada` es {texto}, {chip}, {habilidades} o {} (reintento de resultados). */
-async function turno(entrada, textoVisible, origen) {
+/** Envía un turno: `entrada` es {texto}, {chip}, {habilidades} o {} (reintento de resultados).
+ *  `burbujaPrevia`: la burbuja atenuada de un envío fallido que se reintenta. */
+async function turno(entrada, textoVisible, origen, burbujaPrevia = null) {
   if (estado.ocupado || estado.espera !== null || estado.viendo !== null) return;
   bloquear(true);
   ocultarFalla();
   salirDelInicio();
-  const burbuja = textoVisible ? burbujaEstudiante(textoVisible) : null;
-  if (burbuja) ui.hilo.append(burbuja);
+  const burbuja = burbujaPrevia ?? (textoVisible ? burbujaEstudiante(textoVisible) : null);
+  if (burbuja && !burbujaPrevia) ui.hilo.append(burbuja);
   mostrarPensando(true);
   // La caja se vacía al enviar; si falla, el mensaje queda en `entrada` para «Reintentar».
   // En un reintento no se borra lo que el estudiante haya escrito después.
@@ -326,6 +338,7 @@ async function turno(entrada, textoVisible, origen) {
   try {
     const respuesta = await enviarMensaje(estado.sessionId, entrada);
     mostrarPensando(false);
+    marcarNoEnviada(burbuja, false);
     estado.turnos += 1;
     pintarMensaje(respuesta);
     pintarRespuesta(respuesta);
@@ -341,8 +354,14 @@ async function turno(entrada, textoVisible, origen) {
     }
   } catch (error) {
     mostrarPensando(false);
-    burbuja?.remove();
-    mostrarFalla(error, () => turno(entrada, textoVisible, origen));
+    if (error instanceof ErrorApi && error.tipo === FALLO_SESION) {
+      // La sesión ya no existe: el texto vuelve a la caja de la nueva, sin enviarse solo.
+      burbuja?.remove();
+      if (origen === "texto") estado.textoPendiente = entrada.texto;
+    } else {
+      marcarNoEnviada(burbuja, true);
+    }
+    mostrarFalla(error, () => turno(entrada, textoVisible, origen, burbuja));
   } finally {
     bloquear(false);
   }
@@ -487,6 +506,11 @@ async function iniciar() {
     estado.sessionId = respuesta.session_id;
     pintarInicio(respuesta);
     pintarRespuesta(respuesta);
+    if (estado.textoPendiente) {
+      ui.texto.value = estado.textoPendiente;
+      estado.textoPendiente = null;
+      ajustarCaja();
+    }
     ui.texto.focus({ preventScroll: true });
   } catch (error) {
     mostrarFalla(error, iniciar);

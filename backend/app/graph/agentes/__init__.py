@@ -139,6 +139,25 @@ def _nuevos(creencias: Mapping[str, Any], registro: tuple[tuple[str, str, Any], 
     return nuevos
 
 
+def registro_que_cambia(
+    creencias: Mapping[str, Any], registro: tuple[tuple[str, str, Any], ...]
+) -> list[list[Any]]:
+    """Lo del registro que cambia lo que ya se creía (T11, D115): un átomo nuevo o un nivel
+    distinto. Repetir lo mismo no cambia nada (T11 R4: tampoco se nombra)."""
+    cambios: list[list[Any]] = []
+    for dimension, atomo, valor in registro:
+        previos = creencias.get(dimension)
+        if dimension == "metas":
+            cambia = atomo not in (previos or [])
+        elif dimension in ("formacion", "movilidad"):
+            cambia = previos != atomo
+        else:
+            cambia = (previos or {}).get(atomo) != valor
+        if cambia:
+            cambios.append([dimension, atomo, valor])
+    return cambios
+
+
 def crear_subgrafo(especialista: Especialista, deps: Dependencias) -> CompiledStateGraph:
     """Encadena los cuatro pasos del especialista en un subgrafo compilado."""
     agente, fase = especialista.agente, especialista.fase
@@ -205,8 +224,15 @@ def crear_subgrafo(especialista: Especialista, deps: Dependencias) -> CompiledSt
         propuesta = propia(state)
         registro = tuple(tuple(item) for item in propuesta.get("registro") or [])
         creencias = state.get("creencias") or {}
+        cambios_turno = registro_que_cambia(creencias, registro)
         actualizacion: dict[str, Any] = {
-            "propuestas": {agente: {"nuevos": _nuevos(creencias, registro)}},
+            "propuestas": {
+                agente: {
+                    "nuevos": _nuevos(creencias, registro),
+                    "cambios": cambios_turno,
+                    "cambia": bool(cambios_turno),
+                }
+            },
         }
         if es_de_fase(state):  # un secundario nunca abre ni cierra la aclaración de la fase
             actualizacion["pendiente"] = (propuesta.get("pendiente_resultante") or [None])[0]

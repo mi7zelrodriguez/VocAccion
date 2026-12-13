@@ -121,3 +121,24 @@ async def test_a7_el_chat_sigue_en_respaldo(
         assert creencias["intereses"]["informatica"] == 4
         salud = await cliente.get("/salud")
         assert salud.status_code == 200
+
+
+@pytest.mark.parametrize("escenario", ["clave_invalida", "red_cortada", "latencia_15_s"])
+async def test_t11_redactor_caido_en_resultados_usa_la_plantilla_rellenada(
+    escenario: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """E4: Gemini redacta la introducción de los resultados; si cae, sale la plantilla con los
+    marcadores ya sustituidos por los datos de Prolog (nunca un `{tipo:id}` a la vista)."""
+    monkeypatch.setattr(gemini_client, "TIMEOUT_EXTRACTOR_S", TIMEOUT_PRUEBA_S)
+    monkeypatch.setattr(gemini_client, "TIMEOUT_REDACTOR_S", TIMEOUT_PRUEBA_S)
+    async with abrir_cliente(tmp_path, TransporteCaido(*ESCENARIOS[escenario])) as cliente:
+        session_id = (await cliente.post("/sesion")).json()["session_id"]
+        for texto in TEXTOS_A1:
+            cuerpo = (
+                await cliente.post("/mensaje", json={"session_id": session_id, "texto": texto})
+            ).json()
+    assert cuerpo["accion"] == "MOSTRAR_RESULTADOS"
+    nombre = cuerpo["resultados"]["nucleo"][0]["nombre"]
+    assert cuerpo["mensaje"].startswith(("Tu carrera más cercana: ", "Tus carreras más cercanas: "))
+    assert f"{nombre} (" in cuerpo["mensaje"]
+    assert "{" not in cuerpo["mensaje"] and "}" not in cuerpo["mensaje"]

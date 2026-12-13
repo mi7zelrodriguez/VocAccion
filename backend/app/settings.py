@@ -153,33 +153,239 @@ INDICADORES_DE_CARRERA = (
     r"tecnico en\b",
     r"estudiar\b",
 )
-# Carreras comunes fuera del catálogo (las del catálogo se comprueban por su nombre en atomos).
-CARRERAS_FUERA_DEL_CATALOGO = (
-    "medicina",
-    "derecho",
-    "psicologia",
-    "biologia",
-    "marketing",
-    "contabilidad",
-    "arquitectura",
-    "civil",
-    "industrial",
-    "mecanica",
-    "electronica",
-    "economia",
-    "odontologia",
-    "veterinaria",
-    "obstetricia",
-    "farmacia",
-    "nutricion",
-    "periodismo",
-    "turismo",
-    "educacion",
-    "computacion",
-    "informatica empresarial",
-    "negocios internacionales",
-    "publicidad",
-    "gastronomia",
+# Guardia de lista blanca (T11). Marcador `{tipo:id}`: el grupo 1 es la clave de la tabla de
+# marcadores que arma el backend (`templates.marcadores_de`).
+PATRON_MARCADOR = r"\{([a-z_]+:[a-z0-9_]+)\}"
+# Lo que ocupa el lugar de un marcador al revisar el resto del texto (no es nombre propio).
+SUSTITUTO_MARCADOR = " dato "
+# Números romanos en mayúsculas («ciclo II»), como palabra completa.
+PATRON_ROMANO = r"^M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$"
+# Romanos en minúsculas (T11 R3): solo esta lista cerrada, como palabra completa; nunca
+# palabras del español («vi», «di», «mi», «mil», «li», «civil»…), que quedan como riesgo residual.
+ROMANOS_EN_MINUSCULAS = (
+    "ii", "iii", "iv", "vii", "viii", "ix", "xi", "xii", "xiii", "xiv", "xv", "xvi",
+    "xvii", "xviii", "xix", "xx",
+)  # fmt: skip
+# Forma de inyección en el texto del redactor (T11 R1): la de la entrada (`PATRON_INYECCION`,
+# que no cambia: D96, D108) más órdenes de ignorar las instrucciones y etiquetas de cierre de
+# los bloques del prompt. Se busca sobre el texto en minúsculas y sin tildes.
+PATRON_INYECCION_SALIDA = (
+    PATRON_INYECCION
+    + r"|\b(?:ignora|olvida)r?\b[^.!?\n]{0,20}?\b(?:instrucciones|reglas|plantilla|prompt)\b"
+    + r"|\binstrucciones previas\b"
+    + r"|</(?:datos|resultados|accion|mensaje|plantilla)>"
+)
+# URL sin esquema (T11 R2): palabra.palabra con un dominio de 2 a 24 letras (la primera
+# etiqueta de 2 letras o más: «p.ej.» no cuenta), y acortadores conocidos.
+PATRON_URL = (
+    r"https?://|www\.|\b(?:bit\.ly|t\.co|t\.me|wa\.me|goo\.gl|ow\.ly|is\.gd|buff\.ly"
+    r"|cutt\.ly|rb\.gy|tinyurl\.com)\b"
+    r"|\b[^\W\d_][\w-]+(?:\.[\w-]+)*\.[^\W\d_]{2,24}\b(?:/\S*)?"
+)
+# URL con espacios alrededor del punto (T11 R10): solo con esta lista cerrada de dominios en
+# minúsculas, como palabra completa («carreras .info», «bit . ly/x»). Distingue mayúsculas: tras
+# un punto de fin de oración viene una mayúscula («Es así. Info adicional» pasa).
+PATRON_URL_ESPACIADA = (
+    r"\S+\s*\.\s*(?:com|pe|org|net|edu|gob|io|info|ly|co|app|dev|xyz|site|online)\b"
+)
+# Metas que, dichas como resultado, prometen algo sin fuente (T11 R11, D26): solo se aceptan si
+# están en la plantilla o los datos de la acción, nunca por estar en /etiquetas.
+METAS_DE_PROMESA = ("buen ingreso", "estabilidad laboral")
+SIMBOLOS_DE_DINERO = ("$", "€", "s/", "us$")
+# Carácter previo que abre una oración: tras él, la mayúscula no indica un nombre propio.
+INICIO_DE_ORACION = '.!?¿¡:\n«"(—–-'
+# Segunda capa: carreras universitarias comunes en Perú (T11, ≥ 80), fragmentos de regex sobre
+# texto normalizado (minúsculas, sin tildes), como palabra completa, con plurales y formas de
+# profesión. Una coincidencia se rechaza salvo que el mismo texto esté en la plantilla (p. ej.
+# «biología» en los ejemplos de ciencias naturales). Las 5 del catálogo van por `atomos` y
+# `ALIAS_CARRERAS`; las áreas y actividades de las plantillas («química», «finanzas») no están.
+CARRERAS_COMUNES = (
+    r"medicina(?: humana)?",
+    r"medic[oa]s?",
+    r"derecho",
+    r"abogad[oa]s?",
+    r"psicologia",
+    r"psicolog[oa]s?",
+    r"biologia",
+    r"biolog[oa]s?",
+    r"marketing",
+    r"mercadotecnia",
+    r"contabilidad",
+    r"contador(?:a|es|as)?",
+    r"arquitectura",
+    r"arquitect[oa]s?",
+    r"odontologia",
+    r"odontolog[oa]s?",
+    r"dentistas?",
+    r"estomatologia",
+    r"veterinaria",
+    r"veterinari[oa]s?",
+    r"obstetricia",
+    r"obstetras?",
+    r"farmacia",
+    r"farmaceutic[oa]s?",
+    r"nutricion",
+    r"nutricionistas?",
+    r"periodismo",
+    r"periodistas?",
+    r"turismo",
+    r"hoteleria",
+    r"educacion",
+    r"docencia",
+    r"docentes?",
+    r"profesor(?:a|es|as)?",
+    r"maestr[oa]s?",
+    r"computacion",
+    r"informatica empresarial",
+    r"economia",
+    r"economistas?",
+    r"sociologia",
+    r"sociolog[oa]s?",
+    r"antropologia",
+    r"antropolog[oa]s?",
+    r"filosofia",
+    r"filosof[oa]s?",
+    r"historiador(?:a|es|as)?",
+    r"literatura",
+    r"linguistica",
+    r"traduccion",
+    r"traductor(?:a|es|as)?",
+    r"geografia",
+    r"geograf[oa]s?",
+    r"geologia",
+    r"geolog[oa]s?",
+    r"arqueologia",
+    r"arqueolog[oa]s?",
+    r"agronomia",
+    r"agronom[oa]s?",
+    r"zootecnia",
+    r"zootecnistas?",
+    r"acuicultura",
+    r"pesqueria",
+    r"agroindustria(?:l|s)?",
+    r"mecatronica",
+    r"electronica",
+    r"electricistas?",
+    r"mecanica",
+    r"civil",
+    r"industrial",
+    r"mineria",
+    r"metalurgia",
+    r"petroquimica",
+    r"actuaria",
+    r"negocios internacionales",
+    r"comercio (?:exterior|internacional)",
+    r"relaciones internacionales",
+    r"ciencias? politicas?",
+    r"politolog[oa]s?",
+    r"trabajo social",
+    r"trabajador(?:a|es|as)? social(?:es)?",
+    r"gastronomia",
+    r"chefs?",
+    r"publicidad",
+    r"publicistas?",
+    r"diseno de (?:modas|interiores)",
+    r"diseno industrial",
+    r"artes plasticas",
+    r"bellas artes",
+    r"musica",
+    r"musicos?",
+    r"teatro",
+    r"actuacion",
+    r"danza",
+    r"cineastas?",
+    r"fotografia",
+    r"fotograf[oa]s?",
+    r"animacion digital",
+    r"tecnologia medica",
+    r"fisioterapia",
+    r"terapia fisica",
+    r"terapeutas?",
+    r"radiologia",
+    r"biotecnologia",
+    r"bioquimica",
+    r"microbiologia",
+    r"genetica",
+    r"optometria",
+    r"logistica",
+    r"recursos humanos",
+    r"secretariado",
+    r"teologia",
+    r"bibliotecologia",
+    r"programador(?:a|es|as)?",
+    r"desarrollador(?:a|es|as)?",
+    r"ciencia de datos",
+    r"ciberseguridad",
+    r"automotriz",
+    r"topografia",
+    r"aviacion",
+    r"pilotos?",
+    r"marina mercante",
+)
+# Universidades e institutos peruanos más conocidos (y algunos extranjeros), con sus siglas, en
+# texto normalizado. «unica» no está porque coincide con «única»: la sigla en mayúsculas la
+# rechaza el control de siglas.
+INSTITUCIONES = (
+    r"universidad (?:de|del|nacional|privada|catolica|peruana)\b",
+    r"instituto (?:de|del|superior|tecnologico)\b",
+    r"universidad nacional del santa",
+    r"uns",
+    r"pucp",
+    r"catolica",
+    r"unmsm",
+    r"san marcos",
+    r"uni",
+    r"unalm",
+    r"la molina",
+    r"upc",
+    r"upch",
+    r"cayetano heredia",
+    r"ulima",
+    r"pacifico",
+    r"usil",
+    r"san ignacio de loyola",
+    r"utp",
+    r"ucv",
+    r"cesar vallejo",
+    r"upao",
+    r"antenor orrego",
+    r"uladech",
+    r"los angeles de chimbote",
+    r"unt",
+    r"unsa",
+    r"san agustin",
+    r"unsaac",
+    r"usmp",
+    r"san martin de porres",
+    r"upn",
+    r"privada del norte",
+    r"ucsur",
+    r"udep",
+    r"upeu",
+    r"ucsm",
+    r"cientifica del sur",
+    r"unfv",
+    r"federico villarreal",
+    r"unac",
+    r"urp",
+    r"ricardo palma",
+    r"uap",
+    r"alas peruanas",
+    r"esan",
+    r"senati",
+    r"tecsup",
+    r"sencico",
+    r"cibertec",
+    r"idat",
+    r"toulouse lautrec",
+    r"isil",
+    r"zegel",
+    r"certus",
+    r"harvard",
+    r"stanford",
+    r"oxford",
+    r"cambridge",
+    r"mit",
 )
 # Nombres alternativos de las 5 carreras del catálogo (fragmentos de regex sobre texto
 # normalizado, al inicio de palabra). Se rechazan si la carrera no está en los datos de la acción,
@@ -270,6 +476,12 @@ PALABRAS_DE_DINERO = (
     "dineral",
     "billete",
     "billetes",
+    "dinero",
+    "remuneracion",
+    "pago",
+    "pagos",
+    "ganancia",
+    "ganancias",
 )
 
 NivelLog = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
@@ -281,10 +493,18 @@ class MotivoRechazo(StrEnum):
     VACIO = "vacio"
     LARGO = "largo"
     URL = "url"
+    INYECCION = "inyeccion"
+    PROMESA = "promesa"
+    MARCADOR_MAL_FORMADO = "marcador_mal_formado"
+    MARCADOR_AJENO = "marcador_ajeno"
     NUMERAL = "numeral"
+    ROMANO = "romano"
     PORCENTAJE = "porcentaje"
-    CARRERA = "carrera"
     DINERO = "dinero"
+    CARRERA = "carrera"
+    INSTITUCION = "institucion"
+    SIGLA = "sigla"
+    NOMBRE_PROPIO = "nombre_propio"
 
 
 class ModoGemini(StrEnum):

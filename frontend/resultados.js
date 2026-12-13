@@ -16,6 +16,7 @@ const TEXTO_ESTADO = {
 };
 const TEXTO_SIN_INTERES = "No te interesa (0)";
 const TEXTO_FALTA = { intereses: "tus intereses", habilidades: "tus habilidades" };
+const TEXTO_CAMBIAR_DATO = "¿Quieres cambiar algún dato? Usa «Nueva consulta».";
 // Duración total del dibujo de los hilos del resumen (coincide con styles.css).
 const DURACION_UNION_MS = 540;
 
@@ -154,6 +155,8 @@ function vistaResumen(resultados, etiquetas, verDetalle) {
     avisosYNotas(resultados, nucleo.length ? grupoInicial(nucleo) : []),
     textoInsuficientes(resultados.insuficientes.length),
     crear("p", { clase: "resumen-guia", texto: "Esto es una guía para explorar, no una respuesta definitiva." }),
+    // T11: tras los resultados la caja se oculta; cambiar un dato es empezar de nuevo (T13).
+    crear("p", { clase: "resumen-guia resumen-cambiar", texto: TEXTO_CAMBIAR_DATO }),
     acciones(botonDetalle(() => verDetalle(null)), botonImprimir()),
   );
   return { vista: crear("div", { clase: "vista vista-resumen" }, partes.filter(Boolean)), titulo };

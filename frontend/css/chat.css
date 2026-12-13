@@ -97,6 +97,20 @@
   overflow-wrap: anywhere;
 }
 
+/* T11 (E2): envío fallido que espera «Reintentar»; el texto nunca va solo en el color. */
+.mensaje-estudiante.no-enviado {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.no-enviado-etiqueta {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: normal;
+}
+
 .pensando {
   justify-self: start;
   display: inline-flex;

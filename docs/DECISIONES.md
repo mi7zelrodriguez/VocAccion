@@ -28,7 +28,7 @@ Resumen de las decisiones que dan forma al sistema. La lista completa, con fecha
 
 - **D79** · Una sola llamada al extractor por mensaje, con esquema combinado; cada especialista valida su porción. Motivo: no repreguntar y cuidar la cuota gratuita.
 - **D80** · `decidir()` salta las fases ya cubiertas y solo se pide lo que falta. Motivo: no repetir preguntas.
-- **D83** · Resultados y aviso usan siempre plantilla; Gemini redacta solo las preguntas, tras una guardia. Motivo: una lista negra nunca es completa y los resultados no pueden llevar invenciones.
+- **D83** · Resultados y aviso usan siempre plantilla; Gemini redacta solo las preguntas, tras una guardia. Motivo: una lista negra nunca es completa y los resultados no pueden llevar invenciones. *Sustituida en T11:* guardia de lista blanca con marcadores; Gemini redacta también la introducción de resultados y del aviso, y nombres y puntajes los pone el backend.
 
 ## Privacidad, seguridad y observabilidad
 

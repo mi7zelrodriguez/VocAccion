@@ -51,6 +51,7 @@
   .conversacion,
   .antigua-banda,
   .acciones-resultados,
+  .resumen-cambiar, /* T11 R9: «Nueva consulta» no existe en el PDF */
   .otras-carreras .boton {
     display: none !important;
   }

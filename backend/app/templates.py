@@ -5,13 +5,14 @@ Prolog y `presentacion`); nada se inventa aquí. Las preguntas piden solo lo que
 `RedactorPlantillas` es el redactor de `GEMINI_MODE=off` y el respaldo del de Gemini.
 """
 
-from collections.abc import Mapping
+import re
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from backend.app import atomos
 from backend.app.fases import Accion, Fase
 from backend.app.puertos import ResultadoRedaccion
-from backend.app.settings import IaEstado
+from backend.app.settings import PATRON_MARCADOR, IaEstado
 
 # --- Nombres visibles ---
 
@@ -189,10 +190,52 @@ MAX_CARRERAS_MENSAJE = 3
 PORCENTAJE = 100
 
 
+TEXTO_TRAS_RESULTADOS = (
+    "Lo que escribiste no cambia el resultado. Por ahora, para cambiar algún dato usa "
+    "«Nueva consulta»."
+)
+
+# --- Marcadores (T11): cifras y nombres de carrera los pone el backend ---
+
+TIPO_CARRERA = "carrera"
+TIPO_PUNTAJE = "puntaje"
+TIPO_CANTIDAD = "cantidad"
+ID_CANTIDAD_CARRERAS = "carreras"
+
+
+def marcador(tipo: str, id_dato: str) -> str:
+    """Marcador `{tipo:id}`: el backend lo sustituye por el dato calculado."""
+    return "{" + f"{tipo}:{id_dato}" + "}"
+
+
+def marcadores_de(resultados: Mapping[str, Any] | None) -> dict[str, str]:
+    """Valor de cada marcador que puede aparecer en las plantillas del turno.
+
+    Solo datos calculados: el número de carreras del catálogo y, con resultados, el nombre y
+    el puntaje de cada carrera del núcleo (Prolog y `presentacion`)."""
+    valores = {f"{TIPO_CANTIDAD}:{ID_CANTIDAD_CARRERAS}": str(len(atomos.CARRERAS))}
+    for item in (resultados or {}).get("nucleo") or []:
+        valores[f"{TIPO_CARRERA}:{item['carrera']}"] = item["nombre"]
+        puntaje = f"{round(item['base'] * PORCENTAJE)} de {PORCENTAJE}"
+        valores[f"{TIPO_PUNTAJE}:{item['carrera']}"] = puntaje
+    return valores
+
+
+def rellenar(texto: str, marcadores: Mapping[str, str]) -> str:
+    """Sustituye cada `{tipo:id}` conocido por su valor; uno desconocido queda igual (la
+    guardia del redactor ya lo rechazó antes)."""
+
+    def valor(coincidencia: re.Match[str]) -> str:
+        return marcadores.get(coincidencia.group(1), coincidencia.group(0))
+
+    return re.sub(PATRON_MARCADOR, valor, texto)
+
+
 def _bienvenida() -> str:
     """Dos líneas: qué hace y la primera pregunta (el aviso de datos va en la interfaz)."""
+    cantidad = marcador(TIPO_CANTIDAD, ID_CANTIDAD_CARRERAS)
     return (
-        f"¡Hola! Te ayudo a explorar {len(atomos.CARRERAS)} carreras según lo que te gusta y lo "
+        f"¡Hola! Te ayudo a explorar {cantidad} carreras según lo que te gusta y lo "
         "que ya haces.\n¿Qué cursos o actividades disfrutas? Escríbelo o elige un área."
     )
 
@@ -298,12 +341,16 @@ def _resultados(resultados: dict[str, Any] | None) -> str:
     else:
         primeras = nucleo[:MAX_CARRERAS_MENSAJE]
         lista = "; ".join(
-            f"{item['nombre']} ({round(item['base'] * PORCENTAJE)} de {PORCENTAJE})"
+            f"{marcador(TIPO_CARRERA, item['carrera'])} ({marcador(TIPO_PUNTAJE, item['carrera'])})"
             for item in primeras
         )
         inicio = "Tu carrera más cercana" if len(primeras) == 1 else "Tus carreras más cercanas"
         texto = f"{inicio}: {lista}."
-        empatadas = [item["nombre"] for item in primeras if "empate" in item["etiquetas"]]
+        empatadas = [
+            marcador(TIPO_CARRERA, item["carrera"])
+            for item in primeras
+            if "empate" in item["etiquetas"]
+        ]
         if empatadas:
             texto += f" Hay un empate entre {' y '.join(empatadas)}."
     return f"{texto} El contexto va aparte y no cambia el puntaje."
@@ -338,14 +385,75 @@ def _preguntar_fase(fase: str, creencias: dict[str, Any]) -> str:
     return _preguntar_contexto(creencias)
 
 
+def _nombre_registrado(dimension: str, atomo: str, valor: Any) -> str:
+    if dimension in ("intereses", "habilidades"):
+        nombres = NOMBRE_AREA if dimension == "intereses" else NOMBRE_HABILIDAD
+        return _lista_niveles({atomo: valor}, nombres)
+    if dimension == "metas":
+        return NOMBRE_META[atomo]
+    if dimension == "formacion":
+        return f"formación {NOMBRE_FORMACION[atomo].lower()}"
+    return NOMBRE_MOVILIDAD[atomo]
+
+
+def tambien_anotado(otros: Sequence[Sequence[Any]]) -> str:
+    """Lo que registraron en este turno los agentes de otras fases (T11, C1); vacío si nada."""
+    nombres = list(dict.fromkeys(_nombre_registrado(*item) for item in otros))
+    return f"También anoté: {', '.join(nombres)}." if nombres else ""
+
+
+# Acciones que preguntan sin repetir lo anotado en otras dimensiones: ahí se añade lo que
+# registró un agente secundario, para que el estudiante vea que se tuvo en cuenta.
+ACCIONES_CON_TAMBIEN = frozenset(
+    {Accion.PREGUNTAR_FASE, Accion.PREGUNTAR_ACLARACION, Accion.PEDIR_CONFIRMACION_INTERESES}
+)
+NO_IDENTIFICADO = {
+    Fase.INTERESES: "No logré identificar qué te gusta. ",
+    Fase.HABILIDADES: "No logré identificar tus habilidades. ",
+}
+
+
+def plantilla(
+    accion: str,
+    fase: str,
+    creencias: dict[str, Any],
+    pendiente: dict[str, Any] | None,
+    resultados: dict[str, Any] | None,
+    otros: Sequence[Sequence[Any]] = (),
+) -> str:
+    """Plantilla de la acción con marcadores `{tipo:id}` (se rellenan con `rellenar`).
+
+    `otros`: registro (dimension, atomo, valor) de los agentes secundarios del turno."""
+    texto = _plantilla_base(accion, fase, creencias, pendiente, resultados)
+    tambien = tambien_anotado(otros) if accion in ACCIONES_CON_TAMBIEN else ""
+    if not tambien:
+        return texto
+    # Algo sí se anotó: ya no se dice que no se identificó nada.
+    texto = texto.removeprefix(NO_IDENTIFICADO.get(fase, ""))
+    return f"{tambien} {texto}"
+
+
 def mensaje(
     accion: str,
     fase: str,
     creencias: dict[str, Any],
     pendiente: dict[str, Any] | None,
     resultados: dict[str, Any] | None,
+    otros: Sequence[Sequence[Any]] = (),
 ) -> str:
-    """Texto de respaldo de la acción decidida en la fase actual."""
+    """Texto de respaldo de la acción decidida en la fase actual, con los marcadores ya
+    rellenados."""
+    texto = plantilla(accion, fase, creencias, pendiente, resultados, otros)
+    return rellenar(texto, marcadores_de(resultados))
+
+
+def _plantilla_base(
+    accion: str,
+    fase: str,
+    creencias: dict[str, Any],
+    pendiente: dict[str, Any] | None,
+    resultados: dict[str, Any] | None,
+) -> str:
     if accion == Accion.MOSTRAR_RESULTADOS:
         return _resultados(resultados)
     if accion == Accion.PREGUNTAR_ACLARACION and pendiente:

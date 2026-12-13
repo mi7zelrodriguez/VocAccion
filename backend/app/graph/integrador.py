@@ -56,6 +56,7 @@ class _Turno:
     propuesta: dict[str, Any]
     cambios: dict[str, Any]
     cerrar_pendiente: bool
+    registro_secundario: bool = False
 
     def repreguntas(self) -> int:
         return (self.control.get("intentos") or {}).get(self.fase.value, 0)
@@ -71,6 +72,9 @@ class _Turno:
         )
 
     def repreguntar(self) -> Decision:
+        """Repite la pregunta de la fase; solo cuenta si el turno no cambió nada (D89, D115)."""
+        if self.registro_secundario:
+            return self.decision(Accion.PREGUNTAR_FASE)
         intentos = {self.fase.value: self.repreguntas() + 1}
         return self.decision(Accion.PREGUNTAR_FASE, control={"intentos": intentos})
 
@@ -201,6 +205,18 @@ def _contexto(turno: _Turno) -> Decision:
     )
 
 
+def registro_secundario(state: Mapping[str, Any]) -> bool:
+    """Algún agente secundario de ESTE turno cambió las creencias (T11, D115).
+
+    Solo cuentan los agentes de `entrada.agentes` detrás del de la fase: las propuestas de los
+    que no corrieron son de turnos anteriores."""
+    agentes = ((state.get("entrada") or {}).get("agentes") or [])[1:]
+    propuestas = state.get("propuestas") or {}
+    return any(
+        (propuestas.get(agente.removeprefix("agente_")) or {}).get("cambia") for agente in agentes
+    )
+
+
 DELIBERACION_POR_FASE = {
     Fase.INTERESES: _intereses,
     Fase.HABILIDADES: _habilidades,
@@ -228,6 +244,7 @@ def decidir(state: Mapping[str, Any]) -> Decision:
         propuesta=(state.get("propuestas") or {}).get(agente) or {},
         cambios=cambios,
         cerrar_pendiente=bool(pendiente),
+        registro_secundario=registro_secundario(state),
     )
     return DELIBERACION_POR_FASE[fase](turno)
 
