@@ -88,6 +88,7 @@ async def test_a6_limite_por_sesion(tmp_path: Path) -> None:
         frenada = await mensaje(cliente, una, texto=SECRETO)
         assert frenada.status_code == 429
         assert frenada.json() == {"detalle": MENSAJE_DEMASIADAS_PETICIONES}
+        assert frenada.headers["retry-after"] == "60"
         assert (await mensaje(cliente, otra)).status_code == 200
         reloj.ahora += 61
         assert (await mensaje(cliente, una)).status_code == 200
@@ -99,7 +100,9 @@ async def test_a6_limite_de_sesiones_por_ip(tmp_path: Path) -> None:
     async with abrir_app(settings, reloj_tasa=reloj) as (_, cliente):
         for _ in range(LIMITE):
             await crear_sesion(cliente)
-        assert (await cliente.post("/sesion")).status_code == 429
+        frenada = await cliente.post("/sesion")
+        assert frenada.status_code == 429
+        assert frenada.headers["retry-after"] == "60"
         reloj.ahora += 61
         await crear_sesion(cliente)
 

@@ -3,17 +3,22 @@
 const TIEMPO_MAXIMO_MS = 20000;
 const CODIGO_SIN_SESION = 404;
 const CODIGO_SIN_CONTENIDO = 204;
+const CODIGO_LIMITE = 429;
+// Espera tras un 429 si la respuesta no trae un Retry-After válido.
+const ESPERA_POR_DEFECTO_S = 60;
 
 // Tipos de fallo que la interfaz distingue.
 export const FALLO_RED = "red";
 export const FALLO_SESION = "sesion";
 export const FALLO_SERVIDOR = "servidor";
+export const FALLO_LIMITE = "limite";
 
 export class ErrorApi extends Error {
-  constructor(tipo) {
+  constructor(tipo, esperaS = 0) {
     super(tipo);
     this.name = "ErrorApi";
     this.tipo = tipo;
+    this.esperaS = esperaS;
   }
 }
 
@@ -34,6 +39,10 @@ async function llamar(metodo, ruta, cuerpo) {
     clearTimeout(temporizador);
   }
   if (respuesta.status === CODIGO_SIN_SESION) throw new ErrorApi(FALLO_SESION);
+  if (respuesta.status === CODIGO_LIMITE) {
+    const segundos = Number(respuesta.headers.get("Retry-After"));
+    throw new ErrorApi(FALLO_LIMITE, segundos > 0 ? segundos : ESPERA_POR_DEFECTO_S);
+  }
   if (!respuesta.ok) throw new ErrorApi(FALLO_SERVIDOR);
   if (respuesta.status === CODIGO_SIN_CONTENIDO) return null;
   try {

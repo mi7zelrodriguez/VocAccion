@@ -2,8 +2,8 @@
 // Orquesta api.js, trazo.js, resultados.js, habilidades.js, proceso.js, historial.js y paneles.js.
 
 import {
-  ErrorApi, FALLO_RED, FALLO_SESION, borrarSesion, crearSesion, enviarMensaje, leerSesion,
-  obtenerEtiquetas,
+  ErrorApi, FALLO_LIMITE, FALLO_RED, FALLO_SESION, borrarSesion, crearSesion, enviarMensaje,
+  leerSesion, obtenerEtiquetas,
 } from "./api.js";
 import { crear, enfocar, prefiereSinMovimiento, simbolo } from "./dom.js";
 import {
@@ -25,10 +25,13 @@ const RETARDO_CHIP_MS = 30;
 const NOMBRES_PASOS = ["Intereses", "Habilidades", "Metas y contexto", "Resultados"];
 const SIMBOLO_CHIP = { interes: ["●", "gusto"], habilidad: ["■", "practica"] };
 const TEXTO_FALLA = {
-  [FALLO_RED]: "No pude conectar con el servidor. Revisa tu conexión y vuelve a intentarlo: lo que escribiste sigue aquí.",
-  [FALLO_SESION]: "La sesión terminó.",
-  servidor: "Algo salió mal de nuestro lado. Intenta de nuevo en un momento: lo que escribiste sigue aquí.",
+  [FALLO_RED]: "No pude conectar con el servidor. Revisa tu conexión y pulsa «Reintentar»: tu respuesta no se perdió.",
+  [FALLO_SESION]: "Tu consulta se cerró por inactividad.",
+  servidor: "Algo salió mal de nuestro lado. Pulsa «Reintentar» en un momento: tu respuesta no se perdió.",
 };
+const textoLimite = (segundos) =>
+  `Vas muy rápido. Espera ${segundos} segundos y vuelve a intentarlo: no perdiste nada.`;
+const TEXTO_FIN_ESPERA = "Ya puedes volver a intentarlo.";
 const TEXTO_IA = {
   live: "Asistente de lenguaje activo.",
   mock: "Modo de prueba: respuestas de IA guardadas.",
@@ -45,7 +48,7 @@ const ui = {
   fallaReiniciar: $("btn-falla-reiniciar"), reintentarResultados: $("btn-reintentar-resultados"),
   resultados: $("resultados"), antigua: $("antigua"), antiguaTitulo: $("antigua-titulo"),
   antiguaResultados: $("antigua-resultados"), volverActual: $("btn-volver-actual"),
-  dock: $("dock"), chips: $("chips"), formulario: $("formulario"), texto: $("texto"),
+  chips: $("chips"), formulario: $("formulario"), texto: $("texto"),
   enviar: $("btn-enviar"), contador: $("contador"), textoError: $("texto-error"),
   nueva: $("btn-nueva"), confirmarNueva: $("confirmar-nueva"), siNueva: $("btn-confirmar-nueva"),
   noNueva: $("btn-cancelar-nueva"), listaConsultas: $("lista-consultas"),
@@ -65,6 +68,7 @@ const estado = {
   pantalla: null,
   ocupado: false,
   reintento: null,
+  espera: null, // temporizador abierto tras un 429: mientras exista no se envía nada
   creencias: {},
   turnos: 0,
   actual: null, // {mensaje, pasos} del último mensaje del agente
@@ -130,16 +134,21 @@ function burbujaEstudiante(texto) {
   ]);
 }
 
+// La rejilla centrada es solo del inicio: una consulta guardada usa todo el alto.
+function pintarDisposicion() {
+  ui.centro.classList.toggle("es-inicio", !ui.inicio.hidden && estado.viendo === null);
+}
+
 function salirDelInicio() {
   if (ui.inicio.hidden) return;
   ui.inicio.hidden = true;
-  ui.centro.classList.remove("es-inicio");
+  pintarDisposicion();
   if (estado.actual) ui.hilo.append(mensajeAgente(estado.actual, false));
 }
 
 function pintarInicio(respuesta) {
   ui.inicio.hidden = false;
-  ui.centro.classList.add("es-inicio");
+  pintarDisposicion();
   ui.inicioMensaje.textContent = respuesta.mensaje;
   ui.inicioProceso.replaceChildren(...[crearProceso(respuesta.pasos)].filter(Boolean));
   estado.actual = { mensaje: respuesta.mensaje, pasos: respuesta.pasos };
@@ -179,9 +188,12 @@ function pintarChips(chips) {
   ui.chips.replaceChildren(...botones);
 }
 
+// Oculta chips y caja, nunca el aviso exploratorio y de datos, que sigue en el pie.
 function mostrarEntrada(visible) {
   estado.entradaVisible = visible;
-  ui.dock.hidden = !visible || estado.viendo !== null;
+  const oculta = !visible || estado.viendo !== null;
+  ui.chips.hidden = oculta;
+  ui.formulario.hidden = oculta;
 }
 
 function bloquear(ocupado) {
@@ -189,10 +201,14 @@ function bloquear(ocupado) {
   ui.conversacion.setAttribute("aria-busy", String(ocupado));
   ui.texto.readOnly = ocupado;
   ui.chips.classList.toggle("saliendo", ocupado && ui.chips.childElementCount > 0);
+  const sinEnvio = ocupado || estado.espera !== null;
   pintarEnviar();
-  ui.reintentarResultados.disabled = ocupado;
-  for (const boton of ui.chips.querySelectorAll("button")) boton.disabled = ocupado;
-  estado.pantalla?.bloquear(ocupado);
+  ui.reintentar.disabled = sinEnvio;
+  ui.reintentarResultados.disabled = sinEnvio;
+  for (const boton of ui.chips.querySelectorAll("button")) boton.disabled = sinEnvio;
+  estado.pantalla?.bloquear(sinEnvio);
+  // Un 429 al crear la sesión: pedir otra solo alargaría la espera.
+  ui.nueva.disabled = estado.espera !== null && estado.sessionId === null;
 }
 
 function pintarRespuesta(respuesta) {
@@ -211,6 +227,32 @@ function pintarRespuesta(respuesta) {
 
 // --- Errores ---
 
+function cancelarEspera() {
+  clearTimeout(estado.espera);
+  estado.espera = null;
+}
+
+function esperar(segundos) {
+  cancelarEspera();
+  estado.espera = setTimeout(() => {
+    estado.espera = null;
+    bloquear(estado.ocupado);
+    if (ui.falla.hidden) return;
+    ui.fallaTexto.textContent = TEXTO_FIN_ESPERA;
+    if (estado.viendo === null) enfocar(ui.reintentar);
+  }, segundos * 1000);
+  bloquear(estado.ocupado);
+}
+
+// La sesión ya no existe en el servidor: solo queda empezar de nuevo.
+function descartarSesion() {
+  estado.sessionId = null;
+  pintarChips([]);
+  estado.pantalla?.mostrar(false);
+  mostrarEntrada(false);
+  ui.reintentarResultados.hidden = true;
+}
+
 function ocultarFalla() {
   ui.falla.hidden = true;
   estado.reintento = null;
@@ -219,13 +261,19 @@ function ocultarFalla() {
 function mostrarFalla(error, reintento) {
   const tipo = error instanceof ErrorApi ? error.tipo : "servidor";
   const sinSesion = tipo === FALLO_SESION;
-  ui.fallaTexto.textContent = TEXTO_FALLA[tipo] ?? TEXTO_FALLA.servidor;
+  ui.fallaTexto.textContent = tipo === FALLO_LIMITE
+    ? textoLimite(error.esperaS)
+    : TEXTO_FALLA[tipo] ?? TEXTO_FALLA.servidor;
+  if (sinSesion) descartarSesion();
   ui.reintentar.hidden = sinSesion;
   ui.fallaReiniciar.hidden = !sinSesion;
   estado.reintento = sinSesion ? null : reintento;
   ui.falla.hidden = false;
+  if (tipo === FALLO_LIMITE) esperar(error.esperaS);
   desplazarAlFinal();
-  enfocar(sinSesion ? ui.fallaReiniciar : ui.reintentar);
+  // Durante la espera «Reintentar» está apagado: el foco va al mensaje.
+  const destino = tipo === FALLO_LIMITE ? ui.fallaTexto : ui.reintentar;
+  enfocar(sinSesion ? ui.fallaReiniciar : destino);
 }
 
 // --- Turnos ---
@@ -235,8 +283,10 @@ async function refrescarPerfil() {
     const sesion = await leerSesion(estado.sessionId);
     estado.creencias = sesion.creencias ?? {};
     if (estado.viendo === null) estado.trazo.actualizar(estado.creencias);
-  } catch {
-    // El perfil es informativo: si falla, conserva el último dibujo y el turno sigue.
+  } catch (error) {
+    // El perfil es informativo: si falla, conserva el último dibujo y el turno sigue,
+    // salvo que la sesión ya no exista.
+    if (error instanceof ErrorApi && error.tipo === FALLO_SESION) mostrarFalla(error);
   }
 }
 
@@ -260,25 +310,28 @@ function enfocarTrasTurno(origen) {
 
 /** Envía un turno: `entrada` es {texto}, {chip}, {habilidades} o {} (reintento de resultados). */
 async function turno(entrada, textoVisible, origen) {
-  if (estado.ocupado || estado.viendo !== null) return;
+  if (estado.ocupado || estado.espera !== null || estado.viendo !== null) return;
   bloquear(true);
   ocultarFalla();
   salirDelInicio();
   const burbuja = textoVisible ? burbujaEstudiante(textoVisible) : null;
   if (burbuja) ui.hilo.append(burbuja);
   mostrarPensando(true);
+  // La caja se vacía al enviar; si falla, el mensaje queda en `entrada` para «Reintentar».
+  // En un reintento no se borra lo que el estudiante haya escrito después.
+  if (origen === "texto" && ui.texto.value.trim() === entrada.texto) {
+    ui.texto.value = "";
+    ajustarCaja();
+  }
   try {
     const respuesta = await enviarMensaje(estado.sessionId, entrada);
     mostrarPensando(false);
-    if (origen === "texto") {
-      ui.texto.value = "";
-      ajustarCaja();
-    }
     estado.turnos += 1;
     pintarMensaje(respuesta);
     pintarRespuesta(respuesta);
     bajarHastaRespuesta();
     await refrescarPerfil();
+    if (estado.sessionId === null) return;
     estado.pantalla.actualizar(estado.creencias);
     if (respuesta.accion === ACCION_RESULTADOS && respuesta.resultados) {
       abrirResultados(respuesta.resultados);
@@ -297,7 +350,7 @@ async function turno(entrada, textoVisible, origen) {
 
 function enviarTexto(evento) {
   evento.preventDefault();
-  if (estado.ocupado) return;
+  if (estado.ocupado || estado.espera !== null) return;
   const texto = ui.texto.value.trim();
   ui.textoError.hidden = texto.length > 0;
   if (!texto) {
@@ -309,7 +362,7 @@ function enviarTexto(evento) {
 
 // El botón redondo se apaga sin texto o mientras espera; Enter sigue enviando (y avisa si está vacío).
 function pintarEnviar() {
-  ui.enviar.disabled = estado.ocupado || ui.texto.value.trim().length === 0;
+  ui.enviar.disabled = estado.ocupado || estado.espera !== null || ui.texto.value.trim().length === 0;
 }
 
 function ajustarCaja() {
@@ -349,9 +402,10 @@ function pintarConsultas() {
 
 function abrirConsulta(consulta) {
   estado.viendo = consulta.id;
+  pintarDisposicion();
   ui.conversacion.hidden = true;
   ui.resultados.hidden = true;
-  ui.dock.hidden = true;
+  mostrarEntrada(estado.entradaVisible); // con `viendo` puesto, oculta chips y caja
   ui.antigua.hidden = false;
   ui.antiguaTitulo.textContent = `Consulta del ${fechaLegible(consulta.fecha)} · solo lectura`;
   mostrarResultados(ui.antiguaResultados, consulta.resultados, estado.etiquetas, { animar: false, enfocarTitulo: false });
@@ -366,6 +420,7 @@ function abrirConsulta(consulta) {
 function volverALaActual() {
   if (estado.viendo === null) return;
   estado.viendo = null;
+  pintarDisposicion();
   ui.antigua.hidden = true;
   ui.antiguaResultados.replaceChildren();
   ui.perfilNota.hidden = true;
@@ -375,7 +430,7 @@ function volverALaActual() {
   mostrarEntrada(estado.entradaVisible);
   pintarConsultas();
   const titulo = ui.resultados.querySelector(".vista:not([hidden]) .vista-titulo");
-  enfocar(estado.enResultados ? titulo : ui.dock.hidden ? ui.reintentarResultados : ui.texto);
+  enfocar(estado.enResultados ? titulo : ui.formulario.hidden ? ui.reintentarResultados : ui.texto);
 }
 
 function quitarConsulta(id) {
@@ -403,10 +458,13 @@ function limpiarPantalla() {
   estado.actual = null;
   estado.trazo.reiniciar();
   estado.pantalla.mostrar(false);
+  pintarChips([]);
+  mostrarEntrada(false); // vuelve cuando haya sesión nueva
 }
 
 async function iniciar() {
   if (estado.ocupado) return;
+  cancelarEspera(); // una sesión nueva no hereda la espera de la anterior
   bloquear(true);
   ocultarFalla();
   try {
@@ -465,7 +523,11 @@ function conectarEventos() {
     }
   });
   ui.texto.addEventListener("input", ajustarCaja);
-  ui.reintentar.addEventListener("click", () => estado.reintento?.());
+  ui.reintentar.addEventListener("click", () => {
+    const reintento = estado.reintento;
+    estado.reintento = null; // un solo envío por fallo
+    reintento?.();
+  });
   ui.fallaReiniciar.addEventListener("click", iniciar);
   ui.reintentarResultados.addEventListener("click", () => turno({}, null, "reintento"));
   ui.volverActual.addEventListener("click", volverALaActual);

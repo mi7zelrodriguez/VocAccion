@@ -36,6 +36,8 @@
 
 .hilo-conversacion {
   display: grid;
+  /* minmax(0, 1fr): una palabra muy larga del redactor no ensancha la columna. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.9rem;
 }
 
@@ -63,6 +65,7 @@
 
 .mensaje-texto {
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .mensaje-agente:not(.actual) .mensaje-texto {
@@ -231,9 +234,13 @@
   margin-top: 0.35rem;
 }
 
-.caja-pie .apoyo:not(.contador) {
-  flex: 1 1 18rem;
-  min-width: 0;
+.caja-pie .contador {
+  margin-left: auto;
+}
+
+/* Fuera del formulario: sigue visible cuando la caja se oculta (resultados). */
+.aviso {
+  margin-top: 0.2rem;
 }
 
 .caja-error {

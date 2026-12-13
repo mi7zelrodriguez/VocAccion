@@ -11,7 +11,7 @@ import pytest
 
 from backend.app import atomos
 from backend.app.main import crear_app
-from backend.app.settings import DIR_FRONTEND, Settings
+from backend.app.settings import DIR_FRONTEND, MAX_LARGO_MENSAJE, Settings
 
 # Única URL absoluta permitida en el frontend: el espacio de nombres de SVG.
 NAMESPACE_SVG = "http://www.w3.org/2000/svg"
@@ -171,6 +171,12 @@ def test_index_sin_scripts_ni_estilos_en_linea() -> None:
     # Todo recurso es local (los anclas #id del mismo documento no son recursos).
     for recurso in re.findall(r'(?:src|href)="([^"#][^"]*)"', html):
         assert recurso.startswith("/static/"), recurso
+
+
+def test_la_caja_usa_el_limite_de_settings() -> None:
+    html = (DIR_FRONTEND / "index.html").read_text(encoding="utf-8")
+    assert re.findall(r'maxlength="(\d+)"', html) == [str(MAX_LARGO_MENSAJE)]
+    assert f'<span id="contador">0</span>/{MAX_LARGO_MENSAJE}<' in html
 
 
 def test_manifiesto_instalable_con_iconos_locales() -> None:

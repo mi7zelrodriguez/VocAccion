@@ -14,6 +14,7 @@ const TEXTO_ESTADO = {
   no_registrado: "la fuente no lo registra",
   sin_datos: "sin datos",
 };
+const TEXTO_SIN_INTERES = "No te interesa (0)";
 const TEXTO_FALTA = { intereses: "tus intereses", habilidades: "tus habilidades" };
 // Duración total del dibujo de los hilos del resumen (coincide con styles.css).
 const DURACION_UNION_MS = 540;
@@ -171,7 +172,8 @@ function barra(clase, caracter, texto, valor) {
 function articuloCarrera(item, prefijo) {
   const id = `${prefijo}-detalle-${item.carrera}`;
   const titulo = crear("h3", { texto: item.nombre, atributos: { tabindex: "-1", id } });
-  const cobertura = `basado en ${plural(item.cobertura.i, "área", "áreas")} y ${plural(item.cobertura.h, "habilidad", "habilidades")}`;
+  const areas = `${plural(item.cobertura.i, "área", "áreas")} que respondiste`;
+  const cobertura = `basado en ${areas} y ${plural(item.cobertura.h, "habilidad", "habilidades")}`;
   const partes = [
     titulo,
     barra("gusto", "●", "Te gusta", item.interes),
@@ -196,7 +198,7 @@ function porQue(nucleo, etiquetas) {
       const peso = traza.peso === null || traza.peso === undefined ? "" : `, peso ${traza.peso}`;
       return crear("li", {}, [
         simbolo(esInteres ? "●" : "■", esInteres ? "gusto" : "practica"),
-        document.createTextNode(` ${nombre}: nivel ${traza.valor}${peso}`),
+        document.createTextNode(` ${nombre}: ${esInteres && traza.valor === 0 ? TEXTO_SIN_INTERES : `nivel ${traza.valor}`}${peso}`),
       ]);
     });
     return crear("section", { clase: "grupo-carrera" }, [

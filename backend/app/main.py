@@ -65,6 +65,7 @@ from backend.app.settings import (
     PREFIJO_ESTATICOS,
     SEGUNDOS_POR_MINUTO,
     TIPOS_MIME_FRONTEND,
+    VENTANA_TASA_S,
     IaEstado,
     Settings,
     cargar_settings,
@@ -362,7 +363,12 @@ async def _error_http(request: Request, error: StarletteHTTPException) -> JSONRe
 
 
 def _demasiadas() -> HTTPException:
-    return HTTPException(status_code=429, detail=MENSAJE_DEMASIADAS_PETICIONES)
+    # La ventana entera: pasado ese tiempo no queda ninguna marca y la petición cabe (CONTRATO §6).
+    return HTTPException(
+        status_code=429,
+        detail=MENSAJE_DEMASIADAS_PETICIONES,
+        headers={"Retry-After": str(int(VENTANA_TASA_S))},
+    )
 
 
 async def _turno_medido(
