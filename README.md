@@ -181,7 +181,7 @@ docs/           arquitectura, contrato, decisiones y catálogo
 
 Mediciones y lista completa en [docs/EVALUACION.md](docs/EVALUACION.md).
 
-- Navegadores: solo probado en Chromium (Edge de escritorio y móvil emulado). Sin probar en Firefox ni Safari.
+- Navegadores: solo probado en Chromium (Edge de escritorio y móvil emulado). Los demás motores no se han probado y no hay prueba prevista.
 - El catálogo tiene las 19 carreras de pregrado de la UNS, todas universitarias y en el Perú.
 - Con 19 carreras y los mismos 6 intereses y 6 habilidades, los empates son frecuentes (humanidades, docencia y salud se parecen): el resumen marca «empate» y conviene mirar el detalle.
 - Sin Gemini (`off`), la interpretación del texto es léxica: acierta 11 de 20 frases de referencia y no entiende la negación en contexto. Las opciones en pantalla son la vía fiable.
@@ -191,7 +191,7 @@ Mediciones y lista completa en [docs/EVALUACION.md](docs/EVALUACION.md).
 - La guardia que revisa el texto redactado por Gemini es una lista blanca con marcadores: los nombres y puntajes de las carreras los pone el backend, no Gemini. Aun así, una carrera o institución que no esté en sus listas, escrita en minúsculas, podría pasar. Los números y el ranking de los resultados siempre salen de Prolog.
 - Lo que escribes después de ver los resultados solo cambia intereses y habilidades si dices el nivel («ya no me gusta el arte», «programo muy bien»); las metas escritas solo se añaden y la formación y la movilidad no se pueden borrar. Para todo lo demás, usa «Cambiar mis datos».
 - Lo escrito en metas y contexto pasa a resultados en el mismo turno, y un interés mencionado en otra fase sin decir cuánto te gusta no se anota: se corrige después con «Cambiar mis datos».
-- SWI-Prolog no va incluido: se instala aparte (Docker en T17).
+- SWI-Prolog no va incluido: se instala aparte. No hay imagen de contenedor; el script de arranque comprueba que esté.
 - Los tests del frontend usan jsdom, que no maqueta: el aspecto (CSS, desplazamiento, móvil) se comprueba a mano.
 - Pensado para uso local: sin autenticación ni despliegue.
 
@@ -200,7 +200,6 @@ Mediciones y lista completa en [docs/EVALUACION.md](docs/EVALUACION.md).
 Hoja de ruta completa en [docs/PLAN.md](docs/PLAN.md) (sección «Hoja de ruta v1.1+»).
 
 - **T14 (rendimiento) y T16 (búsqueda web solo para el contexto):** aplazados sin fecha (D129).
-- **T17:** Docker y más navegadores.
 
 ## Más documentación
 

@@ -201,6 +201,19 @@ Comentario libre: La persona pudo cambiar los datos y obtener un resultado coher
 
 **Limitaciones.** Los átomos no cambian (D133): derecho, historia, filosofía y docencia no tienen área propia y se aproximan con `comunicacion` y `gestion`; ninguna carrera queda con perfil idéntico a otra, pero Educación Primaria, Filosofía-Psicología y Derecho comparten habilidades y solo difieren en los pesos (Derecho añade `emprender`), igual que Lengua-Literatura e Inglés-Francés (posibles empates en T15b). Las especialidades de Secundaria 2018 comparten el perfil de egreso y se distinguen solo por la malla. Las citas visuales no las comprueba el script.
 
+## Prueba con una persona · T17 (catálogo UNS, n=1, `GEMINI_MODE=off`, D139)
+
+Registrada el 2026-12-14, en Edge. El usuario informó el resultado de forma global: «todo funciona correctamente».
+
+| Punto de la prueba | Resultado |
+|---|---|
+| Resumen con 5 carreras | Correcto |
+| «Ver las demás» | Correcto |
+| Lista plegable «Carreras» | Correcto |
+| «Cambiar mis datos» | Correcto |
+
+No se anotaron la versión de Edge, las dudas de la persona ni el estado de la consola.
+
 ## Discusión
 
 - El ranking no falló en ningún perfil (6/6 en `off` y `live`), aun con datos de extracción perdidos. Con 6 perfiles hechos para separar carreras, esto muestra que el flujo funciona, no que la recomendación sea correcta para estudiantes reales.
@@ -219,7 +232,7 @@ Comentario libre: La persona pudo cambiar los datos y obtener un resultado coher
 - **Sin confirmar con el docente:** las 3 preguntas de `docs/PLAN.md` (agentes dirigidos por LLM, patrón multiagente, Gemini con datos de estudiantes reales) y D02 (arquitectura multiagente con supervisor sin LLM).
 - En `live`, los turnos lentos tardan hasta el plazo de 15 s.
 - Un turno que registra en varias dimensiones lanza un `swipl` por agente (p50 177 ms cada uno); una corrección de las tres dimensiones son 4 `swipl` (3 de cobertura + 1 de evaluación); reducirlo era T14, aplazado sin fecha (D129).
-- Sin navegador real en CI: jsdom no maqueta; la comprobación visual (CSS, desplazamiento, móvil) es manual hasta T17 (D121).
+- Sin navegador real en CI: jsdom no maqueta; la comprobación visual (CSS, desplazamiento, móvil) es manual (D121) y solo en Chromium (D100, D142).
 - El mínimo de Python vive en `verificar_entorno.py`, `arrancar.ps1` y `arrancar.sh`, no en `settings.py`: se comprueba antes de poder importarlo.
 - Tras los resultados (T13, D125) un texto se registra solo con marcador explícito en intereses y habilidades («ya no me gusta el arte» sí; una habilidad sin nivel no), las metas por texto solo se añaden y formación y movilidad no se pueden borrar; para el resto está «Cambiar mis datos». El texto libre en CONTEXTO y un interés sin marcador dicho en otra fase siguen sin registrarse (D79, D126).
 
@@ -228,7 +241,7 @@ Comentario libre: La persona pudo cambiar los datos y obtener un resultado coher
 | Punto | Estado | Evidencia |
 |---|---|---|
 | Configuración | Cumplido | `backend/app/settings.py` (`pydantic-settings`), `.env.example`; `git ls-files` sin `.env` ni base de sesiones; `git grep os.environ -- backend/app scripts` sin resultados |
-| Reproducible | **Parcial** | Directas e indirectas ancladas con hashes en `requirements.lock.txt` y `requirements-dev.lock.txt` (`uv pip compile --universal`, T12, D119); el arranque y la CI instalan solo desde ellos con `--require-hashes` y `test_lockfile.py` vigila la coherencia. T12 (2026-12-13): `.venv` nuevo en una carpeta con espacios desde el lock dev y pytest completo en verde; `.\scripts\arrancar.ps1 -SoloComprobar` correcto en un clon limpio con espacios en la ruta. SWI-Prolog **no va incluido** hasta T17: el script lo comprueba y se instala aparte |
+| Reproducible | **Parcial** | Directas e indirectas ancladas con hashes en `requirements.lock.txt` y `requirements-dev.lock.txt` (`uv pip compile --universal`, T12, D119); el arranque y la CI instalan solo desde ellos con `--require-hashes` y `test_lockfile.py` vigila la coherencia. T12 (2026-12-13): `.venv` nuevo en una carpeta con espacios desde el lock dev y pytest completo en verde; `.\scripts\arrancar.ps1 -SoloComprobar` correcto en un clon limpio con espacios en la ruta. SWI-Prolog **no va incluido** (limitación, D142): el script lo comprueba y se instala aparte |
 | Resiliencia | Cumplido | `backend/tests/test_caidas_gemini.py`: clave inválida, red cortada, JSON roto, enum inventado y latencia de 15 s (simulada); `test_perfiles_conversacion.py` en `off` |
 | Pruebas | Cumplido: CI verde 2026-12-13, run del commit `b850f0d` | `test_validator`, `test_presentacion`, `test_decidir`, `test_rutas_grafo`, `test_concurrencia`, `prolog/tests/test_nucleo.py`, `test_evaluar_frases`, `test_api`, `test_perfiles_conversacion`, `test_lockfile`, `test_fixtures_frontend`; tests del frontend con Vitest + jsdom (28, `tests/frontend/`, job `frontend` de la CI, T12); `.github/workflows/ci.yml` |
 | Evaluación documentada | Cumplido | Este documento |

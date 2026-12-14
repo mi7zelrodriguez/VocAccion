@@ -2,7 +2,7 @@
 
 **Fuente de verdad del estado.** Vive en el repo y se actualiza **siempre, antes del commit** de cada ticket. Tras el push se copia a mano al Proyecto de Claude, reemplazando la copia anterior. Regla completa en `FLUJO.md`, sección 4.
 
-**Última sincronización:** T15b CERRADO · 2026-12-14
+**Última sincronización:** T17 CERRADO · 2026-12-14
 
 **Estados:** `PENDIENTE` · `EN CURSO` · `EN REVISIÓN` · `CAMBIOS` · `CERRADO`
 
@@ -25,9 +25,10 @@
 | T13 | Corrección puntual de datos | CERRADO | completa | 2 |
 | T15 | Catálogo UNS: fuentes y fichas | CERRADO | completa | 2 |
 | T15b | Catálogo UNS: integración | CERRADO | completa | 2 |
+| T17 | Cierre: prueba con una persona y documentos | CERRADO | sin revisor (D142) | 1 |
 
 ## Ticket actual
-T15b — Catálogo UNS: integración, CERRADO (ronda 2, APROBADO). Siguiente: T17. T14 y T16 aplazados sin fecha (D129).
+T17 — Cierre (reducido, D142), CERRADO: prueba con una persona correcta (D139). Sin ticket siguiente. T14 y T16 aplazados sin fecha (D129).
 
 ## Deuda técnica abierta
 - MENOR · T15 · Residual R1 del validador (V8 parcial): citas inferidas que mezclan disciplinas: `ciencias_naturales` de `edu_sec_matematica_fisica` empieza por «ALGEBRA II» y `matematica` de `ing_energia` (p. 84) incluye «QUIMICA GENERAL». Recortarlas al reabrir el JSON (exige revalidar).
@@ -42,8 +43,8 @@ T15b — Catálogo UNS: integración, CERRADO (ronda 2, APROBADO). Siguiente: T1
 - MENOR · T15b · R6 de la revisión: palabras sueltas de nombres de carrera en minúsculas pasan la guardia (riesgo en `docs/EVALUACION.md`).
 - MENOR · T15b · R9 de la revisión: «el derecho de familia como carrera» pasa la guardia (riesgo de palabra ambigua; aceptado, D141).
 - MENOR · T15b · R10 de la revisión: con Medicina Humana en los datos, «médico» se rechaza y se usa la plantilla (lado seguro; aceptado, D141).
-- MENOR · T17 · `arrancar.ps1 -SoloComprobar` probado solo en PowerShell 5.1; falta PowerShell 7 (D105).
-- MENOR · T17 · Comprobación visual en navegador real de la caja y el formulario de corrección (D121); la prueba con una persona en Edge no la sustituye.
+- MENOR · sin ticket · `arrancar.ps1 -SoloComprobar` probado solo en PowerShell 5.1; falta PowerShell 7 (D105).
+- MENOR · sin ticket · Comprobación visual en navegador real de la caja y el formulario de corrección (D121); la prueba con una persona en Edge no la sustituye.
 - MENOR · T14 · Calidad del extractor live en RESULTADOS sin medir.
 
 ### Limitaciones aceptadas (sin trabajo previsto; detalle en `docs/EVALUACION.md`)
@@ -52,7 +53,7 @@ T15b — Catálogo UNS: integración, CERRADO (ronda 2, APROBADO). Siguiente: T1
 - Un `swipl` por agente cuando un turno registra en varias dimensiones: 4 `swipl` por corrección de las tres dimensiones (3 de cobertura + 1 de evaluación); reducirlo era T14, aplazado sin fecha (D129).
 - Regla de marcador explícito de los secundarios (D79, D126): el texto libre en CONTEXTO pasa a resultados en el mismo turno (regla e) y un interés sin marcador dicho en otra fase no se registra; el remedio es la corrección tras los resultados.
 - Tras los resultados, las metas por texto solo se añaden (quitar una se hace con «Cambiar mis datos»); formación y movilidad no se pueden borrar, solo cambiar a otro valor (D124).
-- Sin navegador real en CI: jsdom no maqueta; la comprobación visual (CSS, desplazamiento, móvil) es manual hasta T17 (D121).
+- Sin navegador real en CI: jsdom no maqueta; la comprobación visual (CSS, desplazamiento, móvil) es manual (D121) y solo en Chromium (D100, D142).
 - `PYTHON_MINIMO` en `verificar_entorno.py`, `arrancar.ps1` y `arrancar.sh`: justificado, se comprueba antes de importar settings.
 - Guardia del redactor: carrera en minúsculas fuera de las listas de settings, URL deletreada («punto info») y romanos que son palabras del español («vi», «x») pueden pasar (riesgo residual, ARQUITECTURA).
 - Evidencias «visuales» del catálogo UNS (106 citas de currículos escaneados): se aceptan con la revisión página a página del validador; el script no comprueba su texto y no hay lista de revisión por evidencia (D135).
@@ -66,6 +67,7 @@ Resuelto en T11: datos añadidos que no se tenían en cuenta (registro secundari
 Ninguno bloquea el desarrollo. Pendiente humano: preguntas 1–3 al docente (`PLAN.md`), confirmar D02 y consultar la Ley 29733.
 
 ## Última sesión
+2026-12-14 · T17 · CERRADO: sin Docker ni Firefox (D142); prueba con una persona en Edge y `off` correcta en los 4 puntos; sin cambios de código. CI pendiente del usuario (D140).
 2026-12-14 · T15b · CERRADO, ronda 2: APROBADO; pytest 1293, Vitest 53, ruff limpio. CI pendiente del usuario (D140). Siguiente: T17.
 2026-12-14 · T15b · ronda 2: corregidos R1 (regresión de la guardia), R4, R5, R7 y R8; D139 y D140.
 2026-12-14 · T15b · EN REVISIÓN: 19 carreras UNS en la aplicación; pytest 1238, Vitest 53, ruff limpio, `verificar_fuentes.py` OK; latencia sin cambio relevante; top 1 en `off` 5/6. Siguiente: revisión completa.
@@ -301,3 +303,4 @@ Una línea por decisión: `ID · fecha · ticket · decisión — motivo`.
 - D139 · 2026-12-14 · T15b · La prueba con una persona de T15b pasa a T17, obligatoria antes de cerrar T17 y de etiquetar su versión — decisión del usuario tras la revisión (R2).
 - D140 · 2026-12-14 · T15b · Ningún chat espera la CI ni respuestas externas, ni hace polling o sleep; el push y la CI son del usuario y, si la CI falla, él pega el error (regla en `CLAUDE.md`) — ahorrar cuota.
 - D141 · 2026-12-14 · T15b · La guardia acepta «ingeniero/a de sistemas» solo si la carrera está en los datos; R9 y R10 se aceptan (el primero, riesgo de palabra ambigua; el segundo cae en plantilla) — no afinar más la guardia.
+- D142 · 2026-12-14 · T17 · Se quitan Docker y Firefox de T17: queda el script de arranque y solo se prueba Chromium (como D100); T17 es la prueba con una persona (D139) y los documentos al día, en un solo chat sin revisor — decisión del usuario.

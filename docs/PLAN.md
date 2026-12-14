@@ -11,7 +11,7 @@ v1.0 entregada (etiqueta `v1.0-final`, D111). Desde D112 se desarrolla sobre `ma
 
 ## Recortes (si el tiempo aprieta, en este orden)
 
-> Desde D113, los recortes 1–3 vuelven como trabajo planificado: paralelismo → T14, corrección puntual → T13, Docker → T17. El recorte 4 se levanta en T11.
+> Desde D113, los recortes 1–3 vuelven como trabajo planificado: paralelismo → T14 y corrección puntual → T13; el recorte 2 se mantiene aplicado (D142). El recorte 4 se levanta en T11.
 
 1. **APLICADO (D18).** Paralelismo en RESULTADOS (no se hace).
 2. **APLICADO (D18).** Docker (un script de arranque documentado en su lugar).
@@ -162,18 +162,18 @@ Cada ticket es una tarea grande con su propio ciclo. Los criterios de aceptació
 - **Aceptación:** consultas construidas solo con átomos (test); sin red o sin clave el flujo sigue igual; ranking idéntico con y sin búsqueda; el frontend distingue lo verificado de lo que no.
 - **Riesgos:** privacidad, coste y términos del proveedor (verificarlos); aislamiento del núcleo («Prolog decide»).
 
-### T17 — Docker y navegadores
-- **Depende de:** T15b · **Rev:** ligera · **Modelo:** Sonnet
-- **Entregables:** `Dockerfile` con SWI-Prolog anclado (D17), que usa el lockfile; prueba en Firefox; README actualizado; prueba con una persona del catálogo UNS en un navegador real (resumen con 5, «Ver las demás» y lista plegable), **obligatoria antes de cerrar T17 y de etiquetar su versión** (D139).
-- **Aceptación:** `docker run` arranca y completa el flujo en `off`; el criterio «Reproducible» queda completo; Firefox sin errores de consola; prueba con una persona registrada en `docs/EVALUACION.md` (D139).
-- **Riesgos:** versión de SWI-Prolog en la imagen; Docker Desktop en Windows.
+### T17 — Cierre: prueba con una persona y documentos
+- **Depende de:** T15b · **Rev:** sin revisor (un solo chat, D142) · **Modelo:** Sonnet
+- **Entregables:** prueba con una persona del catálogo UNS en Edge (resumen con 5, «Ver las demás», lista plegable y «Cambiar mis datos»), en `off`, **obligatoria antes de cerrar T17 y de etiquetar su versión** (D139); documentos al día. Sin contenedor ni más navegadores (D142): queda el script de arranque y solo se prueba Chromium (D100).
+- **Aceptación:** prueba con una persona registrada en `docs/EVALUACION.md` (D139); ningún texto vigente promete lo que D142 quita.
+- **Riesgos:** con pocos datos, «Ver las demás» no aparece porque hay 5 carreras o menos.
 
 ## Criterios de producción local
 
 Evidencia por punto en `docs/EVALUACION.md` (T10).
 
 - [x] **Configuración** por variables de entorno (`pydantic-settings`), `.env.example`, ningún secreto en el repo.
-- [ ] **Reproducible:** versiones ancladas, `Dockerfile` o script de arranque con SWI-Prolog incluido, README con pasos de instalación probados en una máquina limpia. Versiones directas e indirectas ancladas con hashes (`requirements.lock.txt` y `requirements-dev.lock.txt`; T12, D119). **Parcial:** SWI-Prolog no va incluido hasta T17; el script de arranque lo comprueba.
+- [ ] **Reproducible:** versiones ancladas, script de arranque con SWI-Prolog incluido, README con pasos de instalación probados en una máquina limpia. Versiones directas e indirectas ancladas con hashes (`requirements.lock.txt` y `requirements-dev.lock.txt`; T12, D119). **Parcial:** SWI-Prolog no va incluido y queda como limitación (D142); el script de arranque lo comprueba.
 - [x] **Resiliencia:** funciona con `GEMINI_MODE=off`; pruebas con clave inválida, red cortada, JSON roto, enum inventado y latencia alta.
 - [x] **Pruebas:** unitarias (validador, presentación, `decidir`), de grafo (rutas, límite de recursión, concurrencia), de Prolog (perfiles ficticios con ranking esperado), de extractor (20 frases) y de punta a punta. Tests del frontend (Vitest + jsdom: `app.js`, `api.js`, `dom.js`) en CI (T12). Todas en CI de GitHub Actions. CI verde 2026-12-13, run del commit `b850f0d` (T10).
 - [x] **Evaluación documentada:** tabla con precisión de extracción, tasa de fallback y tiempos de respuesta (p50 y p95) medidos.
