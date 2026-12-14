@@ -14,7 +14,7 @@ Una sola fuente para entender cómo está construido el sistema: filosofía, age
 2. **Intereses:** pide cursos y actividades disfrutadas con 3 o 4 ejemplos. Si la respuesta es genérica ("me gusta matemática"), el agente mantiene la aclaración abierta antes de avanzar.
 3. **Habilidades:** pide ejemplos de tareas resueltas o trabajo en equipo. Sin experiencia previa se registra `desconocido`, nunca `0`.
 4. **Metas y contexto:** metas personales, formación (universitaria o técnica) y movilidad (Perú, extranjero o indistinto).
-5. **Consolidación explicable:** por separado, el **núcleo vocacional** (50 % intereses + 50 % habilidades, con desglose y razones) y la **lectura de metas y contexto** (rutas, movilidad, fuente con fecha). Corrección puntual de datos: **fuera de alcance (D18)**; Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
+5. **Consolidación explicable:** por separado, el **núcleo vocacional** (50 % intereses + 50 % habilidades, con desglose y razones) y la **lectura de metas y contexto** (rutas, movilidad, fuente con fecha). **Corrección puntual (T13, D124–D125):** tras ver los resultados, el estudiante cambia intereses, habilidades o contexto con «Cambiar mis datos» (`correccion` en `POST /mensaje`) o escribiéndolo en la caja, y Prolog vuelve a calcular sin empezar de cero. Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
 
 ## Los agentes
 
@@ -34,25 +34,27 @@ El **redactor** (Gemini NLG con plantillas de respaldo) es el servicio de lengua
 ## Grafo
 
 ```text
-START → entrada ─(vacía o fase sin agente)──────────────────────────▶ integrador ──(acción)──▶ redactor → END
-           └─(con entrada)─▶ percibir ─▶ agente_<fase> ─▶ [otros agentes con porción] ─▶ integrador
+START → entrada ─(vacía, o BIENVENIDA/RESULTADOS sin nada)────────────▶ integrador ──(acción)──▶ redactor → END
+           ├─(con entrada)─▶ percibir ─▶ agente_<fase> ─▶ [otros agentes con porción] ─▶ integrador
+           │                    └─(RESULTADOS: nadie con porción)─────────────────────▶ integrador
+           └─(RESULTADOS con correccion)─▶ [agentes con porción, intereses → habilidades → contexto] ─▶ integrador
                                                                          integrador ─(MOSTRAR_RESULTADOS)─▶ evaluar_prolog ─▶ presentacion ─▶ redactor
 ```
 
 - Cada **agente especialista es un subgrafo** (`extraer → validar → razonar_prolog → proponer`) usado como nodo del grafo padre. La documentación de LangGraph describe los subgrafos como la forma de construir sistemas multiagente, y un subgrafo sin estado propio por invocación es la opción recomendada para subagentes que atienden peticiones independientes.
-- `entrada` sanitiza el mensaje y decide qué especialista corresponde según la fase (la fase `CORRECCION` está **fuera de alcance, D18**).
+- `entrada` sanitiza el mensaje y decide qué especialista corresponde según la fase (no hay fase `CORRECCION`: la corrección vive en `RESULTADOS`, D124).
 - `integrador` ejecuta `decidir()` (ver la sección «Agente BDI») y elige la arista siguiente con una arista condicional.
 - `evaluar_prolog` corre **una** invocación de `swipl` con todos los módulos y los hechos de la sesión.
 - `presentacion` aplica empates, desacuerdos y cobertura (sin Gemini).
 - Cada petición HTTP = **una invocación del grafo** (un turno) con `thread_id = session_id`. No se usa `interrupt` para esperar al usuario: el grafo termina en `END` con la respuesta y el estado queda guardado.
-- En `BIENVENIDA` y `RESULTADOS`, `entrada` va directo a `integrador` (no hay especialista de esa fase). Las aristas condicionales son `ruta_por_fase` (`entrada.py`) y `ruta_por_accion` (`integrador.py`); los especialistas se registran en el diccionario `AGENTES` de `build.py`.
+- En `BIENVENIDA` sin entrada y en `RESULTADOS` sin nada, `entrada` va directo a `integrador`. **En `RESULTADOS` (T13):** con `correccion` va al primer agente con porción (`entrada.agentes`, orden intereses → habilidades → contexto) sin pasar por `percibir` ni por el extractor; con texto va a `percibir`, que no tiene agente de fase y lista solo los agentes con porción registrable (los tres actúan como secundarios; si no hay ninguno, va a `integrador`). `entrada.tras_resultados` (booleano, sin texto) marca estos turnos para el redactor. Sin aristas hacia atrás: tras los agentes, `integrador → evaluar_prolog → presentacion → redactor`. Las aristas condicionales son `ruta_por_fase` (`entrada.py`) y `ruta_por_accion` (`integrador.py`); los especialistas se registran en el diccionario `AGENTES` de `build.py`.
 - **Diagrama real:** `docs/grafo.md`, generado con `python scripts/exportar_grafo.py` desde el grafo compilado (`get_graph(xray=True).draw_mermaid()`, con los subgrafos). Se regenera cada vez que cambia el grafo; `test_grafo.py` falla si no coincide.
 - **Estado de T04:** sin Gemini. `entrada` sanitiza el texto (`validator.sanitizar_texto`) y valida el chip contra los chips ofrecidos (`templates.chips_disponibles`); un chip inválido o fuera de contexto deja la entrada vacía. La **entrada vacía va directo a `integrador`** en cualquier fase (no llama al especialista ni a swipl). En `BIENVENIDA`, una entrada no vacía cambia la fase a `INTERESES` y va a `percibir` y al agente de intereses.
 - Los tres subgrafos salen de una sola fábrica, `crear_subgrafo(especialista, deps)` (`agentes/__init__.py`): `extraer` (chip o la porción de la extracción combinada que dejó `percibir`, T06), `validar` (lista blanca), `razonar_prolog` (`deps.evaluador` con las creencias del momento; guarda en `propuestas[agente].cobertura` solo lo de su dimensión; si falla, cobertura vacía) y `proponer` (registra creencias, abre o resuelve `pendiente` y escribe la propuesta completa). `AGENTES` en `build.py` mapea nodo → constructor `(deps) -> subgrafo`.
-- `integrador` aplica `decidir()`; `presentacion` (`graph/presentacion.py`) arma `resultados` (CONTRATO §6); `redactor` arma la plantilla y los chips con `templates.py` y pide el texto a `deps.redactor` (T06) en todas las acciones (T11: también la introducción de `MOSTRAR_RESULTADOS` y `AVISAR_EVIDENCIA_INSUFICIENTE`); solo el fallo de Prolog y un texto enviado ya en `RESULTADOS` usan la plantilla sin llamarlo. Rellena después los marcadores con los datos de Prolog (sección «Guardia»).
+- `integrador` aplica `decidir()`; `presentacion` (`graph/presentacion.py`) arma `resultados` (CONTRATO §6); `redactor` arma la plantilla y los chips con `templates.py` y pide el texto a `deps.redactor` (T06) en todas las acciones (T11: también la introducción de `MOSTRAR_RESULTADOS` y `AVISAR_EVIDENCIA_INSUFICIENTE`); solo el fallo de Prolog y un texto enviado ya en `RESULTADOS` que no cambió nada (T13) usan la plantilla sin llamarlo. Rellena después los marcadores con los datos de Prolog (sección «Guardia»).
 - **Percepción única por turno (T06, D77).** `percibir` (`entrada.py`, fábrica `crear_nodo_percibir(extractor)`) hace **una** llamada `deps.extractor.extraer(fase, texto, pendiente)` solo si hay texto sin chip, valida la forma combinada (`validator.validar_combinada`) y deja en `entrada`: `extraccion`, `agentes` (el de la fase primero y luego, en orden intereses → habilidades → contexto, los que tengan porción registrable) e `ia_extractor`. `extraer` de cada subgrafo ya no llama al extractor: toma su porción con `validator.porcion(fase, extraccion, es_de_fase)`.
-- **Ruta secuencial, no fan-out (T06).** Tras cada agente, `ruta_tras_agente(nombre)` va al siguiente de `entrada.agentes` o a `integrador`. Un subgrafo devuelve al padre todas las claves de `VocState`, y `fase`, `entrada`, `pendiente` y `accion` no tienen reductor: dos agentes en el mismo superpaso chocarían (`InvalidUpdateError`). La ruta secuencial da el mismo resultado sin tocar el estado; coste, un `swipl` de cobertura por agente extra. Máximo 9 pasos por turno (`RECURSION_LIMIT` 12).
-- **Agente de la fase y secundarios.** Solo el agente de la fase abre o resuelve `pendiente`, confirma u omite; `decidir()` lee solo su propuesta. Un secundario solo **registra** (`Especialista.registrar`): en intereses y habilidades, solo menciones con marcador explícito de nivel o `sin_experiencia` («me gusta programar» no es una habilidad; «programo bien» sí); en contexto, metas, formación y movilidad.
+- **Ruta secuencial, no fan-out (T06).** Tras cada agente, `ruta_tras_agente(nombre)` va al siguiente de `entrada.agentes` o a `integrador`. Un subgrafo devuelve al padre todas las claves de `VocState`, y `fase`, `entrada`, `pendiente` y `accion` no tienen reductor: dos agentes en el mismo superpaso chocarían (`InvalidUpdateError`). La ruta secuencial da el mismo resultado sin tocar el estado; coste, un `swipl` de cobertura por agente extra. Máximo 9 pasos por turno (`RECURSION_LIMIT` 12): el peor caso es un texto con los tres agentes (también en `RESULTADOS`, T13); una corrección con las tres porciones usa 8. **Coste (T13):** una corrección o un texto que toca las tres dimensiones lanza hasta 3 `swipl` de cobertura (uno por agente; en `RESULTADOS` esa cobertura solo alimenta `pasos`) más 1 de evaluación: 4 `swipl` por corrección de las tres dimensiones, hasta T14. Se reduce en T14 (un solo `swipl` por turno).
+- **Agente de la fase y secundarios.** Solo el agente de la fase abre o resuelve `pendiente`, confirma u omite; `decidir()` lee solo su propuesta. Un secundario solo **registra** (`Especialista.registrar`): en intereses y habilidades, solo menciones con marcador explícito de nivel o `sin_experiencia` («me gusta programar» no es una habilidad; «programo bien» sí); en contexto, metas, formación y movilidad. **Con `correccion` (T13)** cada agente registra su porción validada sin exigir marcador (es una respuesta explícita); las metas llegan como lista completa y el agente la traduce en altas y bajas respecto a las creencias (una baja es el registro `["metas", meta, "quitada"]`), así que `cambia` y `cambios` salen de `registro_que_cambia` como en cualquier turno.
 
 **Meta ampliada (solo si sobra tiempo):** en RESULTADOS, evaluar en paralelo los tres módulos y fusionar en el integrador. No es obligatorio para la demo.
 
@@ -94,7 +96,7 @@ class VocState(TypedDict, total=False):
 - Los subgrafos se compilan sin checkpointer propio y heredan el del padre en cada invocación.
 - **Sin texto del estudiante en disco (T07).** `turno` usa `durability="exit"` (un checkpoint al final del turno) y `CheckpointerPrivado` limpia antes de escribir: `entrada.texto`, `entrada.extraccion`, `propuestas[*].extraccion` y `extraccion_cruda`, y reduce `__error__` al tipo. La limpieza va en el checkpointer y no en el último nodo porque, si un nodo falla o la petición se cancela, LangGraph guarda igualmente el estado a medias. La conexión usa `PRAGMA secure_delete=ON`.
 - **TTL (T07).** Tabla `actividad_sesion(session_id, ultima)` en el mismo SQLite; `TTL_SESION_MIN` (60). Se limpia al arrancar, cada `LIMPIEZA_SESIONES_S` (tarea del `lifespan`) y al acceder a una sesión vencida; se borran hilo, actividad, candado y contador de tasa. Un hilo sin fila de actividad (anterior a T07) se borra: guardaba texto. El estudiante puede borrar su sesión (`DELETE /sesion/{id}`).
-- Corrección con `fase = CORRECCION`: **fuera de alcance (D18)**. Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
+- Corrección puntual (T13): sin fase propia; el turno con `correccion` o texto en `RESULTADOS` registra en las mismas creencias del checkpoint y Prolog recalcula. `correccion` solo lleva átomos y niveles (puede quedar en el checkpoint); el texto se limpia como en cualquier turno (canaria en `test_privacidad`). Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
 - Pruebas: reiniciar el servidor a mitad de una conversación y comprobar que continúa.
 
 ## Observabilidad
@@ -155,18 +157,19 @@ Para que VocAcción sea defendible como **agente inteligente** (y no solo un cha
 
 ### Fases
 
-`BIENVENIDA → INTERESES → HABILIDADES → CONTEXTO → RESULTADOS`. La fase `CORRECCION` está **fuera de alcance (D18)**: Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
+`BIENVENIDA → INTERESES → HABILIDADES → CONTEXTO → RESULTADOS`. La corrección puntual (T13) vive en `RESULTADOS`; la fase `CORRECCION` queda fuera de alcance (D124). Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
 
 ### Acciones posibles
 
-`PREGUNTAR_FASE`, `PREGUNTAR_ACLARACION`, `PEDIR_CONFIRMACION_INTERESES`, `SIGUIENTE_FASE`, `AVISAR_EVIDENCIA_INSUFICIENTE`, `MOSTRAR_RESULTADOS`. (`APLICAR_CORRECCION`: **fuera de alcance, D18**; Reiniciar = `DELETE /sesion/{id}` y nueva sesión.)
+`PREGUNTAR_FASE`, `PREGUNTAR_ACLARACION`, `PEDIR_CONFIRMACION_INTERESES`, `SIGUIENTE_FASE`, `AVISAR_EVIDENCIA_INSUFICIENTE`, `MOSTRAR_RESULTADOS`. (`APLICAR_CORRECCION` queda fuera de alcance, D124: una corrección responde `MOSTRAR_RESULTADOS` con Prolog recalculado.)
 
 ### Función de deliberación (`decidir()`, T04)
 
 `decidir(state) -> Decision` en `graph/integrador.py` es una **función pura** (sin I/O, sin reloj, sin azar, no muta el estado): devuelve la acción, la fase siguiente y los cambios a aplicar (`creencias`, `cerrar_pendiente`, `omitidos`, `control`). El nodo `integrador` solo aplica la `Decision`. Constantes en `settings.py`: `MAX_ACLARACIONES = 2`, `MAX_REPREGUNTAS = 2`, `MIN_INTERESES = 2`, `MIN_HABILIDADES_AVANCE = 3`, `NIVEL_MENCION_POSITIVA = 3`.
 
 ```text
-f) RESULTADOS                         → MOSTRAR_RESULTADOS
+f) RESULTADOS                         → MOSTRAR_RESULTADOS (también con correccion o texto, T13:
+                                        los agentes ya registraron; Prolog recalcula)
 a) entrada vacía                      → repite: PREGUNTAR_ACLARACION si hay pendiente,
                                         PEDIR_CONFIRMACION_INTERESES si estaba pedida,
                                         si no PREGUNTAR_FASE (BIENVENIDA = bienvenida). Sin contar.
@@ -211,7 +214,7 @@ Con mensajes sin sentido repetidos se llega a `RESULTADOS` en 7 turnos (3 en int
 - **Omisión explícita** ("no sé", "prefiero no decir"): se registra en `omitidos`, no se insiste.
 - **Evidencia insuficiente** en intereses o habilidades: el agente lo dice con claridad, ofrece chips y, si el estudiante no aporta más, muestra solo la lectura de contexto y explica por qué no hay núcleo vocacional.
 - **Mensaje fuera de tema o vacío**: el agente redirige amablemente a la pregunta actual (sin gastar llamadas a Gemini si el texto está vacío).
-- **Corrección:** **fuera de alcance (D18)**. Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
+- **Corrección (T13):** tras los resultados, por «Cambiar mis datos» (`correccion`) o por texto (secundarios, marcador explícito). El mensaje lo elige el redactor, no `decidir()`: si algún agente del turno cambió algo, «Actualicé: …» + introducción de resultados (redactor y guardia); texto sin cambios, plantilla fija sin redactor que remite a «Cambiar mis datos»; `correccion` sin cambios, «No cambió ningún dato.» + introducción (redactor). Reiniciar = `DELETE /sesion/{id}` y nueva sesión.
 
 ### Presentación (`presentacion.py`, sin Gemini)
 
@@ -237,14 +240,15 @@ HTML, CSS y JS puros (módulos ES), sin build, sin librerías ni CDN; FastAPI si
 | `proceso.js` | `<details>` "Cómo lo pensé · N pasos" con los `pasos` del turno, cerrado por defecto |
 | `historial.js` | "Mis consultas" en localStorage: máx. 20, solo `resultados` y creencias permitidas, nunca texto; tolera datos dañados |
 | `trazo.js` | Panel "Tu perfil" desde `GET /sesion/{id}`: dos hilos con un nudo por nivel > 0; `desconocido` como "Sin información", nunca como cero; dibujo fijo para consultas guardadas |
-| `resultados.js` | Vista Resumen (dos columnas que se unen en un rombo) y Detalle (barras, trazas, contexto, insuficientes y fuentes en `<details>`); "Guardar como PDF" |
+| `resultados.js` | Vista Resumen (dos columnas que se unen en un rombo) y Detalle (barras, trazas, contexto, insuficientes y fuentes en `<details>`); "Guardar como PDF"; botón «Cambiar mis datos» (T13) |
+| `correccion.js` | Formulario «Cambiar mis datos» (T13): marca las creencias, envía solo lo que difiere; no decide nada |
 
 CSS en `frontend/css/` por responsabilidad: `tokens` (colores de ambos modos, fuentes, tamaños), `base`, `layout`, `chat`, `proceso`, `perfil`, `historial`, `resultados`, `movimiento` e `impresion`.
 
 - **Color con significado y nunca solo:** rojo con ● para lo que te gusta, color del texto con ■ para lo que ya haces, rombo rojo con borde del color del texto para el combinado. El rojo solo aparece además en la acción principal y el paso actual. Colores suaves, bordes de 1px, sin sombras desplazadas ni degradados; contraste ≥ 4.5 en ambos modos.
 - **Seguridad:** todo texto del servidor o del estudiante entra con `textContent`; sin `innerHTML`, sin scripts ni estilos en línea; valores dinámicos con `element.style`. `test_frontend.py` lo verifica.
 - **Movimiento:** solo muestra qué cambió (pregunta nueva, nudo nuevo, pasos del proceso, unión de hilos una sola vez); con `prefers-reduced-motion` no hay animaciones.
-- **Resultados:** reemplazan la conversación y se oculta la caja (en `RESULTADOS` el backend no recoge datos); el resumen dice siempre «¿Quieres cambiar algún dato? Usa «Nueva consulta».» (T11; la corrección puntual es T13). Si `MOSTRAR_RESULTADOS` llega sin `resultados`, "Reintentar" envía `POST /mensaje` sin texto ni chip.
+- **Resultados:** reemplazan la conversación; los chips se ocultan y la caja queda visible con el placeholder «¿Quieres cambiar algo? Escríbelo aquí.» (T13). El resumen tiene el botón «Cambiar mis datos» (sustituye la línea de D117), que abre un formulario local (`correccion.js`: intereses 0–4, habilidades 0–4 o «Nunca lo probé» con los controles de `habilidades.js`, metas en casillas, formación y movilidad en radios) marcado con las creencias de `GET /sesion/{id}`; envía solo las claves que difieren y, si no difiere nada, no envía. El `mensaje` del turno se muestra sobre los resultados (`#resultados-mensaje`), que se vuelven a pintar; «Mis consultas» reemplaza la entrada de la sesión (id local generado en el cliente). El formulario no se imprime. Si `MOSTRAR_RESULTADOS` llega sin `resultados`, "Reintentar" envía `POST /mensaje` sin texto ni chip.
 - **Envío fallido (T11):** tras un 429, un fallo de red o un error del servidor, la burbuja del estudiante queda visible y atenuada con «No se envió»; «Reintentar» reutiliza esa burbuja (no la duplica) y con éxito vuelve a la normalidad. Tras un 404 el texto escrito vuelve a la caja de la sesión nueva, sin enviarse solo.
 - **Instalable:** `manifest.webmanifest` e iconos; sin service worker, para no guardar respuestas de la API.
 
@@ -261,11 +265,11 @@ CSS en `frontend/css/` por responsabilidad: `tokens` (colores de ambos modos, fu
 | Habilidad `desconocido` | Nunca aparece como 0 en las trazas |
 | Empate Base ≤ 0.05 | Ambas etiquetadas `empate` |
 | Interés 4 / habilidad 1 | Etiqueta `desacuerdo` |
-| ~~Corrección de un interés~~ (**fuera de alcance, D18**) | Reiniciar = `DELETE /sesion/{id}` y nueva sesión: la sesión anterior se borra y la nueva empieza sin datos |
+| Corrección de un interés o una habilidad (T13) | Prolog recalcula: traza y ranking iguales a una evaluación directa con las creencias nuevas; las demás creencias intactas. Reiniciar tras corregir: la sesión anterior se borra y la nueva empieza sin datos |
 | Dos sesiones concurrentes | Sin mezcla de hechos |
 | Átomo inventado por el extractor | Descartado por el validador |
 
-Implementadas en `backend/tests/test_bdi.py` (T04, salvo la fila tachada); las ramas de `decidir()` y de `presentacion` tienen además sus propias pruebas (`test_decidir.py`, `test_presentacion.py`).
+Implementadas en `backend/tests/test_bdi.py` (T04) y `backend/tests/test_correccion.py` (T13, corrección); las ramas de `decidir()` y de `presentacion` tienen además sus propias pruebas (`test_decidir.py`, `test_presentacion.py`).
 
 ## Gemini: resiliencia y modos
 
@@ -305,7 +309,7 @@ Principio: **Gemini es opcional para que el sistema funcione y valioso para que 
 
 ### Guardia anti-invención del redactor
 
-**Alcance (T11, recorte 4 levantado; D83 sustituida):** Gemini redacta todas las acciones, también la **introducción** de los resultados (el campo `mensaje` de `MOSTRAR_RESULTADOS`) y el aviso de evidencia insuficiente. El JSON `resultados` no pasa por Gemini y es idéntico con y sin él (test A7). Solo usan la plantilla, sin llamada: el fallo de Prolog (`resultados` ausente) y un texto escrito ya en `RESULTADOS`. En esos turnos `ia_estado` es el del extractor del turno o, si no corrió, el del turno anterior. *Antes de T11 (D83) la guardia era una lista negra y por eso resultados y aviso usaban siempre la plantilla.*
+**Alcance (T11, recorte 4 levantado; D83 sustituida):** Gemini redacta todas las acciones, también la **introducción** de los resultados (el campo `mensaje` de `MOSTRAR_RESULTADOS`) y el aviso de evidencia insuficiente. El JSON `resultados` no pasa por Gemini y es idéntico con y sin él (test A7). Solo usan la plantilla, sin llamada: el fallo de Prolog (`resultados` ausente) y un texto escrito ya en `RESULTADOS` que no cambió ningún dato (T13). En esos turnos `ia_estado` es el del extractor del turno o, si no corrió, el del turno anterior. *Antes de T11 (D83) la guardia era una lista negra y por eso resultados y aviso usaban siempre la plantilla.*
 
 **Marcadores.** Las plantillas (`templates.plantilla`) no llevan cifras ni nombres de carrera, sino marcadores `{tipo:id}`: `{carrera:<id>}`, `{puntaje:<id>}` («72 de 100») y `{cantidad:carreras}`. El redactor recibe la acción, la plantilla con marcadores y `datos = {"marcadores": {clave: valor}, "avisos": [...]}` (`templates.marcadores_de`, solo datos de Prolog y del catálogo), **nunca texto del estudiante**. Gemini debe copiar los marcadores tal cual; el nodo `redactor` los sustituye (`templates.rellenar`) en todos los modos, así que un `{…}` nunca llega al estudiante. No cambia chips, progreso ni resultados.
 

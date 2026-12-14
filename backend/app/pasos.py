@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from backend.app import templates
-from backend.app.settings import COBERTURA_MINIMA, NIVEL_DESCONOCIDO
+from backend.app.settings import COBERTURA_MINIMA, META_QUITADA, NIVEL_DESCONOCIDO
 
 # Nombres de los nodos del grafo (docs/grafo.md); se repiten aquí para no importar `graph/`.
 NODO_ENTRADA = "entrada"
@@ -25,6 +25,7 @@ PREFIJO_AGENTE = "agente_"
 # Cómo llegó la petición, antes de normalizarla (lo decide main.py).
 PEDIDO_INICIO = "inicio"
 PEDIDO_CHIP = "chip"
+PEDIDO_CORRECCION = "correccion"
 PEDIDO_HABILIDADES = "habilidades"
 PEDIDO_TEXTO = "texto"
 PEDIDO_VACIO = "vacio"
@@ -78,6 +79,8 @@ def _paso(agente: str, texto: str) -> dict[str, str]:
 
 def _entrada(actualizacion: Mapping[str, Any], pedido: str) -> str:
     entrada = actualizacion.get("entrada") or {}
+    if entrada.get("correccion"):
+        return "Recibí tus cambios y comprobé que eran válidos."
     if entrada.get("habilidades") is not None:
         return "Recibí tus niveles de habilidades y comprobé que eran válidos."
     if entrada.get("chip"):
@@ -86,6 +89,10 @@ def _entrada(actualizacion: Mapping[str, Any], pedido: str) -> str:
         return "Recibí tu mensaje y lo limpié antes de analizarlo."
     if pedido == PEDIDO_INICIO:
         return "Empecé una consulta nueva."
+    if pedido == PEDIDO_CORRECCION:
+        return (
+            "No tomé en cuenta tus cambios: llegaron antes de los resultados o ninguno era válido."
+        )
     if pedido == PEDIDO_HABILIDADES:
         return (
             "No tomé en cuenta los niveles de habilidades: llegaron en otro momento o ninguno "
@@ -102,6 +109,8 @@ def _nombre_registro(dimension: str, atomo: str, valor: Any) -> str:
     nombre = NOMBRES_DIMENSION.get(dimension, {}).get(atomo, atomo)
     if valor == NIVEL_DESCONOCIDO:
         return f"{nombre} (sin experiencia)"
+    if valor == META_QUITADA:
+        return f"{nombre} (quitada)"
     if isinstance(valor, int) and not isinstance(valor, bool):
         return f"{nombre} (nivel {valor})"
     return nombre
@@ -117,7 +126,9 @@ def _objetivo(pendiente: Mapping[str, Any]) -> str:
 
 def _especialista(propuesta: Mapping[str, Any]) -> str:
     """Lo que el especialista entendió, según su propuesta validada (lista blanca)."""
-    if propuesta.get("por_formulario"):
+    if propuesta.get("por_correccion"):
+        partes = ["Leí los cambios que enviaste."]
+    elif propuesta.get("por_formulario"):
         partes = ["Leí los niveles que marcaste."]
     else:
         partes = ["Leí la opción elegida." if propuesta.get("por_chip") else "Analicé tu mensaje."]
@@ -128,7 +139,9 @@ def _especialista(propuesta: Mapping[str, Any]) -> str:
         partes.append("Confirmaste que eso es todo.")
     if propuesta.get("omitio"):
         partes.append("Preferiste no responder este tema.")
-    if propuesta.get("por_formulario"):
+    if propuesta.get("por_correccion"):
+        partes.append("Enviaste tus cambios.")
+    elif propuesta.get("por_formulario"):
         partes.append("Enviaste tus niveles.")
     elif propuesta.get("continuo"):
         partes.append("Pediste continuar.")

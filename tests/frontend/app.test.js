@@ -13,7 +13,8 @@ const TEXTO = "Me encanta programar y también me gusta la matemática";
 const CLAVE_HISTORIAL = "vocaccion.consultas.v1";
 const LISTAS_RESULTADOS = ["nucleo", "contexto", "fuentes", "insuficientes", "avisos"];
 const CLAVES_CREENCIAS = ["intereses", "habilidades", "metas", "formacion", "movilidad"];
-const TEXTO_CAMBIAR_DATO = "¿Quieres cambiar algún dato? Usa «Nueva consulta».";
+const TEXTO_CAMBIAR_DATOS = "Cambiar mis datos";
+const PLACEHOLDER_RESULTADOS = "¿Quieres cambiar algo? Escríbelo aquí.";
 const ESPERA_S = 3;
 const MS = 1000;
 
@@ -195,14 +196,16 @@ describe("app.js", () => {
 
     expect($("resultados").hidden).toBe(false);
     expect($("conversacion").hidden).toBe(true);
-    expect($("formulario").hidden).toBe(true);
+    expect($("formulario").hidden).toBe(false); // T13: la caja sigue visible en RESULTADOS
+    expect($("chips").hidden).toBe(true);
+    expect($("texto").placeholder).toBe(PLACEHOLDER_RESULTADOS);
     const resumen = $("resultados").querySelector(".vista-resumen");
     expect(resumen.hidden).toBe(false);
     const texto = resumen.textContent;
     const posiciones = nombres.map((nombre) => texto.indexOf(nombre));
     expect(posiciones.every((posicion) => posicion >= 0)).toBe(true);
     expect(posiciones).toEqual([...posiciones].sort((a, b) => a - b));
-    expect(resumen.querySelector(".resumen-cambiar").textContent).toBe(TEXTO_CAMBIAR_DATO);
+    expect(resumen.querySelector(".resumen-cambiar").textContent).toBe(TEXTO_CAMBIAR_DATOS);
 
     const guardadas = JSON.parse(window.localStorage.getItem(CLAVE_HISTORIAL));
     expect(guardadas).toHaveLength(1);
@@ -217,5 +220,152 @@ describe("app.js", () => {
     );
     expect(JSON.stringify(guardadas)).not.toContain(TEXTO);
     expect($("lista-consultas").childElementCount).toBe(1);
+  });
+
+  // --- T13: R1, D127 y corrección puntual ---
+
+  it("R1: Enter durante la espera tras un 429 no envía", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    prepararArranque(servidor);
+    await importarApp();
+    servidor.responder("POST /mensaje", {
+      estado: 429, cuerpo: { detalle: "x" }, cabeceras: { "Retry-After": String(ESPERA_S) },
+    });
+    await escribirYEnviar(TEXTO);
+
+    $("texto").value = "otra cosa";
+    $("texto").dispatchEvent(new Event("input", { bubbles: true }));
+    $("texto").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await esperarHasta(ociosa, "tras Enter");
+
+    expect(servidor.de("POST /mensaje")).toHaveLength(1);
+    expect($("texto").value).toBe("otra cosa"); // no se vació: no se envió
+  });
+
+  it("D127: tras un 429 en /mensaje «Nueva consulta» sigue activa", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    prepararArranque(servidor);
+    await importarApp();
+    servidor.responder("POST /mensaje", {
+      estado: 429, cuerpo: { detalle: "x" }, cabeceras: { "Retry-After": String(ESPERA_S) },
+    });
+    await escribirYEnviar(TEXTO);
+
+    expect($("btn-reintentar").disabled).toBe(true); // la espera está en curso
+    expect($("btn-nueva").disabled).toBe(false);
+  });
+
+  /** Llega a los resultados con la fixture y devuelve la respuesta pintada. */
+  async function hastaResultados() {
+    prepararArranque(servidor);
+    await importarApp();
+    turnoCorrecto(servidor, fixture("mensaje_resultados"));
+    await escribirYEnviar(TEXTO);
+    expect($("resultados").hidden).toBe(false);
+  }
+
+  const botonCambiar = () => $("resultados").querySelector(".resumen-cambiar");
+  const formularioCorreccion = () => $("correccion").querySelector("form");
+  const marcar = (nombre, valor) => {
+    $("correccion").querySelector(`input[name="${nombre}"][value="${valor}"]`).checked = true;
+  };
+
+  it("«Cambiar mis datos»: abre el formulario marcado, envía solo lo cambiado y vuelve a pintar", async () => {
+    await hastaResultados();
+    expect($("correccion").hidden).toBe(true);
+    botonCambiar().click();
+    expect($("correccion").hidden).toBe(false);
+    const informatica = $("correccion").querySelector('input[name="correccion-interes-informatica"][value="4"]');
+    expect(informatica.checked).toBe(true);
+
+    marcar("correccion-interes-arte_diseno", "4");
+    turnoCorrecto(servidor, fixture("mensaje_correccion"));
+    formularioCorreccion().requestSubmit();
+    await esperarHasta(ociosa, "fin de la corrección");
+
+    const envio = servidor.de("POST /mensaje").at(-1);
+    expect(envio.cuerpo).toEqual({ session_id: ID, correccion: { intereses: { arte_diseno: 4 } } });
+    const respuesta = fixture("mensaje_correccion");
+    expect($("resultados-mensaje").textContent).toBe(respuesta.mensaje);
+    expect($("correccion").hidden).toBe(true);
+    const nombre = respuesta.resultados.nucleo[0].nombre;
+    expect($("resultados").querySelector(".vista-resumen").textContent).toContain(nombre);
+    expect(botonCambiar()).not.toBeNull();
+  });
+
+  it("«Cambiar mis datos» sin cambios no envía nada", async () => {
+    await hastaResultados();
+    botonCambiar().click();
+    formularioCorreccion().requestSubmit();
+    expect(servidor.de("POST /mensaje")).toHaveLength(1);
+    expect($("correccion").querySelector(".correccion-estado").textContent).toBe("No cambiaste ningún dato.");
+  });
+
+  it("«Mis consultas» reemplaza la consulta de la sesión tras corregir, sin duplicarla", async () => {
+    await hastaResultados();
+    const [antes] = JSON.parse(window.localStorage.getItem(CLAVE_HISTORIAL));
+    botonCambiar().click();
+    marcar("correccion-interes-arte_diseno", "4");
+    turnoCorrecto(servidor, fixture("mensaje_correccion"));
+    formularioCorreccion().requestSubmit();
+    await esperarHasta(ociosa, "fin de la corrección");
+
+    const guardadas = JSON.parse(window.localStorage.getItem(CLAVE_HISTORIAL));
+    expect(guardadas).toHaveLength(1);
+    expect(guardadas[0].id).toBe(antes.id);
+    expect(guardadas[0].resultados.nucleo).toEqual(fixture("mensaje_correccion").resultados.nucleo);
+    expect($("lista-consultas").childElementCount).toBe(1);
+  });
+
+  it("una consulta nueva guarda aparte: no reemplaza la de la sesión anterior", async () => {
+    await hastaResultados();
+    await pulsar("btn-nueva");
+    servidor
+      .responder(`DELETE /sesion/${ID}`, { estado: 204 })
+      .responder("POST /sesion", { cuerpo: sesionNueva() });
+    await pulsar("btn-confirmar-nueva");
+    turnoCorrecto(servidor, fixture("mensaje_resultados"), ID_NUEVA);
+    await escribirYEnviar(TEXTO);
+    expect(JSON.parse(window.localStorage.getItem(CLAVE_HISTORIAL))).toHaveLength(2);
+  });
+
+  it("caja en RESULTADOS: el texto se envía y el mensaje aparece sobre los resultados", async () => {
+    await hastaResultados();
+    const respuesta = { ...fixture("mensaje_correccion"), mensaje: "No encontré un dato." };
+    turnoCorrecto(servidor, respuesta);
+    await escribirYEnviar("ya no me gusta el arte");
+
+    expect(servidor.de("POST /mensaje").at(-1).cuerpo).toEqual({ session_id: ID, texto: "ya no me gusta el arte" });
+    expect($("resultados-mensaje").textContent).toBe("No encontré un dato.");
+    expect($("resultados").hidden).toBe(false);
+    expect($("formulario").hidden).toBe(false);
+    expect($("texto").value).toBe("");
+  });
+
+  it("429 durante la corrección: aviso visible, espera y un solo reintento con el mismo cuerpo", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await hastaResultados();
+    botonCambiar().click();
+    marcar("correccion-formacion", "tecnica");
+    servidor.responder("POST /mensaje", {
+      estado: 429, cuerpo: { detalle: "x" }, cabeceras: { "Retry-After": String(ESPERA_S) },
+    });
+    formularioCorreccion().requestSubmit();
+    await esperarHasta(ociosa, "fin del 429");
+
+    expect($("falla").hidden).toBe(false);
+    expect($("falla").closest("[hidden]")).toBeNull(); // visible también con los resultados
+    expect($("btn-reintentar").disabled).toBe(true);
+    await vi.advanceTimersByTimeAsync(ESPERA_S * MS);
+    turnoCorrecto(servidor, fixture("mensaje_correccion"));
+    $("btn-reintentar").click();
+    $("btn-reintentar").click();
+    await esperarHasta(ociosa, "fin del reintento");
+
+    const envios = servidor.de("POST /mensaje");
+    expect(envios).toHaveLength(3);
+    expect(envios[2].cuerpo).toEqual(envios[1].cuerpo);
+    expect(envios[2].cuerpo).toEqual({ session_id: ID, correccion: { formacion: "tecnica" } });
+    expect($("falla").hidden).toBe(true);
   });
 });

@@ -37,6 +37,7 @@ from backend.app.log_config import (
 )
 from backend.app.pasos import (
     PEDIDO_CHIP,
+    PEDIDO_CORRECCION,
     PEDIDO_HABILIDADES,
     PEDIDO_INICIO,
     PEDIDO_TEXTO,
@@ -56,6 +57,7 @@ from backend.app.settings import (
     MAX_HABILIDADES_FORMULARIO,
     MAX_LARGO_ATOMO,
     MAX_LARGO_MENSAJE,
+    MAX_METAS_CORRECCION,
     MENSAJE_CUERPO_GRANDE,
     MENSAJE_DEMASIADAS_PETICIONES,
     MENSAJE_ERROR_INTERNO,
@@ -96,8 +98,28 @@ class Progreso(BaseModel):
     total: int
 
 
-ClaveHabilidad = Annotated[str, Field(max_length=MAX_LARGO_ATOMO)]
+ClaveAtomo = Annotated[str, Field(max_length=MAX_LARGO_ATOMO)]  # clave de área o habilidad
 ValorHabilidad = StrictInt | Annotated[StrictStr, Field(max_length=MAX_LARGO_ATOMO)]
+
+
+TextoAtomo = Annotated[StrictStr, Field(max_length=MAX_LARGO_ATOMO)]
+
+
+class Correccion(BaseModel):
+    """Corrección puntual (T13, CONTRATO §6): solo forma y tamaño; la lista blanca va después
+    en `validator.validar_correccion`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    intereses: dict[ClaveAtomo, StrictInt] | None = Field(
+        default=None, max_length=MAX_HABILIDADES_FORMULARIO
+    )
+    habilidades: dict[ClaveAtomo, ValorHabilidad] | None = Field(
+        default=None, max_length=MAX_HABILIDADES_FORMULARIO
+    )
+    metas: list[TextoAtomo] | None = Field(default=None, max_length=MAX_METAS_CORRECCION)
+    formacion: TextoAtomo | None = None
+    movilidad: TextoAtomo | None = None
 
 
 class PeticionMensaje(BaseModel):
@@ -106,9 +128,10 @@ class PeticionMensaje(BaseModel):
     session_id: str
     texto: str | None = Field(default=None, max_length=MAX_LARGO_MENSAJE)
     chip: str | None = Field(default=None, max_length=MAX_LARGO_MENSAJE)
-    habilidades: dict[ClaveHabilidad, ValorHabilidad] | None = Field(
+    habilidades: dict[ClaveAtomo, ValorHabilidad] | None = Field(
         default=None, max_length=MAX_HABILIDADES_FORMULARIO
     )
+    correccion: Correccion | None = None
 
 
 class RespuestaSesion(BaseModel):
@@ -227,6 +250,8 @@ class MiddlewareCuerpo:
 
 def _pedido(peticion: "PeticionMensaje") -> str:
     """Cómo llegó la petición, antes de normalizarla (solo para describir los pasos)."""
+    if peticion.correccion is not None:
+        return PEDIDO_CORRECCION
     if peticion.habilidades is not None:
         return PEDIDO_HABILIDADES
     if peticion.chip and peticion.chip.strip():
@@ -432,6 +457,8 @@ def _registrar_rutas(app: FastAPI) -> None:
             entrada = {"texto": peticion.texto, "chip": peticion.chip}
             if peticion.habilidades is not None:
                 entrada["habilidades"] = peticion.habilidades
+            if peticion.correccion is not None:
+                entrada["correccion"] = peticion.correccion.model_dump(exclude_none=True)
             estado, recorrido = await _turno_medido(request, session_id, {"entrada": entrada})
         extra: dict[str, Any] = {}
         resultados = estado.get("resultados")

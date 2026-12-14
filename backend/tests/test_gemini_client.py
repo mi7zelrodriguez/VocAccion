@@ -816,19 +816,41 @@ async def test_fallo_de_prolog_no_llama_al_redactor() -> None:
     assert salida_nodo["ia_estado"] == "live"  # sin redactor: el estado anterior
 
 
-async def test_texto_tras_los_resultados_no_llama_al_redactor() -> None:
-    from backend.app.templates import TEXTO_TRAS_RESULTADOS
+async def test_texto_tras_los_resultados_sin_cambios_no_llama_al_redactor() -> None:
+    from backend.app.templates import TEXTO_TEXTO_SIN_CAMBIOS
 
     contador = RedactorContador()
     estado = {
         **ESTADO_RESULTADOS,
         "accion": "MOSTRAR_RESULTADOS",
         "resultados": RESULTADOS_MINIMOS,
-        "entrada": {"texto": "algo más", "chip": None},
+        "entrada": {"texto": "algo más", "chip": None, "agentes": [], "tras_resultados": True},
     }
     salida_nodo = await crear_nodo_redactor(contador)(estado)
     assert contador.llamadas == 0
-    assert salida_nodo["respuesta"]["mensaje"] == TEXTO_TRAS_RESULTADOS
+    assert salida_nodo["respuesta"]["mensaje"] == TEXTO_TEXTO_SIN_CAMBIOS
+
+
+async def test_cambio_tras_los_resultados_pasa_por_el_redactor() -> None:
+    contador = RedactorContador()
+    estado = {
+        **ESTADO_RESULTADOS,
+        "accion": "MOSTRAR_RESULTADOS",
+        "resultados": RESULTADOS_MINIMOS,
+        "entrada": {
+            "texto": None,
+            "chip": None,
+            "correccion": {"formacion": "tecnica"},
+            "agentes": ["agente_contexto"],
+            "tras_resultados": True,
+        },
+        "propuestas": {"contexto": {"cambios": [["formacion", "tecnica", None]], "cambia": True}},
+    }
+    salida_nodo = await crear_nodo_redactor(contador)(estado)
+    assert contador.llamadas == 1
+    _, plantilla_recibida, _ = contador.recibido[0]
+    assert plantilla_recibida.startswith("Actualicé: formación técnica. ")
+    assert salida_nodo["respuesta"]["mensaje"] == "TEXTO DEL REDACTOR"
 
 
 @pytest.mark.parametrize(

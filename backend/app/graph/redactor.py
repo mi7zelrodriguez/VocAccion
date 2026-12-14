@@ -7,7 +7,9 @@ marcadores); después, este nodo sustituye los marcadores por los datos de Prolo
 T11 Gemini redacta también la introducción de los resultados y el aviso de evidencia
 insuficiente (se levanta el recorte 4, D83): el JSON de `resultados` no cambia.
 Solo usan la plantilla, sin llamar al redactor, el fallo de Prolog y un texto escrito ya en
-RESULTADOS. Chips, progreso, ranking y números nunca salen del redactor.
+RESULTADOS que no cambió nada (T13). Tras los resultados, si algún agente del turno cambió una
+creencia, la plantilla empieza por «Actualicé: …» (D125). Chips, progreso, ranking y números
+nunca salen del redactor.
 """
 
 from collections.abc import Callable, Mapping
@@ -17,10 +19,11 @@ from backend.app.graph.state import ORDEN_FASES, Accion, Fase, VocState
 from backend.app.puertos import Redactor
 from backend.app.settings import TOTAL_PASOS, IaEstado
 from backend.app.templates import (
-    TEXTO_TRAS_RESULTADOS,
+    TEXTO_TEXTO_SIN_CAMBIOS,
     chips_disponibles,
     marcadores_de,
     plantilla,
+    plantilla_tras_resultados,
     rellenar,
 )
 
@@ -46,20 +49,21 @@ def combinar_ia_estado(extractor: str | None, redactor: IaEstado) -> IaEstado:
     return redactor
 
 
-def escrito_tras_resultados(state: Mapping[str, Any]) -> bool:
-    """Texto enviado ya en RESULTADOS: ahí no corre ningún agente (sin `entrada.agentes`)."""
+def tras_resultados(state: Mapping[str, Any]) -> bool:
+    """Turno que empezó en RESULTADOS con una corrección o un texto (T13)."""
     entrada = state.get("entrada") or {}
-    return (
-        state.get("accion") == Accion.MOSTRAR_RESULTADOS.value
-        and bool(entrada.get("texto"))
-        and "agentes" not in entrada
+    return state.get("accion") == Accion.MOSTRAR_RESULTADOS.value and bool(
+        entrada.get("tras_resultados")
     )
 
 
 def registro_de_otras_fases(state: Mapping[str, Any]) -> list[list[Any]]:
     """Lo que los agentes secundarios de ESTE turno registraron como nuevo o cambiado
-    (dimension, atomo, valor; C1). Un dato repetido no se nombra (T11 R4)."""
-    agentes = ((state.get("entrada") or {}).get("agentes") or [])[1:]
+    (dimension, atomo, valor; C1). Un dato repetido no se nombra (T11 R4). Tras los resultados
+    no hay agente de fase: cuentan todos los del turno (T13)."""
+    agentes = (state.get("entrada") or {}).get("agentes") or []
+    if not (state.get("entrada") or {}).get("tras_resultados"):
+        agentes = agentes[1:]
     propuestas = state.get("propuestas") or {}
     return [
         list(item)
@@ -78,26 +82,27 @@ def crear_nodo_redactor(redactor: Redactor) -> Callable[[VocState], Any]:
         creencias = state.get("creencias") or {}
         pendiente = state.get("pendiente")
         resultados = state.get("resultados")
-        ia_extractor = (state.get("entrada") or {}).get("ia_extractor")
-        solo_plantilla = escrito_tras_resultados(state) or (
+        entrada = state.get("entrada") or {}
+        ia_extractor = entrada.get("ia_extractor")
+        cambios = registro_de_otras_fases(state)
+        tras = tras_resultados(state) and resultados is not None
+        texto_sin_cambios = tras and bool(entrada.get("texto")) and not cambios
+        solo_plantilla = texto_sin_cambios or (
             accion == Accion.MOSTRAR_RESULTADOS.value and resultados is None
         )
         if solo_plantilla:
             # Sin redactor en el turno: vale el extractor de este turno o el estado anterior.
             texto = (
-                TEXTO_TRAS_RESULTADOS
-                if escrito_tras_resultados(state)
+                TEXTO_TEXTO_SIN_CAMBIOS
+                if texto_sin_cambios
                 else plantilla(accion, fase.value, creencias, pendiente, resultados)
             )
             estado_redactor = IaEstado(ia_extractor or state.get("ia_estado") or IaEstado.OFF)
         else:
-            base = plantilla(
-                accion,
-                fase.value,
-                creencias,
-                pendiente,
-                resultados,
-                registro_de_otras_fases(state),
+            base = (
+                plantilla_tras_resultados(resultados, cambios)
+                if tras
+                else plantilla(accion, fase.value, creencias, pendiente, resultados, cambios)
             )
             redaccion = await redactor.redactar(accion, base, datos_para_redactar(resultados))
             texto, estado_redactor = redaccion.texto, redaccion.ia_estado

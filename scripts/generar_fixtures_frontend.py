@@ -5,8 +5,9 @@ Uso: python scripts/generar_fixtures_frontend.py
 Recorre el perfil `sistemas` de backend/tests/perfiles_conversacion.json con la app en proceso
 (`TestClient`, GEMINI_MODE=off, SQLite temporal) hasta los resultados y escribe en
 tests/frontend/fixtures/ la primera respuesta de cada fase, /etiquetas, /sesion, el estado de
-la sesión con creencias y un 404. `backend/tests/test_fixtures_frontend.py` comprueba que su
-forma sigue siendo la de la API real: si falla, vuelve a ejecutar este script.
+la sesión con creencias, una corrección puntual (T13) y un 404.
+`backend/tests/test_fixtures_frontend.py` comprueba que su forma sigue siendo la de la API real:
+si falla, vuelve a ejecutar este script.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ PERFIL = "sistemas"
 # Sustituye al uuid del servidor para que regenerar no cambie los archivos sin motivo.
 SESSION_ID_FIJO = "sesion-de-prueba"
 SESION_INEXISTENTE = "no-existe"
+CORRECCION = {"intereses": {"arte_diseno": 4}}
 NOMBRE_POR_FASE = {
     "INTERESES": "mensaje_intereses",
     "HABILIDADES": "mensaje_habilidades",
@@ -105,6 +107,11 @@ def recorrer(cliente: TestClient) -> dict[str, Any]:
     if faltan:
         raise RuntimeError(f"el recorrido no pasó por: {sorted(faltan)}")
     respuestas["estado_sesion"] = cliente.get(f"/sesion/{session_id}").raise_for_status().json()
+    # T13: una corrección puntual tras los resultados (después de leer el estado, que conserva
+    # las creencias del recorrido).
+    cuerpo = {"session_id": session_id, "correccion": CORRECCION}
+    correccion = cliente.post("/mensaje", json=cuerpo).raise_for_status()
+    respuestas["mensaje_correccion"] = correccion.json()
     respuestas["error_404"] = cliente.get(f"/sesion/{SESION_INEXISTENTE}").json()
     return _fijar_session_id(respuestas, session_id)
 

@@ -388,3 +388,13 @@ def test_d_pantalla_con_pocos_niveles_avanza_sin_marcar_omision() -> None:
     decision = decidir(estado(Fase.HABILIDADES, creencias=creencias, continuo=True))
     assert decision.fase is Fase.CONTEXTO
     assert decision.omitidos == ()
+
+
+def test_f_resultados_con_correccion_sigue_mostrando_y_es_pura() -> None:
+    """T13 (D124): la corrección no cambia la acción; decidir() no muta el estado."""
+    entrada = {"texto": None, "chip": None, "correccion": {"metas": []}, "tras_resultados": True}
+    original = {**estado(Fase.RESULTADOS, texto=None), "entrada": entrada}
+    copia = copy.deepcopy(original)
+    decision = decidir(original)
+    assert decision == Decision(accion=Accion.MOSTRAR_RESULTADOS, fase=Fase.RESULTADOS)
+    assert original == copia

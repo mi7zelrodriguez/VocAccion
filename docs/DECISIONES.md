@@ -24,6 +24,8 @@ Resumen de las decisiones que dan forma al sistema. La lista completa, con fecha
 - **D38** · Checkpointer SQLite con msgpack estricto. Motivo: al leer solo deserializa tipos seguros.
 - **D41** · Toda respuesta de error es `{"detalle": <texto fijo>}`; un fallo de Prolog es 200 con mensaje amable. Motivo: el estudiante nunca ve una traza ni su texto reflejado.
 
+- **D124–D125** · Corrección puntual tras los resultados con `correccion` en `POST /mensaje` («Cambiar mis datos») o por texto (agentes como secundarios), sin fase ni acción nuevas: Prolog recalcula y el mensaje empieza por «Actualicé: …». Motivo: cambiar un dato sin empezar de cero, con la misma lista blanca y el mismo supervisor.
+
 ## Lenguaje (Gemini)
 
 - **D79** · Una sola llamada al extractor por mensaje, con esquema combinado; cada especialista valida su porción. Motivo: no repreguntar y cuidar la cuota gratuita.

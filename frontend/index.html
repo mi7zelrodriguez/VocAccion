@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/static/css/chat.css">
   <link rel="stylesheet" href="/static/css/proceso.css">
   <link rel="stylesheet" href="/static/css/habilidades.css">
+  <link rel="stylesheet" href="/static/css/correccion.css">
   <link rel="stylesheet" href="/static/css/perfil.css">
   <link rel="stylesheet" href="/static/css/historial.css">
   <link rel="stylesheet" href="/static/css/resultados.css">
@@ -90,14 +91,11 @@
             <div id="inicio-proceso"></div>
           </div>
           <ol class="hilo-conversacion" id="hilo-conversacion" aria-label="Turnos de la conversación"></ol>
-          <div class="falla" id="falla" role="alert" hidden>
-            <p class="falla-texto" id="falla-texto"></p>
-            <button type="button" class="boton boton-principal" id="btn-reintentar">Reintentar</button>
-            <button type="button" class="boton boton-principal" id="btn-falla-reiniciar" hidden>Empezar de nuevo</button>
-          </div>
           <button type="button" class="boton boton-principal reintentar-resultados" id="btn-reintentar-resultados" hidden>Reintentar</button>
         </section>
 
+        <!-- T13: mensaje del turno tras una corrección o un texto en RESULTADOS -->
+        <p class="vista-centro resultados-mensaje" id="resultados-mensaje" role="status" hidden></p>
         <section class="resultados vista-centro" id="resultados" aria-label="Resultados" hidden></section>
 
         <section class="vista-centro" id="antigua" aria-labelledby="antigua-titulo" hidden>
@@ -107,6 +105,13 @@
           </div>
           <div class="resultados" id="antigua-resultados"></div>
         </section>
+
+        <!-- T13: fuera de la conversación para que se vea también con los resultados -->
+        <div class="vista-centro falla" id="falla" role="alert" hidden>
+          <p class="falla-texto" id="falla-texto"></p>
+          <button type="button" class="boton boton-principal" id="btn-reintentar">Reintentar</button>
+          <button type="button" class="boton boton-principal" id="btn-falla-reiniciar" hidden>Empezar de nuevo</button>
+        </div>
 
         <p class="vh" id="anuncio" aria-live="polite"></p>
       </div>

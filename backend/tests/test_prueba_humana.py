@@ -5,8 +5,10 @@ Diagnóstico completo en `traspasos/T11-diagnostico.md`. Cada escenario corre en
 - C1: un dato registrado por un agente secundario no se nombraba en la respuesta («No logré
   identificar…») y el turno sumaba una repregunta (D89 se extiende a todo el turno, D115).
 - C2: el respaldo léxico no conocía gerundios como «hablando en público» u «organizando».
-- Diseño (regla e y fase RESULTADOS): lo escrito tras los resultados no cambia nada; se dice
-  con una plantilla y se remite a «Nueva consulta» (el arreglo completo es T13).
+- Diseño (regla e y fase RESULTADOS): desde T13 (D125, sustituye en parte a D117) lo escrito
+  tras los resultados pasa por los agentes como secundarios; si cambia algo, Prolog recalcula
+  y el mensaje empieza por «Actualicé: …»; si no, plantilla fija que remite a «Cambiar mis
+  datos».
 """
 
 import json
@@ -224,19 +226,30 @@ def test_d115_decidir_puro_solo_mira_los_secundarios_del_turno(
     assert bool(decision.control) is repregunta
 
 
-# --- Diseño: después de los resultados lo escrito no cambia nada (T13) ---
+# --- Diseño: después de los resultados lo escrito se registra (T13, D125) ---
 
 
 @modos
-async def test_s4_texto_en_resultados_dice_que_no_cambia_el_resultado(modo: str) -> None:
+async def test_s4_texto_en_resultados_con_marcador_cambia_y_se_nombra(modo: str) -> None:
     conversacion = Conversacion(modo)
     await conversacion.hasta_contexto()
     estado = await conversacion.enviar(chip="continuar")
     assert estado["fase"] == Fase.RESULTADOS
-    creencias = estado["creencias"]
     estado = await conversacion.enviar(texto="me gusta mucho el arte también")
+    assert estado["creencias"]["intereses"]["arte_diseno"] == 4
+    mensaje = estado["respuesta"]["mensaje"]
+    assert mensaje.startswith("Actualicé: ")
+    assert "también" not in mensaje  # nunca se refleja el texto del estudiante
+
+
+@modos
+async def test_s4_texto_en_resultados_sin_dato_remite_a_cambiar_mis_datos(modo: str) -> None:
+    conversacion = Conversacion(modo)
+    await conversacion.hasta_contexto()
+    estado = await conversacion.enviar(chip="continuar")
+    creencias = estado["creencias"]
+    estado = await conversacion.enviar(texto="muchas gracias por todo")
     assert estado["creencias"] == creencias
     mensaje = estado["respuesta"]["mensaje"]
-    assert "no cambia el resultado" in mensaje
-    assert "«Nueva consulta»" in mensaje
-    assert "arte" not in mensaje  # nunca se refleja el texto del estudiante
+    assert "«Cambiar mis datos»" in mensaje
+    assert "gracias" not in mensaje

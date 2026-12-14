@@ -1,13 +1,16 @@
 // VocAcción: conversación, chips, proceso, resultados, historial y reinicio.
-// Orquesta api.js, trazo.js, resultados.js, habilidades.js, proceso.js, historial.js y paneles.js.
+// Orquesta api.js, trazo.js, resultados.js, habilidades.js, correccion.js, proceso.js,
+// historial.js y paneles.js.
 
 import {
   ErrorApi, FALLO_LIMITE, FALLO_RED, FALLO_SESION, borrarSesion, crearSesion, enviarMensaje,
   leerSesion, obtenerEtiquetas,
 } from "./api.js";
 import { crear, enfocar, prefiereSinMovimiento, simbolo } from "./dom.js";
+import { crearCorreccion } from "./correccion.js";
 import {
   borrarConsulta, borrarTodas, carreraPrincipal, fechaLegible, guardarConsulta, leerConsultas,
+  nuevoIdConsulta,
 } from "./historial.js";
 import { crearPantalla } from "./habilidades.js";
 import { crearPaneles } from "./paneles.js";
@@ -33,6 +36,9 @@ const textoLimite = (segundos) =>
   `Vas muy rápido. Espera ${segundos} segundos y vuelve a intentarlo: no perdiste nada.`;
 const TEXTO_FIN_ESPERA = "Ya puedes volver a intentarlo.";
 const TEXTO_NO_ENVIADO = "No se envió";
+// T13: la caja sigue visible tras los resultados para pedir un cambio por texto.
+const PLACEHOLDER_CONVERSACION = "Escribe tu respuesta…";
+const PLACEHOLDER_RESULTADOS = "¿Quieres cambiar algo? Escríbelo aquí.";
 const TEXTO_IA = {
   live: "Asistente de lenguaje activo.",
   mock: "Modo de prueba: respuestas de IA guardadas.",
@@ -47,7 +53,7 @@ const ui = {
   conversacion: $("conversacion"), hilo: $("hilo-conversacion"), anuncio: $("anuncio"),
   falla: $("falla"), fallaTexto: $("falla-texto"), reintentar: $("btn-reintentar"),
   fallaReiniciar: $("btn-falla-reiniciar"), reintentarResultados: $("btn-reintentar-resultados"),
-  resultados: $("resultados"), antigua: $("antigua"), antiguaTitulo: $("antigua-titulo"),
+  resultados: $("resultados"), resultadosMensaje: $("resultados-mensaje"), antigua: $("antigua"), antiguaTitulo: $("antigua-titulo"),
   antiguaResultados: $("antigua-resultados"), volverActual: $("btn-volver-actual"),
   chips: $("chips"), formulario: $("formulario"), texto: $("texto"),
   enviar: $("btn-enviar"), contador: $("contador"), textoError: $("texto-error"),
@@ -67,15 +73,17 @@ const estado = {
   etiquetas: null,
   trazo: null,
   pantalla: null,
+  correccion: null, // formulario «Cambiar mis datos» (T13)
   ocupado: false,
   reintento: null,
   espera: null, // temporizador abierto tras un 429: mientras exista no se envía nada
   creencias: {},
   turnos: 0,
   actual: null, // {mensaje, pasos} del último mensaje del agente
-  enResultados: false,
+  enResultados: false, // la vista de resultados está abierta
+  faseResultados: false, // la última respuesta fue de RESULTADOS: caja sin chips (T13)
   entradaVisible: true,
-  guardadaPara: null, // session_id cuya consulta ya se guardó en el historial
+  consultaId: null, // id local de la consulta de esta sesión en «Mis consultas» (T13, D128)
   viendo: null, // id de la consulta guardada abierta en solo lectura
   textoPendiente: null, // texto de un envío que recibió 404: vuelve a la caja de la sesión nueva
 };
@@ -200,11 +208,13 @@ function pintarChips(chips) {
 }
 
 // Oculta chips y caja, nunca el aviso exploratorio y de datos, que sigue en el pie.
+// En RESULTADOS (T13) la caja sigue visible y sin chips.
 function mostrarEntrada(visible) {
   estado.entradaVisible = visible;
   const oculta = !visible || estado.viendo !== null;
-  ui.chips.hidden = oculta;
+  ui.chips.hidden = oculta || estado.faseResultados;
   ui.formulario.hidden = oculta;
+  ui.texto.placeholder = estado.faseResultados ? PLACEHOLDER_RESULTADOS : PLACEHOLDER_CONVERSACION;
 }
 
 function bloquear(ocupado) {
@@ -218,6 +228,7 @@ function bloquear(ocupado) {
   ui.reintentarResultados.disabled = sinEnvio;
   for (const boton of ui.chips.querySelectorAll("button")) boton.disabled = sinEnvio;
   estado.pantalla?.bloquear(sinEnvio);
+  estado.correccion?.bloquear(sinEnvio);
   // Un 429 al crear la sesión: pedir otra solo alargaría la espera.
   ui.nueva.disabled = estado.espera !== null && estado.sessionId === null;
 }
@@ -232,7 +243,8 @@ function pintarRespuesta(respuesta) {
     : respuesta.chips;
   pintarChips(enResultados ? [] : chips);
   estado.pantalla.mostrar(enHabilidades);
-  mostrarEntrada(!enResultados);
+  estado.faseResultados = enResultados;
+  mostrarEntrada(true);
   ui.reintentarResultados.hidden = !(respuesta.accion === ACCION_RESULTADOS && !respuesta.resultados);
 }
 
@@ -260,6 +272,7 @@ function descartarSesion() {
   estado.sessionId = null;
   pintarChips([]);
   estado.pantalla?.mostrar(false);
+  estado.correccion?.cerrar();
   mostrarEntrada(false);
   ui.reintentarResultados.hidden = true;
 }
@@ -301,16 +314,26 @@ async function refrescarPerfil() {
   }
 }
 
-function abrirResultados(resultados) {
+// `mensajeTurno`: el mensaje de un turno enviado ya en RESULTADOS (corrección o texto, T13).
+function abrirResultados(resultados, mensajeTurno = null) {
   estado.enResultados = true;
   ui.conversacion.hidden = true;
   ui.resultados.hidden = false;
-  mostrarResultados(ui.resultados, resultados, estado.etiquetas);
-  if (estado.guardadaPara !== estado.sessionId) {
-    guardarConsulta(resultados, estado.creencias);
-    estado.guardadaPara = estado.sessionId;
-    pintarConsultas();
-  }
+  estado.correccion.cerrar();
+  ui.resultadosMensaje.textContent = mensajeTurno ?? "";
+  ui.resultadosMensaje.hidden = !mensajeTurno;
+  mostrarResultados(ui.resultados, resultados, estado.etiquetas, { alCambiar: abrirCorreccion });
+  // Una consulta por sesión: tras una corrección se reemplaza, no se duplica (D128).
+  estado.consultaId ??= nuevoIdConsulta();
+  guardarConsulta(resultados, estado.creencias, estado.consultaId);
+  pintarConsultas();
+}
+
+function abrirCorreccion() {
+  if (estado.ocupado || estado.viendo !== null) return;
+  estado.correccion.abrir(estado.creencias);
+  estado.correccion.elemento.scrollIntoView({ behavior: animar() ? "smooth" : "auto", block: "start" });
+  enfocar(estado.correccion.elemento.querySelector("input"));
 }
 
 function enfocarTrasTurno(origen) {
@@ -326,6 +349,7 @@ async function turno(entrada, textoVisible, origen, burbujaPrevia = null) {
   bloquear(true);
   ocultarFalla();
   salirDelInicio();
+  const yaEnResultados = estado.enResultados;
   const burbuja = burbujaPrevia ?? (textoVisible ? burbujaEstudiante(textoVisible) : null);
   if (burbuja && !burbujaPrevia) ui.hilo.append(burbuja);
   mostrarPensando(true);
@@ -347,7 +371,7 @@ async function turno(entrada, textoVisible, origen, burbujaPrevia = null) {
     if (estado.sessionId === null) return;
     estado.pantalla.actualizar(estado.creencias);
     if (respuesta.accion === ACCION_RESULTADOS && respuesta.resultados) {
-      abrirResultados(respuesta.resultados);
+      abrirResultados(respuesta.resultados, yaEnResultados ? respuesta.mensaje : null);
     } else {
       bajarHastaRespuesta();
       enfocarTrasTurno(origen);
@@ -376,7 +400,8 @@ function enviarTexto(evento) {
     ui.texto.focus();
     return;
   }
-  turno({ texto }, texto, "texto");
+  // Con los resultados a la vista la conversación está oculta: no hay burbuja que pintar.
+  turno({ texto }, estado.enResultados ? null : texto, "texto");
 }
 
 // El botón redondo se apaga sin texto o mientras espera; Enter sigue enviando (y avisa si está vacío).
@@ -425,6 +450,8 @@ function abrirConsulta(consulta) {
   ui.conversacion.hidden = true;
   ui.resultados.hidden = true;
   mostrarEntrada(estado.entradaVisible); // con `viendo` puesto, oculta chips y caja
+  estado.correccion.cerrar();
+  ui.resultadosMensaje.hidden = true;
   ui.antigua.hidden = false;
   ui.antiguaTitulo.textContent = `Consulta del ${fechaLegible(consulta.fecha)} · solo lectura`;
   mostrarResultados(ui.antiguaResultados, consulta.resultados, estado.etiquetas, { animar: false, enfocarTitulo: false });
@@ -466,6 +493,10 @@ function limpiarPantalla() {
   ui.hilo.replaceChildren();
   ui.resultados.replaceChildren();
   ui.resultados.hidden = true;
+  ui.resultadosMensaje.hidden = true;
+  ui.resultadosMensaje.textContent = "";
+  estado.correccion.cerrar();
+  estado.consultaId = null;
   ui.conversacion.hidden = false;
   ui.reintentarResultados.hidden = true;
   ui.textoError.hidden = true;
@@ -473,6 +504,7 @@ function limpiarPantalla() {
   ajustarCaja();
   estado.turnos = 0;
   estado.enResultados = false;
+  estado.faseResultados = false;
   estado.creencias = {};
   estado.actual = null;
   estado.trazo.reiniciar();
@@ -493,6 +525,9 @@ async function iniciar() {
       estado.pantalla = crearPantalla(estado.etiquetas.habilidades, (habilidades, resumen) =>
         turno({ habilidades }, resumen, "pantalla"));
       ui.hilo.after(estado.pantalla.elemento);
+      estado.correccion = crearCorreccion(estado.etiquetas, (correccion) =>
+        turno({ correccion }, null, "correccion"));
+      ui.resultados.after(estado.correccion.elemento);
       ui.listaCarreras.replaceChildren(
         ...Object.values(estado.etiquetas.carreras).map((nombre) => crear("li", { texto: nombre })),
       );

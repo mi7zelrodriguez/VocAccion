@@ -56,6 +56,7 @@ La consulta pasa por cuatro fases:
 3. **Metas y contexto:** qué buscas y dónde podrías estudiar.
 4. **Resultados:** carreras ordenadas, con su explicación y sus fuentes.
 
+- **Cambiar un dato:** en los resultados, «Cambiar mis datos» abre un formulario con tus intereses, habilidades, metas, formación y movilidad ya marcados; cambia lo que quieras y pulsa «Aplicar cambios»: Prolog vuelve a calcular sin empezar de cero y «Mis consultas» guarda la versión nueva. También puedes escribirlo en la caja («ya no me gusta el arte»).
 - **Reiniciar:** el botón «＋ Nueva consulta» borra la consulta actual, previa confirmación.
 - **Mis consultas:** las consultas con resultados quedan guardadas en tu navegador (máximo 20) y se abren en solo lectura.
 - **Guardar como PDF:** en los resultados; abre el diálogo de impresión del navegador.
@@ -169,7 +170,8 @@ Mediciones y lista completa en [docs/EVALUACION.md](docs/EVALUACION.md).
 - En navegadores sin `::details-content`, «Cómo lo pensé» se abre sin transición.
 - Tras demasiadas peticiones, la espera indicada (`Retry-After`) es siempre de 60 segundos.
 - La guardia que revisa el texto redactado por Gemini es una lista blanca con marcadores: los nombres y puntajes de las carreras los pone el backend, no Gemini. Aun así, una carrera o institución que no esté en sus listas, escrita en minúsculas, podría pasar. Los números y el ranking de los resultados siempre salen de Prolog.
-- Lo que escribes después de ver los resultados no los cambia: para corregir un dato, usa «Nueva consulta».
+- Lo que escribes después de ver los resultados solo cambia intereses y habilidades si dices el nivel («ya no me gusta el arte», «programo muy bien»); las metas escritas solo se añaden y la formación y la movilidad no se pueden borrar. Para todo lo demás, usa «Cambiar mis datos».
+- Lo escrito en metas y contexto pasa a resultados en el mismo turno, y un interés mencionado en otra fase sin decir cuánto te gusta no se anota: se corrige después con «Cambiar mis datos».
 - SWI-Prolog no va incluido: se instala aparte (Docker en T17).
 - Los tests del frontend usan jsdom, que no maqueta: el aspecto (CSS, desplazamiento, móvil) se comprueba a mano.
 - Pensado para uso local: sin autenticación ni despliegue.
@@ -178,7 +180,6 @@ Mediciones y lista completa en [docs/EVALUACION.md](docs/EVALUACION.md).
 
 Hoja de ruta completa en [docs/PLAN.md](docs/PLAN.md) (sección «Hoja de ruta v1.1+»).
 
-- **T13:** corrección puntual de un dato sin empezar de nuevo.
 - **T14:** rendimiento.
 - **T15:** catálogo completo de carreras de la UNS.
 - **T16:** búsqueda web solo para el contexto, con los hechos marcados «no verificado» y nunca en el núcleo vocacional.

@@ -144,3 +144,24 @@ def test_limpiar_estado_es_pura_y_quita_texto_y_fragmentos() -> None:
     assert CANARIA not in json.dumps(limpio)
     assert limpio["creencias"] == original["creencias"]
     assert limpio["propuestas"]["intereses"] == {"registro": []}
+
+
+async def test_t13_texto_en_resultados_no_llega_al_disco(tmp_path: Path) -> None:
+    """A12 (T13): el texto escrito tras los resultados pasa por los agentes y no se guarda."""
+    textos = (
+        "Me encanta programar y me gusta la matemática",
+        "eso es todo",
+        "Soy muy bueno en lógica, trabajo bien en equipo y se me da bien programar",
+        "quiero innovar en tecnología, universidad, en Perú",
+    )
+    async with abrir_app(crear_settings(tmp_path)) as (_, cliente):
+        session_id = await crear_sesion(cliente)
+        for texto in textos:
+            await mensaje(cliente, session_id, texto=texto)
+        respuesta = await mensaje(
+            cliente, session_id, texto=f"ya no me gusta la matemática {CANARIA}"
+        )
+        assert respuesta.status_code == 200
+        assert respuesta.json()["accion"] == "MOSTRAR_RESULTADOS"
+        assert en_disco(tmp_path, CANARIA) == []
+    assert en_disco(tmp_path, CANARIA) == []

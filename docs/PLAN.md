@@ -15,7 +15,7 @@ v1.0 entregada (etiqueta `v1.0-final`, D111). Desde D112 se desarrolla sobre `ma
 
 1. **APLICADO (D18).** Paralelismo en RESULTADOS (no se hace).
 2. **APLICADO (D18).** Docker (un script de arranque documentado en su lugar).
-3. **APLICADO (D18).** Corrección puntual de datos → "Reiniciar".
+3. **REINTEGRADO (T13, D124).** Antes (D18): corrección puntual de datos → "Reiniciar". Desde T13, «Cambiar mis datos» y el texto tras los resultados; «Reiniciar» se mantiene.
 4. **LEVANTADO (T11).** Antes parcial (D83): resultados y aviso siempre con plantilla. Desde T11 Gemini redacta también su introducción, con la guardia de lista blanca y marcadores.
 5. Extractor Gemini → chips y coincidencia por palabras clave.
 
@@ -135,6 +135,7 @@ Cada ticket es una tarea grande con su propio ciclo. Los criterios de aceptació
 - **Entregables:** el estudiante cambia un dato (interés, habilidad o contexto) después de ver los resultados sin empezar de cero, y Prolog recalcula; primero se edita CONTRATO (endpoint o acción, fase y reglas de `decidir()`).
 - **Aceptación:** el cambio recalcula el ranking y la traza lo refleja; no se pierden las demás creencias; lista blanca aplicada; Reiniciar sigue funcionando; prueba con una persona.
 - **Riesgos:** cambio de contrato y de grafo; ciclos (tests de rutas y `recursion_limit`).
+- **Nota (T13):** se resolvió sin endpoint nuevo, fase `CORRECCION` ni `APLICAR_CORRECCION`: `correccion` en `POST /mensaje` y texto en `RESULTADOS` con los agentes como secundarios (D124–D128). Una corrección de tres dimensiones cuesta 4 `swipl`; se reduce en T14.
 
 ### T14 — Rendimiento
 - **Depende de:** T13 · **Rev:** completa · **Modelo:** Opus

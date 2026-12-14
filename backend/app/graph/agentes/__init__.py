@@ -8,6 +8,10 @@ T06 (D77): `extraer` ya no llama al extractor; toma su porción de la extracció
 dejó el nodo `percibir` en `entrada.extraccion`. El agente de la fase percibe con todas sus
 reglas; un agente secundario solo registra (no toca `pendiente`, ni confirma, omite o sigue).
 
+T13 (D124): con `entrada.correccion` (solo en RESULTADOS) el agente registra su porción ya
+validada sin exigir marcador; las metas llegan como lista completa y se traducen en altas y
+bajas (`META_QUITADA`) para que `cambia` y `cambios` salgan de `registro_que_cambia`.
+
 Los subgrafos usan `VocState` y no tienen checkpointer propio: el padre los persiste. Los
 pasos se comunican por `propuestas[<agente>]`; como `merge_dict` fusiona diccionarios en
 profundidad y reemplaza listas enteras, todo lo que cambia de un turno a otro se guarda en
@@ -23,10 +27,11 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from backend.app.errores import ErrorProlog, ErrorValidacion
+from backend.app.graph.entrada import DIMENSIONES_POR_AGENTE
 from backend.app.graph.state import Fase, VocState, merge_dict
 from backend.app.log_config import medido
 from backend.app.puertos import Dependencias, ResultadoEvaluacion
-from backend.app.settings import NIVEL_DESCONOCIDO, NIVEL_MENCION_POSITIVA
+from backend.app.settings import META_QUITADA, NIVEL_DESCONOCIDO, NIVEL_MENCION_POSITIVA
 from backend.app.validator import porcion, validar_chip, validar_extraccion
 
 logger = logging.getLogger(__name__)
@@ -104,7 +109,9 @@ def aplicar_registro(
     metas = list(creencias.get("metas") or [])
     for dimension, atomo, valor in registro:
         if dimension == "metas":
-            if atomo not in metas:
+            if valor == META_QUITADA:
+                metas = [meta for meta in metas if meta != atomo]
+            elif atomo not in metas:
                 metas.append(atomo)
             cambios["metas"] = metas
         elif dimension in ("formacion", "movilidad"):
@@ -134,6 +141,8 @@ def _nuevos(creencias: Mapping[str, Any], registro: tuple[tuple[str, str, Any], 
     nuevos = []
     for dimension, atomo, valor in registro:
         previos = creencias.get(dimension)
+        if valor == META_QUITADA:  # quitar una meta nunca es un dato nuevo
+            continue
         if previos is None or (isinstance(previos, dict | list) and atomo not in previos):
             nuevos.append({"atomo": atomo, "nivel": valor})
     return nuevos
@@ -148,7 +157,7 @@ def registro_que_cambia(
     for dimension, atomo, valor in registro:
         previos = creencias.get(dimension)
         if dimension == "metas":
-            cambia = atomo not in (previos or [])
+            cambia = (atomo in (previos or [])) == (valor == META_QUITADA)
         elif dimension in ("formacion", "movilidad"):
             cambia = previos != atomo
         else:
@@ -156,6 +165,27 @@ def registro_que_cambia(
         if cambia:
             cambios.append([dimension, atomo, valor])
     return cambios
+
+
+def registro_de_correccion(
+    creencias: Mapping[str, Any], correccion: Mapping[str, Any], dimensiones: tuple[str, ...]
+) -> Registro:
+    """Registro de la porción de una corrección ya validada (T13): reemplaza cada clave; la
+    lista de metas es completa, así que las vigentes que no vienen se quitan."""
+    registro: list[tuple[str, str, Any]] = []
+    for dimension in dimensiones:
+        if dimension not in correccion:
+            continue
+        valor = correccion[dimension]
+        if dimension in ("intereses", "habilidades"):
+            registro.extend((dimension, atomo, nivel) for atomo, nivel in valor.items())
+        elif dimension == "metas":
+            registro.extend(("metas", meta, None) for meta in valor)
+            quitadas = [m for m in creencias.get("metas") or [] if m not in valor]
+            registro.extend(("metas", meta, META_QUITADA) for meta in quitadas)
+        else:
+            registro.append((dimension, valor, None))
+    return tuple(registro)
 
 
 def crear_subgrafo(especialista: Especialista, deps: Dependencias) -> CompiledStateGraph:
@@ -176,6 +206,11 @@ def crear_subgrafo(especialista: Especialista, deps: Dependencias) -> CompiledSt
         return {"propuestas": {agente: {"extraccion_cruda": [crudo]}}}
 
     def percibir(state: VocState, extraccion: dict[str, Any], chip: Any) -> Percepcion:
+        correccion = (state.get("entrada") or {}).get("correccion")
+        if correccion:  # respuesta explícita: sin marcador ni reglas de fase
+            dimensiones = DIMENSIONES_POR_AGENTE[f"agente_{agente}"]
+            creencias = state.get("creencias") or {}
+            return Percepcion(registro=registro_de_correccion(creencias, correccion, dimensiones))
         if es_de_fase(state):
             return especialista.percibir(state, extraccion, chip, state["entrada"].get("texto"))
         return Percepcion(registro=especialista.registrar(state, extraccion))
@@ -194,6 +229,7 @@ def crear_subgrafo(especialista: Especialista, deps: Dependencias) -> CompiledSt
                     "extraccion": extraccion,
                     "por_chip": chip is not None,
                     "por_formulario": entrada.get("habilidades") is not None,
+                    "por_correccion": bool(entrada.get("correccion")),
                     "registro": [list(item) for item in percepcion.registro],
                     "pendiente_resultante": [percepcion.pendiente] if percepcion.pendiente else [],
                     "reconocido": percepcion.reconocido,

@@ -51,7 +51,10 @@
   .conversacion,
   .antigua-banda,
   .acciones-resultados,
-  .resumen-cambiar, /* T11 R9: «Nueva consulta» no existe en el PDF */
+  .resumen-cambiar, /* T13: «Cambiar mis datos» no existe en el PDF */
+  .correccion,
+  .resultados-mensaje,
+  .falla,
   .otras-carreras .boton {
     display: none !important;
   }

@@ -41,8 +41,13 @@ MAX_LARGO_MENSAJE = 500
 # Pantalla de habilidades (T05b): entradas del formulario y largo de cada clave y valor.
 MAX_HABILIDADES_FORMULARIO = 6
 MAX_LARGO_ATOMO = 40
+# Corrección puntual (T13, D124): metas de la lista completa y valor del registro de una meta
+# quitada (el agente traduce la lista en altas y bajas respecto a las creencias).
+MAX_METAS_CORRECCION = 6
+META_QUITADA = "quitada"
 # Pasos del grafo padre en un turno: entrada, percibir, hasta 3 agentes, integrador, evaluar,
-# presentacion y redactor (9 como máximo, T06). El margen no permite ciclos sin salida.
+# presentacion y redactor (9 como máximo, T06; también un texto en RESULTADOS, T13). El margen
+# no permite ciclos sin salida.
 RECURSION_LIMIT_POR_DEFECTO = 12
 TOTAL_PASOS = 4
 RUTA_SESIONES_POR_DEFECTO = RAIZ_REPO / "sesiones.sqlite"

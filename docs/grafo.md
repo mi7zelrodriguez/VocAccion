@@ -29,6 +29,9 @@ graph TD;
 	agente_intereses\3aproponer -.-> agente_contexto\3aextraer;
 	agente_intereses\3aproponer -.-> agente_habilidades\3aextraer;
 	agente_intereses\3aproponer -.-> integrador;
+	entrada -.-> agente_contexto\3aextraer;
+	entrada -.-> agente_habilidades\3aextraer;
+	entrada -.-> agente_intereses\3aextraer;
 	entrada -.-> integrador;
 	entrada -.-> percibir;
 	evaluar_prolog --> presentacion;
@@ -37,6 +40,7 @@ graph TD;
 	percibir -.-> agente_contexto\3aextraer;
 	percibir -.-> agente_habilidades\3aextraer;
 	percibir -.-> agente_intereses\3aextraer;
+	percibir -.-> integrador;
 	presentacion --> redactor;
 	redactor --> __end__;
 	subgraph agente_intereses

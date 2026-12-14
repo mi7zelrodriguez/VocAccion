@@ -1,6 +1,8 @@
 """Construye el grafo padre con las dependencias inyectadas.
 
 START → entrada ─(con entrada)→ percibir → agente_<fase> ─(siguiente | integrador)→ …
+                 │                  └─(RESULTADOS sin porciones)─────→ integrador
+                 ├─(RESULTADOS con correccion)→ agente con porción ─(siguiente | integrador)→ …
                  └─(vacía)──────────────────────────────────────────→ integrador
 integrador ─(accion)→ redactor → END
            └→ evaluar_prolog → presentacion → redactor
@@ -46,8 +48,10 @@ AGENTES: dict[str, Callable[[Dependencias], CompiledStateGraph]] = {
 
 
 def ruta_primer_agente(state: VocState) -> str:
-    """Arista condicional tras percibir: el agente de la fase (primero de la lista del turno)."""
-    return (state.get("entrada") or {})["agentes"][0]
+    """Arista condicional tras percibir: el primero de la lista del turno (el agente de la fase);
+    en RESULTADOS la lista puede quedar vacía y se va al integrador (T13)."""
+    agentes = (state.get("entrada") or {}).get("agentes") or []
+    return agentes[0] if agentes else NODO_INTEGRADOR
 
 
 def nodo_presentacion(state: VocState) -> dict[str, Any]:
@@ -82,8 +86,10 @@ def build_graph(
     nodo(NODO_REDACTOR, crear_nodo_redactor(deps.redactor))
 
     grafo.add_edge(START, NODO_ENTRADA)
-    grafo.add_conditional_edges(NODO_ENTRADA, ruta_por_fase, [NODO_PERCIBIR, NODO_INTEGRADOR])
-    grafo.add_conditional_edges(NODO_PERCIBIR, ruta_primer_agente, list(AGENTES))
+    grafo.add_conditional_edges(
+        NODO_ENTRADA, ruta_por_fase, [NODO_PERCIBIR, *AGENTES, NODO_INTEGRADOR]
+    )
+    grafo.add_conditional_edges(NODO_PERCIBIR, ruta_primer_agente, [*AGENTES, NODO_INTEGRADOR])
     grafo.add_conditional_edges(NODO_INTEGRADOR, ruta_por_accion, [NODO_EVALUAR, NODO_REDACTOR])
     grafo.add_edge(NODO_EVALUAR, NODO_PRESENTACION)
     grafo.add_edge(NODO_PRESENTACION, NODO_REDACTOR)

@@ -207,7 +207,9 @@ async def test_a4_una_llamada_por_texto_y_cero_con_vacio_o_chip() -> None:
 
 
 @pytest.mark.parametrize("texto", ["hola", "otra vez"])
-async def test_a4_en_resultados_no_se_llama_al_extractor(texto: str) -> None:
+async def test_a4_en_resultados_un_texto_llama_una_vez_al_extractor(texto: str) -> None:
+    """T13 (D125) sustituye a la regla de T06: en RESULTADOS el texto también se percibe (una
+    llamada, como en cualquier fase); la corrección no llama nunca (test_correccion)."""
     contador = ExtractorContador()
     grafo = crear_grafo(extractor=contador)
     await iniciar(grafo)
@@ -221,7 +223,7 @@ async def test_a4_en_resultados_no_se_llama_al_extractor(texto: str) -> None:
     llamadas = contador.llamadas
     estado = await turno(grafo, texto)
     assert estado["fase"] == Fase.RESULTADOS
-    assert contador.llamadas == llamadas
+    assert contador.llamadas == llamadas + 1
 
 
 # --- Flujo completo por la API con los servicios del modo (main.py) ---

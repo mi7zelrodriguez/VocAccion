@@ -211,17 +211,51 @@ def filtrar_datos_personales(texto: str) -> str:
 def validar_formulario_habilidades(crudo: Any) -> dict[str, int | str]:
     """Pantalla de habilidades: solo átomos válidos con entero 0..4 o `sin_experiencia` (que es
     `desconocido`, nunca 0). Lo demás se descarta, sin acotar niveles."""
+    return _niveles_validos(crudo, atomos.HABILIDADES, True)
+
+
+def _niveles_validos(
+    crudo: Any, validos: tuple[str, ...], con_sin_experiencia: bool
+) -> dict[str, int | str]:
+    """{atomo: nivel} con átomos de la lista y enteros 0..4 (sin clamp); `sin_experiencia` →
+    `desconocido` solo si se admite. Lo demás se descarta."""
     if not isinstance(crudo, dict):
         return {}
-    validas: dict[str, int | str] = {}
-    for habilidad, valor in crudo.items():
-        if habilidad not in atomos.HABILIDADES:
+    niveles: dict[str, int | str] = {}
+    for atomo, valor in crudo.items():
+        if atomo not in validos:
             continue
-        if valor == SIN_EXPERIENCIA:
-            validas[habilidad] = NIVEL_DESCONOCIDO
+        if con_sin_experiencia and valor == SIN_EXPERIENCIA:
+            niveles[atomo] = NIVEL_DESCONOCIDO
         elif type(valor) is int and NIVEL_MINIMO <= valor <= NIVEL_MAXIMO:
-            validas[habilidad] = valor
-    return validas
+            niveles[atomo] = valor
+    return niveles
+
+
+def validar_correccion(crudo: Any) -> dict[str, Any]:
+    """Corrección puntual (T13, CONTRATO §6): solo átomos de la lista blanca y niveles 0..4.
+
+    Una clave sin nada válido desaparece; `metas: []` vale (deja las metas vacías) y una meta
+    repetida cuenta una vez. Los tipos y tamaños ya los comprobó la API (422)."""
+    if not isinstance(crudo, dict):
+        return {}
+    correccion: dict[str, Any] = {}
+    intereses = _niveles_validos(crudo.get("intereses"), atomos.AREAS, False)
+    habilidades = _niveles_validos(crudo.get("habilidades"), atomos.HABILIDADES, True)
+    if intereses:
+        correccion["intereses"] = intereses
+    if habilidades:
+        correccion["habilidades"] = habilidades
+    if isinstance(crudo.get("metas"), list):
+        metas = [m for m in crudo["metas"] if isinstance(m, str) and m in atomos.METAS]
+        correccion["metas"] = list(dict.fromkeys(metas))
+        if crudo["metas"] and not metas:  # solo había metas inválidas: no borra las vigentes
+            del correccion["metas"]
+    unicos = (("formacion", atomos.FORMACIONES), ("movilidad", atomos.MOVILIDADES))
+    for dimension, validos in unicos:
+        if crudo.get(dimension) in validos:
+            correccion[dimension] = crudo[dimension]
+    return correccion
 
 
 def validar_chip(chip: Any) -> tuple[str, str | int | None] | None:

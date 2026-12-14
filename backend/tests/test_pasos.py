@@ -16,6 +16,7 @@ from backend.app.pasos import (
     NODO_INTEGRADOR,
     NODO_PRESENTACION,
     NODO_REDACTOR,
+    PEDIDO_CORRECCION,
     PEDIDO_HABILIDADES,
     PEDIDO_TEXTO,
     NodoEjecutado,
@@ -215,3 +216,47 @@ def test_paso_del_especialista_con_pantalla() -> None:
     assert "Creatividad (nivel 3)" in texto
     assert texto.endswith("Enviaste tus niveles.")
     assert "Pediste continuar" not in texto
+
+
+# --- T13: turno de corrección (D124) ---
+
+
+def test_paso_de_entrada_con_correccion() -> None:
+    recorrido = _turno_de_pantalla({"correccion": {"metas": []}, "tras_resultados": True})
+    pasos = construir_pasos(recorrido, PEDIDO_CORRECCION)
+    assert pasos[0]["texto"] == "Recibí tus cambios y comprobé que eran válidos."
+
+
+def test_paso_de_correccion_no_tomada_en_cuenta() -> None:
+    recorrido = _turno_de_pantalla({"texto": None, "chip": None})
+    pasos = construir_pasos(recorrido, PEDIDO_CORRECCION)
+    assert "No tomé en cuenta tus cambios" in pasos[0]["texto"]
+
+
+def test_paso_del_especialista_con_correccion_solo_lista_lo_validado() -> None:
+    propuesta = {
+        "por_correccion": True,
+        "registro": [["metas", "investigar", None], ["metas", "emprender", "quitada"]],
+    }
+    recorrido = [
+        NodoEjecutado("agente_contexto", "validar", {"propuestas": {"contexto": propuesta}})
+    ]
+    texto = construir_pasos(recorrido, PEDIDO_CORRECCION)[0]["texto"]
+    assert texto.startswith("Leí los cambios que enviaste.")
+    assert "Investigar" in texto
+    assert "Emprender (quitada)" in texto
+    assert texto.endswith("Enviaste tus cambios.")
+
+
+async def test_pasos_de_una_correccion_por_la_api_sin_texto(tmp_path: Path) -> None:
+    async with abrir_cliente(tmp_path) as cliente:
+        session_id = await nueva_sesion(cliente)
+        for texto in TEXTOS_A1:
+            await turno(cliente, session_id, texto=texto)
+        cuerpo = await turno(
+            cliente, session_id, correccion={"intereses": {"arte_diseno": 4}, "metas": []}
+        )
+    assert agentes(cuerpo)[:3] == ["Entrada", "Agente de intereses", "Agente de intereses"]
+    assert "Agente de metas y contexto" in agentes(cuerpo)
+    assert "Enviaste tus cambios." in textos(cuerpo)
+    assert "Arte y diseño (nivel 4)" in textos(cuerpo)

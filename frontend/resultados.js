@@ -16,7 +16,7 @@ const TEXTO_ESTADO = {
 };
 const TEXTO_SIN_INTERES = "No te interesa (0)";
 const TEXTO_FALTA = { intereses: "tus intereses", habilidades: "tus habilidades" };
-const TEXTO_CAMBIAR_DATO = "¿Quieres cambiar algún dato? Usa «Nueva consulta».";
+const TEXTO_CAMBIAR_DATOS = "Cambiar mis datos";
 // Duración total del dibujo de los hilos del resumen (coincide con styles.css).
 const DURACION_UNION_MS = 540;
 
@@ -132,7 +132,19 @@ function avisosYNotas(resultados, grupo) {
   return crear("ul", { clase: "avisos" }, textos.map((texto) => crear("li", { texto })));
 }
 
-function vistaResumen(resultados, etiquetas, verDetalle) {
+/** T13 (D125): «Cambiar mis datos» sustituye a la línea fija de D117; no se imprime. */
+function botonCambiar(alCambiar) {
+  if (!alCambiar) return null; // una consulta guardada es solo lectura
+  const boton = crear("button", {
+    clase: "boton boton-principal resumen-cambiar",
+    texto: TEXTO_CAMBIAR_DATOS,
+    atributos: { type: "button" },
+  });
+  boton.addEventListener("click", alCambiar);
+  return boton;
+}
+
+function vistaResumen(resultados, etiquetas, verDetalle, alCambiar) {
   const nucleo = resultados.nucleo;
   const titulo = crear("h2", { clase: "vista-titulo", atributos: { tabindex: "-1" } });
   const partes = [];
@@ -155,9 +167,7 @@ function vistaResumen(resultados, etiquetas, verDetalle) {
     avisosYNotas(resultados, nucleo.length ? grupoInicial(nucleo) : []),
     textoInsuficientes(resultados.insuficientes.length),
     crear("p", { clase: "resumen-guia", texto: "Esto es una guía para explorar, no una respuesta definitiva." }),
-    // T11: tras los resultados la caja se oculta; cambiar un dato es empezar de nuevo (T13).
-    crear("p", { clase: "resumen-guia resumen-cambiar", texto: TEXTO_CAMBIAR_DATO }),
-    acciones(botonDetalle(() => verDetalle(null)), botonImprimir()),
+    acciones(...[botonCambiar(alCambiar), botonDetalle(() => verDetalle(null)), botonImprimir()].filter(Boolean)),
   );
   return { vista: crear("div", { clase: "vista vista-resumen" }, partes.filter(Boolean)), titulo };
 }
@@ -293,8 +303,11 @@ window.addEventListener("afterprint", () => {
 });
 
 /** Pinta los resultados en `contenedor`: el resumen primero; el dibujo de los hilos, una sola
- *  vez y solo si `animar` (una consulta guardada se muestra sin movimiento). */
-export function mostrarResultados(contenedor, resultados, etiquetas, { animar = true, enfocarTitulo = true } = {}) {
+ *  vez y solo si `animar` (una consulta guardada se muestra sin movimiento). Con `alCambiar`
+ *  (T13) el resumen lleva el botón «Cambiar mis datos». */
+export function mostrarResultados(
+  contenedor, resultados, etiquetas, { animar = true, enfocarTitulo = true, alCambiar = null } = {},
+) {
   const prefijo = contenedor.id || "resultados";
   let resumen;
   let detalle;
@@ -313,7 +326,7 @@ export function mostrarResultados(contenedor, resultados, etiquetas, { animar = 
     enfocar(resumen.titulo);
   }
 
-  resumen = vistaResumen(resultados, etiquetas, verDetalle);
+  resumen = vistaResumen(resultados, etiquetas, verDetalle, alCambiar);
   detalle = vistaDetalle(resultados, etiquetas, volver, prefijo);
   contenedor.replaceChildren(resumen.vista, detalle.vista);
   if (animar && resultados.nucleo.length && !prefiereSinMovimiento()) {

@@ -6,6 +6,10 @@
 - La entrada vacía va directo al integrador en cualquier fase.
 - La pantalla de habilidades (T05b) tiene prioridad sobre chip y texto; solo vale en
   HABILIDADES con algún par válido (si no, la entrada queda vacía) y no pasa por el extractor.
+- La corrección puntual (T13, D124) tiene prioridad sobre todo lo demás; solo vale en
+  RESULTADOS con alguna clave válida y va directa a los agentes con porción, sin extractor.
+  Un texto en RESULTADOS (D125) pasa por `percibir` y por los agentes como secundarios
+  (no hay agente de fase). Ambos turnos llevan `tras_resultados` (sin texto) para el redactor.
 
 Nodo `percibir` (T06, D77): UNA llamada al extractor por mensaje con texto (cero con chip) que
 extrae las tres porciones a la vez. Deja en `entrada` la extracción validada, la lista de
@@ -26,6 +30,7 @@ from backend.app.validator import (
     sanitizar_texto,
     validar_chip,
     validar_combinada,
+    validar_correccion,
     validar_formulario_habilidades,
 )
 
@@ -36,6 +41,12 @@ AGENTE_POR_FASE: dict[str, str] = {
     Fase.INTERESES.value: "agente_intereses",
     Fase.HABILIDADES.value: "agente_habilidades",
     Fase.CONTEXTO.value: "agente_contexto",
+}
+# Claves de creencias que registra cada agente (porción de una corrección, T13).
+DIMENSIONES_POR_AGENTE: dict[str, tuple[str, ...]] = {
+    "agente_intereses": ("intereses",),
+    "agente_habilidades": ("habilidades",),
+    "agente_contexto": ("metas", "formacion", "movilidad"),
 }
 ENTRADA_VACIA: dict[str, Any] = {"texto": None, "chip": None}
 
@@ -51,9 +62,34 @@ def _chip_ofrecido(state: VocState, chip: str) -> bool:
     return validar_chip(chip) is not None and chip in {c["id"] for c in ofrecidos}
 
 
+def agentes_de_correccion(correccion: Mapping[str, Any]) -> list[str]:
+    """Agentes con alguna clave en la corrección, en el orden fijo del registro."""
+    return [
+        agente
+        for agente, dimensiones in DIMENSIONES_POR_AGENTE.items()
+        if any(dimension in correccion for dimension in dimensiones)
+    ]
+
+
+def _entrada_de_correccion(state: VocState, crudo: Any) -> dict[str, Any]:
+    """Corrección puntual (T13): fuera de RESULTADOS o sin nada válido es entrada vacía."""
+    correccion = validar_correccion(crudo)
+    if state.get("fase") != Fase.RESULTADOS.value or not correccion:
+        return {"entrada": dict(ENTRADA_VACIA)}
+    entrada = {
+        **ENTRADA_VACIA,
+        "correccion": correccion,
+        "agentes": agentes_de_correccion(correccion),
+        "tras_resultados": True,
+    }
+    return {"entrada": entrada}
+
+
 def nodo_entrada(state: VocState) -> dict[str, Any]:
-    """Normaliza `entrada`: {"texto", "chip"} o la pantalla de habilidades validada."""
+    """Normaliza `entrada`: {"texto", "chip"}, la pantalla de habilidades o la corrección."""
     crudo = state.get("entrada") or {}
+    if crudo.get("correccion") is not None:
+        return _entrada_de_correccion(state, crudo["correccion"])
     if crudo.get("habilidades") is not None:
         if state.get("fase") != Fase.HABILIDADES.value:
             return {"entrada": dict(ENTRADA_VACIA)}
@@ -67,6 +103,9 @@ def nodo_entrada(state: VocState) -> dict[str, Any]:
         entrada = {"texto": None, "chip": chip} if _chip_ofrecido(state, chip) else ENTRADA_VACIA
     else:
         entrada = {"texto": sanitizar_texto(crudo.get("texto")), "chip": None}
+    fase = state.get("fase", Fase.BIENVENIDA.value)
+    if fase == Fase.RESULTADOS.value and entrada["texto"]:
+        entrada = {**entrada, "tras_resultados": True}
     actualizacion: dict[str, Any] = {"entrada": dict(entrada)}
     es_bienvenida = state.get("fase", Fase.BIENVENIDA.value) == Fase.BIENVENIDA.value
     if es_bienvenida and (entrada["texto"] or entrada["chip"]):
@@ -83,17 +122,24 @@ def hay_entrada(state: Mapping[str, Any]) -> bool:
 
 
 def ruta_por_fase(state: VocState) -> str:
-    """Arista condicional: con entrada en una fase con especialista, a percibir; si no, al
+    """Arista condicional: con entrada en una fase con especialista (o texto en RESULTADOS), a
+    percibir; con una corrección en RESULTADOS, al primer agente con porción; si no, al
     integrador."""
     fase = state.get("fase", Fase.BIENVENIDA.value)
+    entrada = state.get("entrada") or {}
+    if fase == Fase.RESULTADOS.value:
+        if entrada.get("correccion") and entrada.get("agentes"):
+            return entrada["agentes"][0]
+        return NODO_PERCIBIR if entrada.get("texto") else NODO_INTEGRADOR
     if not hay_entrada(state) or fase not in AGENTE_POR_FASE:
         return NODO_INTEGRADOR
     return NODO_PERCIBIR
 
 
 def agentes_del_turno(fase: str, extraccion: Mapping[str, Any] | None) -> list[str]:
-    """El agente de la fase y, detrás, los demás con algo que registrar (orden fijo)."""
-    agentes = [AGENTE_POR_FASE[fase]]
+    """El agente de la fase y, detrás, los demás con algo que registrar (orden fijo). En
+    RESULTADOS no hay agente de fase: solo los que tienen algo que registrar (T13)."""
+    agentes = [AGENTE_POR_FASE[fase]] if fase in AGENTE_POR_FASE else []
     if extraccion is None:
         return agentes
     for otra, agente in AGENTE_POR_FASE.items():

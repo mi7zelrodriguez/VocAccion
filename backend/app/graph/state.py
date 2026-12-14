@@ -37,7 +37,8 @@ class VocState(TypedDict, total=False):
     session_id: str
     fase: str  # valor de Fase
     # {"texto": str | None, "chip": str | None} y, solo con la pantalla de T05b,
-    # "habilidades": {atomo: nivel | str}
+    # "habilidades": {atomo: nivel | str}; T13: "correccion" (validada, solo átomos y niveles)
+    # y "tras_resultados": bool en los turnos que empiezan en RESULTADOS con dato o texto
     entrada: dict[str, Any]
     creencias: Annotated[dict[str, Any], merge_dict]
     pendiente: dict[str, Any] | None

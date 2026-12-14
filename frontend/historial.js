@@ -48,17 +48,21 @@ function nuevoId() {
   return window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-/** Guarda una consulta terminada (resultados del servidor y creencias por átomo). */
-export function guardarConsulta(resultados, creencias) {
+/** Guarda una consulta terminada (resultados del servidor y creencias por átomo). Con `id`
+ *  (T13, D128) reemplaza la consulta guardada con ese id en lugar de añadir otra. */
+export function guardarConsulta(resultados, creencias, id = nuevoId()) {
   const consulta = {
-    id: nuevoId(),
+    id,
     fecha: new Date().toISOString(),
     resultados: Object.fromEntries(LISTAS_RESULTADOS.map((clave) => [clave, resultados[clave]])),
     creencias: soloCreencias(creencias),
   };
-  escribir([consulta, ...leerConsultas()]);
+  escribir([consulta, ...leerConsultas().filter((otra) => otra.id !== id)]);
   return consulta;
 }
+
+/** Identificador local de una consulta (lo genera el cliente; nunca lleva texto). */
+export { nuevoId as nuevoIdConsulta };
 
 export function borrarConsulta(id) {
   return escribir(leerConsultas().filter((consulta) => consulta.id !== id));

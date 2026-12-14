@@ -12,7 +12,7 @@ from typing import Any
 from backend.app import atomos
 from backend.app.fases import Accion, Fase
 from backend.app.puertos import ResultadoRedaccion
-from backend.app.settings import PATRON_MARCADOR, IaEstado
+from backend.app.settings import META_QUITADA, PATRON_MARCADOR, IaEstado
 
 # --- Nombres visibles ---
 
@@ -190,10 +190,13 @@ MAX_CARRERAS_MENSAJE = 3
 PORCENTAJE = 100
 
 
-TEXTO_TRAS_RESULTADOS = (
-    "Lo que escribiste no cambia el resultado. Por ahora, para cambiar algún dato usa "
-    "«Nueva consulta»."
+# Tras los resultados (T13, D125): un texto sin ningún dato que cambie (plantilla fija, sin
+# redactor ni eco) y una corrección idéntica a las creencias (va delante de los resultados).
+TEXTO_TEXTO_SIN_CAMBIOS = (
+    "No encontré en lo que escribiste un dato que cambie el resultado. Puedes usar "
+    "«Cambiar mis datos»."
 )
+TEXTO_CORRECCION_SIN_CAMBIOS = "No cambió ningún dato."
 
 # --- Marcadores (T11): cifras y nombres de carrera los pone el backend ---
 
@@ -390,16 +393,28 @@ def _nombre_registrado(dimension: str, atomo: str, valor: Any) -> str:
         nombres = NOMBRE_AREA if dimension == "intereses" else NOMBRE_HABILIDAD
         return _lista_niveles({atomo: valor}, nombres)
     if dimension == "metas":
-        return NOMBRE_META[atomo]
+        return f"quité {NOMBRE_META[atomo]}" if valor == META_QUITADA else NOMBRE_META[atomo]
     if dimension == "formacion":
         return f"formación {NOMBRE_FORMACION[atomo].lower()}"
     return NOMBRE_MOVILIDAD[atomo]
 
 
+def _nombres_registrados(otros: Sequence[Sequence[Any]]) -> str:
+    return ", ".join(dict.fromkeys(_nombre_registrado(*item) for item in otros))
+
+
 def tambien_anotado(otros: Sequence[Sequence[Any]]) -> str:
     """Lo que registraron en este turno los agentes de otras fases (T11, C1); vacío si nada."""
-    nombres = list(dict.fromkeys(_nombre_registrado(*item) for item in otros))
-    return f"También anoté: {', '.join(nombres)}." if nombres else ""
+    nombres = _nombres_registrados(otros)
+    return f"También anoté: {nombres}." if nombres else ""
+
+
+def plantilla_tras_resultados(resultados: dict[str, Any], cambios: Sequence[Sequence[Any]]) -> str:
+    """Resultados recalculados tras una corrección o un texto (T13): «Actualicé: …» con lo que
+    cambió o, si nada cambió, «No cambió ningún dato.», delante de la introducción."""
+    nombres = _nombres_registrados(cambios)
+    inicio = f"Actualicé: {nombres}." if nombres else TEXTO_CORRECCION_SIN_CAMBIOS
+    return f"{inicio} {_resultados(resultados)}"
 
 
 # Acciones que preguntan sin repetir lo anotado en otras dimensiones: ahí se añade lo que

@@ -141,7 +141,41 @@ Sobre el error visible: no se registró en qué momento ocurrió. **Diagnóstico
 
 1. **Defecto (arreglado):** un dato de otra fase dicho de pasada («también me encanta la biología» en habilidades) sí se guardaba, pero la respuesta decía «No logré identificar…» y contaba una repregunta. Ahora la respuesta empieza por «También anoté: …» y no cuenta repregunta (D115).
 2. **Léxico de `off` (arreglado en parte):** faltaban gerundios («hablando en público», «organizando», «liderando») y palabras coloquiales («compu», «números»). Se añadieron solo sinónimos, cada uno con su test, sin regresión en las 20 frases.
-3. **Diseño (sin cambio de reglas):** un texto libre en metas y contexto pasa a resultados en el mismo turno, y lo escrito tras los resultados no se registra. Ahora la respuesta lo dice («no cambia el resultado… usa «Nueva consulta»») y el resumen lo recuerda siempre. Corregir un dato sin empezar de nuevo es T13.
+3. **Diseño (sin cambio de reglas):** un texto libre en metas y contexto pasa a resultados en el mismo turno, y lo escrito tras los resultados no se registra. En T11 la respuesta lo decía con una plantilla que remitía a «Nueva consulta». **Resuelto en T13 (D124, D125):** lo escrito tras los resultados se registra (con marcador explícito) y «Cambiar mis datos» corrige cualquier dato; la regla e y D79 siguen (D126).
+
+## Prueba con una persona · T13 (corrección puntual, n=1, GEMINI_MODE=off por D21)
+
+Sin conclusiones estadísticas. No se guarda nada de lo que la persona escribió.
+
+**Cómo arrancar** (PowerShell, en la raíz del repo; con `GEMINI_MODE=off` no sale ningún dato, D21):
+
+```powershell
+$env:GEMINI_MODE="off"
+.\scripts\arrancar.ps1
+```
+
+Abrir la dirección que muestra el script (por defecto `http://127.0.0.1:8000`) en Edge.
+
+**(a) Tarjeta para la persona (4 pasos):**
+
+1. Responde las preguntas con tus gustos reales.
+2. Mira tu resultado.
+3. Usa «Cambiar mis datos» y cambia una cosa que no te convenza.
+4. Escribe también en la caja algo que quieras cambiar.
+
+**(b) Tabla para quien observa:**
+
+| Criterio | Sí | No |
+|---|---|---|
+| Completó sin ayuda | ☑ | ☐ |
+| Encontró «Cambiar mis datos» | ☑ | ☐ |
+| El resultado se actualizó | ☑ | ☐ |
+| El texto escrito tuvo una respuesta coherente | ☑ | ☐ |
+| Sin errores visibles | ☑ | ☐ |
+
+Comentario libre: La persona pudo cambiar los datos y obtener un resultado coherente.
+
+**Resultado:** realizada el 2026-12-13 en Edge con `GEMINI_MODE=off`; 5 de 5 criterios en «sí». Registrado por el usuario.
 
 ## Discusión
 
@@ -160,10 +194,10 @@ Sobre el error visible: no se registró en qué momento ocurrió. **Diagnóstico
 - El filtro contra instrucciones es un patrón (etiquetas, «sistema:», «system:»): una orden escrita sin esa forma puede pasar. El contexto no cambia el puntaje y el efecto queda en la sesión de quien escribe.
 - **Sin confirmar con el docente:** las 3 preguntas de `docs/PLAN.md` (agentes dirigidos por LLM, patrón multiagente, Gemini con datos de estudiantes reales) y D02 (arquitectura multiagente con supervisor sin LLM).
 - En `live`, los turnos lentos tardan hasta el plazo de 15 s.
-- Un turno que registra en varias dimensiones lanza un `swipl` por agente (p50 177 ms cada uno).
+- Un turno que registra en varias dimensiones lanza un `swipl` por agente (p50 177 ms cada uno); una corrección de las tres dimensiones son 4 `swipl` (3 de cobertura + 1 de evaluación), hasta T14.
 - Sin navegador real en CI: jsdom no maqueta; la comprobación visual (CSS, desplazamiento, móvil) es manual hasta T17 (D121).
 - El mínimo de Python vive en `verificar_entorno.py`, `arrancar.ps1` y `arrancar.sh`, no en `settings.py`: se comprueba antes de poder importarlo.
-- Lo escrito tras los resultados no cambia nada: para corregir un dato hay que abrir una consulta nueva (T13).
+- Tras los resultados (T13, D125) un texto se registra solo con marcador explícito en intereses y habilidades («ya no me gusta el arte» sí; una habilidad sin nivel no), las metas por texto solo se añaden y formación y movilidad no se pueden borrar; para el resto está «Cambiar mis datos». El texto libre en CONTEXTO y un interés sin marcador dicho en otra fase siguen sin registrarse (D79, D126).
 
 ## Checklist de producción local
 
