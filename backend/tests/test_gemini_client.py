@@ -434,7 +434,7 @@ async def test_a13_logs_sin_texto_del_estudiante(caplog: pytest.LogCaptureFixtur
 # T11: la plantilla lleva marcadores y la tabla los traduce (templates.marcadores_de).
 PLANTILLA_RESULTADOS = (
     "Tus carreras más cercanas: {carrera:ing_sistemas} ({puntaje:ing_sistemas}); "
-    "{carrera:administracion} ({puntaje:administracion}). "
+    "{carrera:ing_agronoma} ({puntaje:ing_agronoma}). "
     "El contexto va aparte y no cambia el puntaje."
 )
 DATOS_RESULTADOS = {
@@ -442,8 +442,8 @@ DATOS_RESULTADOS = {
         "cantidad:carreras": "5",
         "carrera:ing_sistemas": "Ingeniería de Sistemas",
         "puntaje:ing_sistemas": "72 de 100",
-        "carrera:administracion": "Administración",
-        "puntaje:administracion": "61 de 100",
+        "carrera:ing_agronoma": "Ingeniería Agrónoma",
+        "puntaje:ing_agronoma": "61 de 100",
     }
 }
 
@@ -467,7 +467,7 @@ def test_a8_guardia_rechaza(texto: str) -> None:
 def test_a8_guardia_acepta_un_texto_fiel() -> None:
     texto = (
         "¡Listo! Lo más cercano a ti es {carrera:ing_sistemas}, con {puntaje:ing_sistemas}, y "
-        "luego {carrera:administracion}, con {puntaje:administracion}. El contexto no cambia "
+        "luego {carrera:ing_agronoma}, con {puntaje:ing_agronoma}. El contexto no cambia "
         "el puntaje."
     )
     assert pasa_guardia(texto, PLANTILLA_RESULTADOS, DATOS_RESULTADOS)
@@ -693,7 +693,7 @@ def test_r1_guardia_rechaza_carreras_ajenas_y_cifras_en_palabras(texto: str) -> 
 def test_r1_guardia_acepta_texto_valido_con_las_carreras_de_los_resultados() -> None:
     texto = (
         "Según lo que contaste, lo más cercano es Ingeniería de Sistemas, con "
-        "{puntaje:ing_sistemas}, y después {carrera:administracion}. El contexto se muestra "
+        "{puntaje:ing_sistemas}, y después {carrera:ing_agronoma}. El contexto se muestra "
         "aparte."
     )
     assert pasa_guardia(texto, PLANTILLA_RESULTADOS, DATOS_RESULTADOS)
@@ -947,8 +947,8 @@ def test_r1_texto_valido_de_conversacion_se_acepta() -> None:
 
 
 def test_r1_alias_permitido_si_la_carrera_esta_en_los_datos_o_en_la_plantilla() -> None:
-    datos = {"marcadores": {"carrera:diseno_grafico": "Diseño Profesional Gráfico"}}
-    assert pasa_guardia("Lo más cercano es Diseño Gráfico.", "{carrera:diseno_grafico}.", datos)
+    datos = {"marcadores": {"carrera:comunicacion_social": "Comunicación Social"}}
+    assert pasa_guardia("Te ves como comunicadora.", "{carrera:comunicacion_social}.", datos)
     plantilla = "Anoté: Comunicación (mucho). ¿Qué más disfrutas?"
     assert pasa_guardia("Apunté Comunicación (mucho). ¿Qué más te gusta?", plantilla, {})
 

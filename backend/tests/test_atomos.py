@@ -64,7 +64,8 @@ def test_habilidades_coinciden_con_el_catalogo(catalogo: dict[str, list[list[str
 
 
 def test_formaciones_coinciden_con_el_catalogo(catalogo: dict[str, list[list[str]]]) -> None:
-    assert _conjunto(catalogo, "formacion") == set(atomos.FORMACIONES)
+    assert _conjunto(catalogo, "formacion") == set(atomos.FORMACIONES_CATALOGO)
+    assert set(atomos.FORMACIONES_CATALOGO) <= set(atomos.FORMACIONES)
 
 
 def test_metas_del_catalogo_son_las_metas_con_datos(catalogo: dict[str, list[list[str]]]) -> None:

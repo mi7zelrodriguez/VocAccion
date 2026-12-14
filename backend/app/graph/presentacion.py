@@ -22,8 +22,8 @@ TIPO_HABILIDAD = "habilidad"
 FALTA_INTERESES = "intereses"
 FALTA_HABILIDADES = "habilidades"
 ESTADO_SIN_DATOS = "sin_datos"
-# Dimensiones de contexto cuyo "sin datos" se avisa (D26, D27); la formación no.
-DIMENSIONES_CON_AVISO = ("meta", "movilidad")
+# Dimensiones de contexto cuyo "sin datos" se avisa (D26, D27; la formación desde D138).
+DIMENSIONES_CON_AVISO = ("meta", "formacion", "movilidad")
 
 
 def _diferencia(a: float, b: float) -> float:
@@ -94,7 +94,7 @@ def _insuficientes(crudo: dict[str, Any], con_nucleo: set[str]) -> list[dict[str
 
 
 def _avisos_sin_datos(contexto: list[dict[str, Any]]) -> list[str]:
-    """Meta o movilidad con estado `sin_datos` en todas las carreras que la evalúan."""
+    """Meta, formación o movilidad con estado `sin_datos` en todas las carreras que la evalúan."""
     estados: dict[tuple[str, str], set[str]] = {}
     for fila in contexto:
         if fila["dimension"] in DIMENSIONES_CON_AVISO:

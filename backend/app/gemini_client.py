@@ -58,6 +58,7 @@ from backend.app.settings import (
     MAX_TOKENS_REDACTOR,
     METAS_DE_PROMESA,
     MIME_JSON,
+    NOMBRES_AMBIGUOS,
     NUMERALES_EN_PALABRAS,
     PALABRAS_DE_DINERO,
     PATRON_INYECCION,
@@ -656,7 +657,14 @@ ALIAS = {
 }
 CARRERA_COMUN = re.compile(r"\b(?:" + "|".join(CARRERAS_COMUNES) + r")\b")
 INSTITUCION = re.compile(r"\b(?:" + "|".join(INSTITUCIONES) + r")\b")
-ETIQUETAS_VISIBLES = " ".join(nombre for grupo in etiquetas().values() for nombre in grupo.values())
+# Sin las carreras (T15b, R1): sus palabras sueltas («Historia», «Física»…) no son vocabulario;
+# una carrera solo se perdona si está en los datos o en la plantilla.
+ETIQUETAS_VISIBLES = " ".join(
+    nombre
+    for grupo, nombres in etiquetas().items()
+    if grupo != "carreras"
+    for nombre in nombres.values()
+)
 
 
 def _contiene(texto_normalizado: str, frase: str) -> bool:
@@ -717,12 +725,46 @@ def _segunda_capa(normalizado: str, referencia: str, permitidas: list[str]) -> M
         if _ajena(alias.finditer(normalizado), referencia):
             return MotivoRechazo.CARRERA
     resto = _sin_permitidas(normalizado, permitidas)
+    # Los alias de una carrera presente en los datos («ingeniero de sistemas») también valen.
+    for carrera, alias in ALIAS.items():
+        if normalizar(atomos.CARRERAS[carrera]) in permitidas:
+            resto = alias.sub(" ", resto)
     for patron in (INDICADOR, CARRERA_COMUN):
         if _ajena(patron.finditer(resto), referencia):
             return MotivoRechazo.CARRERA
     if _ajena(INSTITUCION.finditer(resto), referencia):
         return MotivoRechazo.INSTITUCION
     return None
+
+
+def _nombre_ambiguo(texto: str, referencia: str, tabla: Mapping[str, str]) -> bool:
+    """«Derecho», «Civil»… con mayúscula a media oración nombran una carrera (T15b): se
+    rechaza si no está en la plantilla o los datos."""
+    for clave, valor in tabla.items():
+        if clave.startswith("carrera:"):
+            texto = re.sub(re.escape(valor), SUSTITUTO_MARCADOR, texto, flags=re.IGNORECASE)
+    for coincidencia in PALABRA_ORIGINAL.finditer(texto):
+        palabra = coincidencia.group(0)
+        clave = normalizar(palabra)
+        if (
+            clave in NOMBRES_AMBIGUOS
+            and palabra[0].isupper()
+            and not _es_inicio_de_oracion(texto, coincidencia.start())
+            and not _contiene(referencia, clave)
+        ):
+            return True
+    return False
+
+
+def _palabras_de_alias(normalizado: str, permitidas: list[str]) -> set[str]:
+    """Palabras de los alias que el texto usa de las carreras presentes en los datos."""
+    return {
+        palabra
+        for carrera, alias in ALIAS.items()
+        if normalizar(atomos.CARRERAS[carrera]) in permitidas
+        for coincidencia in alias.finditer(normalizado)
+        for palabra in PALABRA_ORIGINAL.findall(coincidencia.group(0))
+    }
 
 
 def _url_ajena(texto: str, referencia_literal: str) -> bool:
@@ -787,10 +829,13 @@ def motivo_rechazo(texto: str, plantilla: str, datos: Mapping[str, Any]) -> Moti
         normalizar(valor) for clave, valor in tabla.items() if clave.startswith("carrera:")
     ]
     motivo = _segunda_capa(normalizado, referencia, permitidas)
+    if motivo is None and _nombre_ambiguo(resto, referencia, tabla):
+        motivo = MotivoRechazo.CARRERA
     if motivo is None:
         vocabulario = set(
             PALABRA_ORIGINAL.findall(normalizar(f"{referencia} {ETIQUETAS_VISIBLES}"))
         )
+        vocabulario |= _palabras_de_alias(normalizado, permitidas)
         motivo = _nombre_no_permitido(resto, vocabulario)
     return motivo or _cifra_en_palabras(normalizado, referencia)
 

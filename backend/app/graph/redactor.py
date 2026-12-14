@@ -19,7 +19,9 @@ from backend.app.graph.state import ORDEN_FASES, Accion, Fase, VocState
 from backend.app.puertos import Redactor
 from backend.app.settings import TOTAL_PASOS, IaEstado
 from backend.app.templates import (
+    ID_CANTIDAD_CARRERAS,
     TEXTO_TEXTO_SIN_CAMBIOS,
+    TIPO_CANTIDAD,
     chips_disponibles,
     marcadores_de,
     plantilla,
@@ -33,10 +35,17 @@ def progreso(fase: Fase) -> dict[str, Any]:
     return {"fase": fase.value, "paso": ORDEN_FASES.index(fase), "total": TOTAL_PASOS}
 
 
-def datos_para_redactar(resultados: Mapping[str, Any] | None) -> dict[str, Any]:
-    """Lo único que ve el redactor además de la plantilla: la tabla de marcadores (datos
-    calculados) y los avisos de Prolog, si los hay."""
-    datos: dict[str, Any] = {"marcadores": marcadores_de(resultados)}
+def datos_para_redactar(resultados: Mapping[str, Any] | None, base: str) -> dict[str, Any]:
+    """Lo único que ve el redactor además de la plantilla: los marcadores que la plantilla usa
+    (datos calculados) y los avisos de Prolog, si los hay. Las demás carreras no llegan, así que
+    el mensaje no puede nombrar más que las de la plantilla (D137)."""
+    cantidad = f"{TIPO_CANTIDAD}:{ID_CANTIDAD_CARRERAS}"
+    marcadores = {
+        clave: valor
+        for clave, valor in marcadores_de(resultados).items()
+        if clave == cantidad or "{" + clave + "}" in base
+    }
+    datos: dict[str, Any] = {"marcadores": marcadores}
     if resultados and resultados.get("avisos"):
         datos["avisos"] = list(resultados["avisos"])
     return datos
@@ -104,7 +113,7 @@ def crear_nodo_redactor(redactor: Redactor) -> Callable[[VocState], Any]:
                 if tras
                 else plantilla(accion, fase.value, creencias, pendiente, resultados, cambios)
             )
-            redaccion = await redactor.redactar(accion, base, datos_para_redactar(resultados))
+            redaccion = await redactor.redactar(accion, base, datos_para_redactar(resultados, base))
             texto, estado_redactor = redaccion.texto, redaccion.ia_estado
         chips = chips_disponibles(fase.value, creencias, pendiente, state.get("control") or {})
         respuesta = {

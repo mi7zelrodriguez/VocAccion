@@ -90,6 +90,7 @@ python scripts/verificar_entorno.py
 
 ## Reglas generales
 
+- **Sin esperas (D140):** ningún chat espera la CI ni respuestas externas, ni hace polling o sleep. El push y la CI son del usuario; si la CI falla, él pega el error.
 - Nunca subir `.env`, la base SQLite de sesiones, archivos temporales de Prolog ni `traspasos/`.
 - Antes de dar algo por terminado: tests ejecutados con salida real, y flujo probado con `GEMINI_MODE=off` y `mock`.
 - Si algo no se puede verificar (modelo de Gemini, API de LangGraph, límites), dilo y di cómo comprobarlo.

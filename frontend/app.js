@@ -62,7 +62,7 @@ const ui = {
   consultasVacio: $("consultas-vacio"), tituloConsultas: $("titulo-consultas"),
   borrarTodo: $("btn-borrar-todo"), confirmarBorrarTodo: $("confirmar-borrar-todo"),
   siBorrarTodo: $("btn-confirmar-borrar-todo"), noBorrarTodo: $("btn-cancelar-borrar-todo"),
-  listaCarreras: $("lista-carreras"), iaEstado: $("ia-estado"), perfilNota: $("perfil-nota"),
+  listaCarreras: $("lista-carreras"), tituloCarreras: $("titulo-carreras"), iaEstado: $("ia-estado"), perfilNota: $("perfil-nota"),
   trazoContenido: $("trazo-contenido"),
   btnMenu: $("btn-menu"), btnPlegarBarra: $("btn-plegar-barra"), btnPerfil: $("btn-perfil"),
   btnCerrarPerfil: $("btn-cerrar-perfil"), btnTema: $("btn-tema"), velo: $("velo"),
@@ -528,9 +528,9 @@ async function iniciar() {
       estado.correccion = crearCorreccion(estado.etiquetas, (correccion) =>
         turno({ correccion }, null, "correccion"));
       ui.resultados.after(estado.correccion.elemento);
-      ui.listaCarreras.replaceChildren(
-        ...Object.values(estado.etiquetas.carreras).map((nombre) => crear("li", { texto: nombre })),
-      );
+      const carreras = Object.values(estado.etiquetas.carreras);
+      ui.tituloCarreras.textContent = `Carreras (${carreras.length})`;
+      ui.listaCarreras.replaceChildren(...carreras.map((nombre) => crear("li", { texto: nombre })));
       pintarConsultas();
     }
     const anterior = estado.sessionId;

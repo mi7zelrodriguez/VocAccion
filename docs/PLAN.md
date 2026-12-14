@@ -27,7 +27,7 @@ v1.0 entregada (etiqueta `v1.0-final`, D111). Desde D112 se desarrolla sobre `ma
 - Tras el push de cada ticket, copiar `ESTADO.md` y los documentos estables modificados al Proyecto de Claude.
 - Poner la clave de Gemini en `.env` y confirmar el modelo elegido.
 - Hacer al docente las preguntas de la sección final, cuanto antes.
-- Probar con personas reales cuando un ticket lo pida (T13, T15b). Las fuentes del catálogo UNS no las confirma el humano: las valida un segundo Opus en un chat aparte (D130).
+- Probar con personas reales cuando un ticket lo pida (T13, T17). Las fuentes del catálogo UNS no las confirma el humano: las valida un segundo Opus en un chat aparte (D130).
 - Revisar qué datos se envían a Gemini y el aviso de privacidad.
 - Aprobar el plan de cada ticket y el diff de ESTADO.md.
 - Tener Node LTS ≥ 22.12 para desarrollar (en la práctica ≥ 22.22.2 en la rama 22, por jsdom; D123); no hace falta para ejecutar la aplicación.
@@ -60,7 +60,7 @@ Cada ticket es una tarea grande con su propio ciclo. Los criterios de aceptació
 
 ### T01 — Catálogo: 5 carreras con fuentes
 - **Depende de:** T00 · **Rev:** ligera + humana (D19) · **Modelo:** Opus
-- **Entregables:** `docs/catalogo/fichas.md` con las 5 fichas (ficha de `CONTRATO.md`, sección 8); lista final de átomos (habilidades, metas) fijada en `CONTRATO.md`.
+- **Entregables:** `docs/catalogo/fichas.md` con las 5 fichas (ficha de `CONTRATO.md`, sección 8; reemplazado en T15b por `fichas_uns.md`, D136); lista final de átomos (habilidades, metas) fijada en `CONTRATO.md`.
 - **Aceptación:** cada ficha completa; pesos de interés suman 1.0; 3 habilidades por carrera con justificación; cada afirmación con fuente oficial y fecha de consulta; ningún salario ni cifra sin fuente; las áreas están repartidas entre carreras.
 - **Tareas humanas:** abrir cada enlace, confirmar pesos y carreras.
 
@@ -86,7 +86,7 @@ Cada ticket es una tarea grande con su propio ciclo. Los criterios de aceptació
 
 ### T05b — Completar habilidades
 - **Depende de:** T06 (D76: se hace después de la integración con Gemini) · **Rev:** ligera · **Modelo:** Sonnet
-- **Entregables:** una pantalla que pregunta las 6 habilidades a la vez, cada una con niveles y "Nunca lo probé" (`desconocido`, nunca cero), para que Prolog pueda evaluar las 5 carreras.
+- **Entregables:** una pantalla que pregunta las 6 habilidades a la vez, cada una con niveles y "Nunca lo probé" (`desconocido`, nunca cero), para que Prolog pueda evaluar todas las carreras.
 - **Aceptación:** con la pantalla completa, ninguna carrera queda en `insuficientes` por falta de habilidades; "Nunca lo probé" no cuenta como cero; el flujo sigue completándose solo con chips y con `GEMINI_MODE=off`.
 
 ### T06 — Integración con Gemini
@@ -151,8 +151,8 @@ Cada ticket es una tarea grande con su propio ciclo. Los criterios de aceptació
 
 ### T15b — Catálogo UNS: integración
 - **Depende de:** T15 · **Rev:** completa · **Modelo:** Opus
-- **Entregables:** `catalogo.pl`, `atomos.py`, `fichas.md`, perfiles Prolog y de conversación, fixtures, `ALIAS_CARRERAS` y listas de la guardia desde `evidencias_uns.json`; bienvenida sin lista de carreras; lista plegable en la barra; resumen con 5 carreras y «Ver las demás»; aviso cuando la formación elegida no la cubre ninguna carrera; consultas guardadas antiguas sin romperse; medición de latencia en `off` antes y después. Frases y dorados solo si algún test lo exige. Administración y Diseño gráfico salen salvo que figuren en la oferta oficial (D132).
-- **Aceptación:** `test_atomos` verde; perfiles con el ranking esperado; flujo completo en `off` y `mock`; prueba con una persona.
+- **Entregables:** `catalogo.pl` (generado), `atomos.py`, `fichas_uns.md` (`fichas.md` se elimina, D136), perfiles Prolog y de conversación, fixtures, `ALIAS_CARRERAS` y listas de la guardia desde `evidencias_uns.json`; bienvenida sin lista de carreras; lista plegable en la barra; resumen con 5 carreras y «Ver las demás»; aviso cuando la formación elegida no la cubre ninguna carrera; consultas guardadas antiguas sin romperse; medición de latencia en `off` antes y después. Frases y dorados solo si algún test lo exige. Administración y Diseño gráfico salen salvo que figuren en la oferta oficial (D132).
+- **Aceptación:** `test_atomos` verde; perfiles con el ranking esperado; flujo completo en `off` y `mock`. La prueba con una persona pasa a T17 (D139).
 - **Riesgos:** cambia la discriminación y el coste de Prolog; perfiles parecidos y empates (D133).
 
 ### T16 — Búsqueda web para el contexto
@@ -164,8 +164,8 @@ Cada ticket es una tarea grande con su propio ciclo. Los criterios de aceptació
 
 ### T17 — Docker y navegadores
 - **Depende de:** T15b · **Rev:** ligera · **Modelo:** Sonnet
-- **Entregables:** `Dockerfile` con SWI-Prolog anclado (D17), que usa el lockfile; prueba en Firefox; README actualizado.
-- **Aceptación:** `docker run` arranca y completa el flujo en `off`; el criterio «Reproducible» queda completo; Firefox sin errores de consola.
+- **Entregables:** `Dockerfile` con SWI-Prolog anclado (D17), que usa el lockfile; prueba en Firefox; README actualizado; prueba con una persona del catálogo UNS en un navegador real (resumen con 5, «Ver las demás» y lista plegable), **obligatoria antes de cerrar T17 y de etiquetar su versión** (D139).
+- **Aceptación:** `docker run` arranca y completa el flujo en `off`; el criterio «Reproducible» queda completo; Firefox sin errores de consola; prueba con una persona registrada en `docs/EVALUACION.md` (D139).
 - **Riesgos:** versión de SWI-Prolog en la imagen; Docker Desktop en Windows.
 
 ## Criterios de producción local

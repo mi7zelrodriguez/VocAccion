@@ -25,7 +25,7 @@ Todo en minúsculas, sin tildes, con guion bajo.
 - **Movilidad:** `peru`, `extranjero`, `indistinto`
 - **Nivel:** entero 0..4 (0 = nada, 4 = mucho). Para habilidades además `desconocido` (nunca se convierte en 0).
 
-`indistinto` es un valor **solo del estudiante**: nunca aparece en `soporta_movilidad/2` del catálogo (ver sección 4). Los ids de carrera no pueden coincidir con un átomo de área (por eso `comunicacion_social` y no `comunicacion`). Carreras y fuentes del catálogo: `docs/catalogo/fichas.md`.
+`indistinto` es un valor **solo del estudiante**: nunca aparece en `soporta_movilidad/2` del catálogo (ver sección 4). Los ids de carrera no pueden coincidir con un átomo de área (por eso `comunicacion_social` y no `comunicacion`). Carreras y fuentes del catálogo: `docs/catalogo/evidencias_uns.json` y sus fichas generadas, `docs/catalogo/fichas_uns.md` (D136).
 
 Estos mismos átomos alimentan los `enum` del esquema Gemini, los chips del frontend y el validador. **Una sola lista** (`backend/app/atomos.py`) generada o verificada contra `catalogo.pl`; un test debe fallar si difieren.
 
@@ -71,7 +71,7 @@ cobertura_minima(2).   % evidencias mínimas por especialista (sección 4)
 nivel_maximo(4).       % nivel máximo de interés y habilidad (sección 1)
 ```
 
-El bloque anterior es **ilustrativo** (formato de los hechos). Los valores reales de cada carrera (por ejemplo, `ing_sistemas` no lleva `extranjero` ni `buen_ingreso`) son los de la tabla resumen de `docs/catalogo/fichas.md`, transcrita literalmente a `prolog/catalogo.pl` (un test lo comprueba campo a campo). El catálogo nunca contiene `indistinto` ni `extranjero` (D23, D27).
+El bloque anterior es **ilustrativo** (formato de los hechos). Los valores reales de cada carrera (por ejemplo, `ing_sistemas` no lleva `extranjero` ni `buen_ingreso`) son los de `docs/catalogo/evidencias_uns.json`: `scripts/generar_catalogo.py` genera `prolog/catalogo.pl` desde él (D136; no se edita a mano) y un test falla si difieren, byte a byte y campo a campo. De cada carrera solo se emiten las `fuente/2` que citan sus evidencias, con la fecha de consulta; ningún campo puede llevar «|». El catálogo nunca contiene `indistinto` ni `extranjero` (D23, D27).
 
 Reglas de contenido y ficha: sección 8.
 
@@ -353,6 +353,7 @@ Tipos y reglas (T03, T04):
 
 - **Texto en `RESULTADOS` (T13, D125).** Pasa por el extractor y por los tres agentes como **secundarios** (no hay agente de fase: nadie abre `pendiente`, confirma ni omite): intereses y habilidades solo con marcador explícito (§5: `nivel` presente o `sin_experiencia`; «ya no me gusta el arte» registra 0, una habilidad sin nivel como «me gusta programar» no se registra), las metas solo se **añaden** y formación y movilidad se reemplazan. Prolog vuelve a calcular siempre.
 - **Mensaje tras los resultados (T13).** Si algún agente del turno cambió una creencia, el `mensaje` empieza por «Actualicé: …» con lo cambiado (mismo mecanismo que «También anoté», D115; una meta quitada se nombra «quité …») seguido de la introducción de resultados, y pasa por el redactor con marcadores y guardia. Un texto sin cambios responde con la plantilla fija, sin redactor y sin eco: «No encontré en lo que escribiste un dato que cambie el resultado. Puedes usar «Cambiar mis datos».». Una `correccion` sin cambios responde «No cambió ningún dato.» seguido de la introducción, por el redactor como los resultados.
+- **Mensaje de resultados (D137).** Nombra como máximo 3 carreras; el redactor solo recibe los marcadores que usa la plantilla (más `{cantidad:carreras}`). `resultados` lleva todas: el frontend muestra las 5 primeras tal como llegan y «Ver las demás».
 - **Marcadores (T11).** El `mensaje` nunca lleva un marcador: las plantillas usan `{carrera:<id>}`, `{puntaje:<id>}` y `{cantidad:carreras}` y el backend los sustituye por los datos de Prolog antes de responder (ARQUITECTURA, «Guardia»).
 `resultados` (T04, `graph/presentacion.py`, funciones puras):
 
@@ -368,7 +369,7 @@ Tipos y reglas (T03, T04):
 - `nucleo`: carreras con línea `VOCACIONAL`, ordenadas por `base` descendente y luego por nombre. `cobertura` = número de trazas de interés (`i`) y de habilidad (`h`).
 - `empate`: dos carreras consecutivas con `round(|Δbase|, 4) <= 0.05` (ambas). `desacuerdo`: `round(|interes − habilidad|, 4) >= 0.25`, con `nota` "Te interesa más de lo que hoy muestras en práctica." o "Muestras en práctica más de lo que hoy te interesa."; sin desacuerdo, `nota` es `null`.
 - `insuficientes`: carreras sin `VOCACIONAL`; `falta` lista la dimensión con menos de `COBERTURA_MINIMA` trazas.
-- `avisos`: (a) cada meta o movilidad con estado `sin_datos` en todas las carreras: "No tengo información respaldada sobre «X», así que no la uso para comparar." (D26, D27; la formación no genera aviso); (b) si `nucleo` está vacío, por qué y que puede reiniciar.
+- `avisos`: (a) cada meta, formación o movilidad con estado `sin_datos` en todas las carreras: "No tengo información respaldada sobre «X», así que no la uso para comparar." (D26, D27; la formación desde D138: el catálogo UNS solo registra la universitaria); (b) si `nucleo` está vacío, por qué y que puede reiniciar.
 `contexto` y `fuentes` reflejan las líneas `CONTEXTO` y `FUENTE` de la sección 4 (D33): `estado` es `coincide`, `no_registrado` o `sin_datos`; `fuentes` lleva todas las fuentes de cada carrera.
 
 ## 7. Estado de sesión (referencia; el estado vigente es `VocState` en `ARQUITECTURA.md`)
@@ -391,7 +392,7 @@ El catálogo es el mayor riesgo del proyecto: es **investigación**, no código.
 
 ### Reglas de contenido
 
-1. **Todas las carreras de pregrado de la UNS (T15).** La lista sale del documento oficial más reciente (cuadro de vacantes de admisión); una entrada por programa con vacantes propias. Hasta T15b la aplicación sigue con las 5 carreras de `docs/catalogo/fichas.md`.
+1. **Todas las carreras de pregrado de la UNS (T15).** La lista sale del documento oficial más reciente (cuadro de vacantes de admisión); una entrada por programa con vacantes propias. Desde T15b la aplicación usa las 19 carreras de `evidencias_uns.json`; el catálogo de v1.0 queda en la etiqueta `v1.0-final`.
 2. Cada carrera lleva **al menos una fuente documentada con fecha de consulta**: página oficial de la universidad o institución, o fuente oficial (por ejemplo, ministerio o entidad reguladora). Nada de blogs como única fuente.
 3. **Prohibido** incluir salarios, tasas de empleo o cifras que no estén en una fuente citada.
 4. Los **pesos de interés** (suman 1.0) y las **3 habilidades** de cada carrera se justifican en una línea, basada en el perfil de ingreso, el plan de estudios o el perfil del egresado publicado.
@@ -404,7 +405,7 @@ El catálogo es el mayor riesgo del proyecto: es **investigación**, no código.
 - **Evidencia:** `campo` (`area`, `habilidad`, `meta`, `ruta`, `movilidad`), `atomo`, `fuente`, `pagina`, `cita` literal de 5 a 25 palabras, `modo` (`texto` o `visual`), `inferida` (nombres de curso) y `nota`. Cada afirmación de la carrera tiene al menos una.
 - **Página:** la del **archivo PDF**, contada desde 1 (no la impresa en el pie).
 - **Verificación:** `scripts/verificar_fuentes.py` descarga los PDF a `fuentes_pdf/` (ignorada por git; si una descarga falla, deja allí `pendientes.html` con los enlaces), comprueba que cada URL responde con un PDF, su sha256 y que cada cita de modo `texto` está en su página (normaliza espacios, mayúsculas, tildes y guiones); que cada cita tiene de 5 a 25 palabras; las de modo `visual` (PDF escaneado) se listan para revisión a ojo y fallan si su página tiene texto extraíble. Código distinto de 0 si algo falla. `--generar-fichas` escribe `docs/catalogo/fichas_uns.md`; un test falla si difiere del JSON.
-- **Sin cambios:** átomos (§1), `catalogo.pl` y el formato D33. `fichas.md` sigue vigente hasta T15b.
+- **Integración (T15b):** `catalogo.pl` se genera desde el JSON (§3); los átomos (§1) y el formato D33 no cambian.
 
 ### Carreras candidatas (CONFIRMAR con el equipo y el docente) — histórico de T01
 

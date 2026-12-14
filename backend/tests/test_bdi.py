@@ -188,7 +188,12 @@ async def test_dos_sesiones_concurrentes_no_mezclan_hechos() -> None:
     completo, omitido = await asyncio.gather(
         recorrido_completo(grafo, "a"), recorrido_omitiendo_habilidades(grafo, "b")
     )
-    assert [i["carrera"] for i in completo["resultados"]["nucleo"]] == ["ing_sistemas"]
+    assert [i["carrera"] for i in completo["resultados"]["nucleo"]] == [
+        "ing_sistemas",
+        "edu_sec_matematica_fisica",
+        "ing_mecanica",
+        "ing_agronoma",
+    ]
     assert omitido["resultados"]["nucleo"] == []
     assert completo["creencias"]["metas"] == ["innovar_tecnologia"]
     assert omitido["creencias"].get("metas") is None
@@ -226,19 +231,20 @@ async def test_metas_y_movilidad_sin_datos_generan_aviso() -> None:
 
 
 async def test_r1_la_negacion_no_invierte_el_ranking() -> None:
-    """«programar me encanta y dibujar no me gusta»: Sistemas por delante de Diseño."""
+    """«programar me encanta y dibujar no me gusta»: Sistemas por delante de la única carrera
+    con arte (Comunicación Social)."""
     grafo = crear_grafo()
     await iniciar(grafo, "s1")
     for texto in (
         "programar me encanta y dibujar no me gusta",
         "eso es todo",
-        "soy muy bueno en lógica, creativo y trabajo bien en equipo",
+        "soy muy bueno en lógica, creativo, organizo bien y trabajo bien en equipo",
         "me da igual",
     ):
         estado = await turno(grafo, "s1", texto)
     assert estado["creencias"]["intereses"]["arte_diseno"] == 0
     orden = [item["carrera"] for item in estado["resultados"]["nucleo"]]
-    assert orden.index("ing_sistemas") < orden.index("diseno_grafico")
+    assert orden.index("ing_sistemas") < orden.index("comunicacion_social")
 
 
 async def test_r4_paso_dentro_de_una_frase_no_omite_intereses() -> None:

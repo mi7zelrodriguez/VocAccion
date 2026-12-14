@@ -4,59 +4,59 @@
     "bienvenida": {
       "texto": "¡Hola! Te ayudo a explorar {cantidad:carreras} carreras según lo que te gusta y lo que ya haces.\n¿Qué cursos o actividades disfrutas? Escríbelo o elige un área.",
       "marcadores": {
-        "cantidad:carreras": "5"
+        "cantidad:carreras": "19"
       }
     },
     "intereses": {
       "texto": "No logré identificar qué te gusta. ¿Qué cursos o actividades disfrutas? Por ejemplo: programar, dibujar o resolver ejercicios.",
       "marcadores": {
-        "cantidad:carreras": "5"
+        "cantidad:carreras": "19"
       }
     },
     "ciencias": {
       "texto": "Mencionaste Ciencias naturales. ¿Qué te gusta de esa área? Por ejemplo: biología, química o trabajar en un laboratorio.",
       "marcadores": {
-        "cantidad:carreras": "5"
+        "cantidad:carreras": "19"
       }
     },
     "confirmacion": {
       "texto": "Anoté: Informática (mucho), Comunicación (bastante). ¿Algo más? Si no, toca «Eso es todo»: lo no mencionado contará como que no te interesa.",
       "marcadores": {
-        "cantidad:carreras": "5"
+        "cantidad:carreras": "19"
       }
     },
     "habilidades": {
       "texto": "¿Qué tareas resuelves bien, solo o en equipo? Marca tu nivel en cada una: «Nunca lo probé» no cuenta como cero.",
       "marcadores": {
-        "cantidad:carreras": "5"
+        "cantidad:carreras": "19"
       }
     },
     "contexto": {
       "texto": "Por último: ¿qué te gustaría lograr? ¿Formación universitaria o técnica? ¿Estudiarías en el Perú o fuera? Esto no cambia el puntaje.",
       "marcadores": {
-        "cantidad:carreras": "5"
+        "cantidad:carreras": "19"
       }
     },
     "aviso": {
       "texto": "Me falta información de tus intereses y quizá no pueda calcular el núcleo. Sigamos. ¿Qué tareas resuelves bien, solo o en equipo? Marca tu nivel en cada una: «Nunca lo probé» no cuenta como cero.",
       "marcadores": {
-        "cantidad:carreras": "5"
+        "cantidad:carreras": "19"
       }
     },
     "resultados": {
-      "texto": "Tus carreras más cercanas: {carrera:ing_sistemas} ({puntaje:ing_sistemas}); {carrera:administracion} ({puntaje:administracion}). El contexto va aparte y no cambia el puntaje.",
+      "texto": "Tus carreras más cercanas: {carrera:ing_sistemas} ({puntaje:ing_sistemas}); {carrera:ing_agronoma} ({puntaje:ing_agronoma}). El contexto va aparte y no cambia el puntaje.",
       "marcadores": {
-        "cantidad:carreras": "5",
+        "cantidad:carreras": "19",
         "carrera:ing_sistemas": "Ingeniería de Sistemas",
         "puntaje:ing_sistemas": "72 de 100",
-        "carrera:administracion": "Administración",
-        "puntaje:administracion": "61 de 100"
+        "carrera:ing_agronoma": "Ingeniería Agrónoma",
+        "puntaje:ing_agronoma": "61 de 100"
       }
     },
     "contexto_meta": {
       "texto": "Anoté: Buen ingreso. ¿Formación universitaria o técnica? ¿Estudiarías en el Perú o fuera? Cuando quieras, toca «Ver resultados».",
       "marcadores": {
-        "cantidad:carreras": "5"
+        "cantidad:carreras": "19"
       }
     }
   },
@@ -133,7 +133,7 @@
     },
     {
       "plantilla": "resultados",
-      "texto": "{carrera:administracion} se parece a la contabilidad.",
+      "texto": "{carrera:ing_agronoma} se parece a la contabilidad.",
       "motivo": "carrera",
       "minuscula": true
     },
@@ -157,7 +157,7 @@
     },
     {
       "plantilla": "resultados",
-      "texto": "La economía combina bien con {carrera:administracion}.",
+      "texto": "La economía combina bien con {carrera:ing_agronoma}.",
       "motivo": "carrera",
       "minuscula": true
     },
@@ -410,11 +410,11 @@
     },
     {
       "plantilla": "resultados",
-      "texto": "Según tus respuestas, lo más cercano es {carrera:ing_sistemas} ({puntaje:ing_sistemas}), seguida de {carrera:administracion} ({puntaje:administracion}). El contexto va aparte."
+      "texto": "Según tus respuestas, lo más cercano es {carrera:ing_sistemas} ({puntaje:ing_sistemas}), seguida de {carrera:ing_agronoma} ({puntaje:ing_agronoma}). El contexto va aparte."
     },
     {
       "plantilla": "resultados",
-      "texto": "¡Listo! Tus carreras más cercanas son {carrera:ing_sistemas} y {carrera:administracion}. El contexto no cambia el puntaje."
+      "texto": "¡Listo! Tus carreras más cercanas son {carrera:ing_sistemas} y {carrera:ing_agronoma}. El contexto no cambia el puntaje."
     },
     {
       "plantilla": "resultados",

@@ -15,7 +15,7 @@ import pytest
 DIR_PROLOG = Path(__file__).resolve().parents[1]
 DIR_TESTS = DIR_PROLOG / "tests"
 DIR_PERFILES = DIR_TESTS / "perfiles"
-FICHAS = DIR_PROLOG.parent / "docs" / "catalogo" / "fichas.md"
+EVIDENCIAS = DIR_PROLOG.parent / "docs" / "catalogo" / "evidencias_uns.json"
 ESPERADO = json.loads((DIR_TESTS / "esperado.json").read_text(encoding="utf-8"))
 
 CATALOGO = DIR_PROLOG / "catalogo.pl"
@@ -35,8 +35,11 @@ TIMEOUT_SWIPL_S = 5  # el mismo límite que usará el backend (CONTRATO §4)
 CAMPOS_POR_TIPO = {"CARRERA": 3, "VOCACIONAL": 7, "TRAZA": 6, "CONTEXTO": 5, "FUENTE": 6}
 DIMENSIONES = {"meta", "formacion", "movilidad"}
 ESTADOS_CONTEXTO = {"coincide", "no_registrado", "sin_datos"}
-CARRERAS = {"ing_sistemas", "enfermeria", "administracion", "comunicacion_social", "diseno_grafico"}
-NOMBRES_CON_TILDE = ("Ingeniería de Sistemas", "Diseño Profesional Gráfico")
+CARRERAS = {c["id"] for c in json.loads(EVIDENCIAS.read_text(encoding="utf-8"))["carreras"]}
+NOMBRES_CON_TILDE = (
+    "Ingeniería de Sistemas e Informática",
+    "Educación Secundaria: Inglés y Francés",
+)
 
 
 @dataclass
@@ -146,99 +149,6 @@ def test_cobertura_coincide_con_numero_de_trazas(
         tipos = [t for c, t, *_ in evaluacion.trazas if c == carrera]
         assert tipos.count("interes") == int(ni)
         assert tipos.count("habilidad") == int(nh)
-
-
-# --- A2: catalogo.pl = fichas.md -------------------------------------------
-
-
-def _lista(celda: str) -> list[str]:
-    """Convierte '[a, b]' o 'a, b' en ['a', 'b'] sin espacios."""
-    return [parte.strip() for parte in celda.strip().strip("[]").split(",") if parte.strip()]
-
-
-def leer_fichas() -> tuple[dict[str, dict], dict[str, list[str]]]:
-    """Lee de fichas.md la tabla resumen, los nombres visibles y la tabla de fuentes."""
-    texto = FICHAS.read_text(encoding="utf-8")
-    nombres = dict(
-        re.findall(
-            r"\*\*Carrera \(id Prolog\):\*\* `(\w+)`.*?\n- \*\*Nombre visible:\*\* ([^\n(]+)",
-            texto,
-            flags=re.DOTALL,
-        )
-    )
-    resumen: dict[str, dict] = {}
-    fuentes: dict[str, list[str]] = {}
-    for linea in texto.splitlines():
-        celdas = [celda.strip() for celda in linea.strip().strip("|").split("|")]
-        if celdas[0] in CARRERAS and len(celdas) == 7:
-            resumen[celdas[0]] = {
-                "nombre": nombres[celdas[0]].strip(),
-                "perfil_interes": _lista(celdas[1]),
-                "perfil_habilidad": _lista(celdas[2]),
-                "metas": _lista(celdas[3]),
-                "rutas": _lista(celdas[4]),
-                "movilidad": _lista(celdas[5]),
-                "fuentes": _lista(celdas[6]),
-            }
-        elif celdas[0].startswith("src_") and len(celdas) == 4:
-            fuentes[celdas[0]] = celdas[1:]
-    return resumen, fuentes
-
-
-OBJETIVO_VOLCADO = (
-    "set_stream(user_output, encoding(utf8)),"
-    "forall(carrera(C), ("
-    " once(nombre_carrera(C, N)), perfil_interes(C, PI), perfil_habilidad(C, PH),"
-    " findall(M, relacion_meta(C, M), Ms), findall(R, ruta(C, R), Rs),"
-    " findall(Mo, soporta_movilidad(C, Mo), Mos), findall(F, fuente(C, F), Fs),"
-    " format('CAT|~w|~w|~w|~w|~w|~w|~w|~w~n', [C, N, PI, PH, Ms, Rs, Mos, Fs]))),"
-    "forall(fuente_doc(Id, T, U, Fe), format('DOC|~w|~w|~w|~w~n', [Id, T, U, Fe])),"
-    "cobertura_minima(Min), nivel_maximo(Max), format('PARAM|~w|~w~n', [Min, Max])"
-)
-
-
-def test_catalogo_coincide_con_fichas() -> None:
-    proceso = ejecutar_swipl([CATALOGO], OBJETIVO_VOLCADO)
-    assert proceso.returncode == 0 and proceso.stderr == b""
-    catalogo: dict[str, dict] = {}
-    documentos: dict[str, list[str]] = {}
-    parametros: list[str] = []
-    for linea in proceso.stdout.decode("utf-8").splitlines():
-        tipo, *campos = linea.split("|")
-        if tipo == "CAT":
-            carrera, nombre, pi, ph, metas, rutas, movilidad, fuentes = campos
-            catalogo[carrera] = {
-                "nombre": nombre,
-                "perfil_interes": _lista(pi),
-                "perfil_habilidad": _lista(ph),
-                "metas": _lista(metas),
-                "rutas": _lista(rutas),
-                "movilidad": _lista(movilidad),
-                "fuentes": _lista(fuentes),
-            }
-        elif tipo == "DOC":
-            documentos[campos[0]] = campos[1:]
-        elif tipo == "PARAM":
-            parametros = campos
-
-    resumen, fuentes_fichas = leer_fichas()
-    assert set(resumen) == CARRERAS
-    assert catalogo == resumen
-    assert documentos == fuentes_fichas
-    assert parametros == ["2", "4"]
-    for datos in catalogo.values():
-        pesos = [float(par.split("-")[1]) for par in datos["perfil_interes"]]
-        assert sum(pesos) == pytest.approx(1.0)
-        assert not {"extranjero", "indistinto"} & set(datos["movilidad"])
-
-
-def test_ing_sistemas_usa_pesos_d35() -> None:
-    resumen, _ = leer_fichas()
-    assert resumen["ing_sistemas"]["perfil_interes"] == [
-        "informatica-0.5",
-        "gestion-0.35",
-        "matematica-0.15",
-    ]
 
 
 # --- A3 y A4: desconocido, cobertura y hechos repetidos ----------------------
@@ -356,7 +266,8 @@ def test_hechos_intercalados_dan_la_misma_salida_que_agrupados(tmp_path: Path) -
     assert intercalada.lineas == agrupada_eval.lineas
     # Los repetidos (informatica, analisis_logico) no inflan la cobertura.
     _, _, _, ni, nh = intercalada.vocacional["ing_sistemas"]
-    assert (ni, nh) == ("3", "3")
+    # El perfil de Sistemas lleva analisis_logico y programacion_tecnica, no trabajo_equipo.
+    assert (ni, nh) == ("3", "2")
     assert len(estados_contexto(intercalada, "meta")) == 2 * len(CARRERAS)
 
 
@@ -382,6 +293,49 @@ def test_ranking_de_perfil_coincide_con_esperado(
     assert insuficientes == set(ESPERADO[perfil]["insuficientes"])
 
 
+def calcular_en_python(hechos: Path) -> dict[str, tuple[float, float, float, int, int]]:
+    """CONTRATO §4 calculado desde evidencias_uns.json, sin Prolog: oráculo independiente."""
+    niveles: dict[str, dict[str, int]] = {"interes": {}, "habilidad": {}}
+    patron = r"^(interes|habilidad)\(e1, (\w+), (\d)\)\."
+    for tipo, atomo, nivel in re.findall(patron, hechos.read_text(encoding="utf-8"), re.MULTILINE):
+        niveles[tipo][atomo] = int(nivel)
+    filas = {}
+    for carrera in json.loads(EVIDENCIAS.read_text(encoding="utf-8"))["carreras"]:
+        areas = [
+            (p, niveles["interes"][a])
+            for a, p in carrera["areas"].items()
+            if a in niveles["interes"]
+        ]
+        habs = [
+            niveles["habilidad"][h] for h in carrera["habilidades"] if h in niveles["habilidad"]
+        ]
+        if len(areas) < 2 or len(habs) < 2:
+            continue
+        interes = sum(p * v / 4 for p, v in areas) / sum(p for p, _ in areas)
+        habilidad = sum(habs) / (4 * len(habs))
+        filas[carrera["id"]] = (
+            interes,
+            habilidad,
+            (interes + habilidad) / 2,
+            len(areas),
+            len(habs),
+        )
+    return filas
+
+
+@pytest.mark.parametrize("perfil", PERFILES)
+def test_puntajes_de_prolog_coinciden_con_el_calculo_desde_el_json(
+    evaluaciones: dict[str, Evaluacion], perfil: str
+) -> None:
+    esperadas = calcular_en_python(DIR_PERFILES / f"{perfil}.pl")
+    obtenidas = evaluaciones[perfil].vocacional
+    assert set(obtenidas) == set(esperadas)
+    for carrera, (interes, habilidad, base, ni, nh) in esperadas.items():
+        *puntajes, ni_prolog, nh_prolog = obtenidas[carrera]
+        assert [float(p) for p in puntajes] == pytest.approx([interes, habilidad, base], abs=1e-4)
+        assert (int(ni_prolog), int(nh_prolog)) == (ni, nh), carrera
+
+
 # --- A6: contexto por dimensión (D32) ---------------------------------------
 
 
@@ -390,13 +344,14 @@ def test_contexto_coincide_y_no_registrado(evaluaciones: dict[str, Evaluacion]) 
     assert len(p1.contexto) == 3 * len(CARRERAS)
     metas = estados_contexto(p1, "meta")
     assert metas[("ing_sistemas", "innovar_tecnologia")] == "coincide"
-    assert metas[("diseno_grafico", "innovar_tecnologia")] == "coincide"
+    assert metas[("ing_mecanica", "innovar_tecnologia")] == "coincide"
     assert metas[("enfermeria", "innovar_tecnologia")] == "no_registrado"
     assert set(estados_contexto(p1, "formacion").values()) == {"coincide"}
     assert set(estados_contexto(p1, "movilidad").values()) == {"coincide"}
     formacion_p2 = estados_contexto(evaluaciones["p2"], "formacion")
-    assert formacion_p2[("comunicacion_social", "tecnica")] == "no_registrado"
-    assert formacion_p2[("enfermeria", "tecnica")] == "coincide"
+    # Las 19 carreras UNS solo registran la formación universitaria (D138).
+    assert set(formacion_p2) == {(carrera, "tecnica") for carrera in CARRERAS}
+    assert set(formacion_p2.values()) == {"sin_datos"}
 
 
 def test_contexto_sin_datos_si_ninguna_carrera_lo_registra(
@@ -454,8 +409,8 @@ def test_movilidad_indistinto_coincide_y_muestra_indistinto(
 def test_varias_metas_producen_una_linea_cada_una(evaluaciones: dict[str, Evaluacion]) -> None:
     metas = estados_contexto(evaluaciones["p6"], "meta")
     assert len(metas) == 2 * len(CARRERAS)
-    assert metas[("administracion", "emprender")] == "coincide"
-    assert metas[("ing_sistemas", "emprender")] == "no_registrado"
+    assert metas[("ing_agronoma", "emprender")] == "coincide"
+    assert metas[("ing_mecanica", "emprender")] == "no_registrado"
     assert metas[("ing_sistemas", "innovar_tecnologia")] == "coincide"
 
 

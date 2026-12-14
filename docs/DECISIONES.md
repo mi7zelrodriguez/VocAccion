@@ -43,3 +43,9 @@ Resumen de las decisiones que dan forma al sistema. La lista completa, con fecha
 
 - **D119** · Locks universales con hashes generados por `uv pip compile` desde `requirements*.txt`, instalados con `pip --require-hashes` en el arranque y en la CI. Motivo: una instalación limpia da siempre las mismas versiones en Windows y Linux.
 - **D120** · `app.js`, `api.js` y `dom.js` se prueban en CI con Vitest y jsdom, sin red, contra respuestas de ejemplo generadas desde el backend (D122). Motivo: el comportamiento del frontend (errores, reintentos, reinicio, resultados) queda vigilado sin navegador real.
+
+## Catálogo UNS (T15b)
+
+- **D136** · `evidencias_uns.json` es la fuente del catálogo; `scripts/generar_catalogo.py` genera `catalogo.pl` y un test falla si difieren. Motivo: una sola fuente, con cita de cada dato.
+- **D137** · Con 19 carreras, el mensaje nombra como máximo 3 y el resumen muestra 5 y «Ver las demás»; el JSON de resultados no cambia. Motivo: que la respuesta se pueda leer.
+- **D138** · Si ninguna carrera cubre la formación elegida, se avisa «sin datos», igual que con metas y movilidad. Motivo: no comparar en silencio con un dato que nadie cubre.

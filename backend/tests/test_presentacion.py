@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 
 from backend.app.graph.presentacion import presentar
+from backend.app.prolog_runner import PrologRunner
 from backend.app.templates import (
     NOTA_HABILIDAD_MAYOR,
     NOTA_INTERES_MAYOR,
@@ -191,10 +192,19 @@ def test_sin_aviso_si_alguna_carrera_tiene_datos() -> None:
     assert resultado["avisos"] == []
 
 
-def test_formacion_sin_datos_no_genera_aviso() -> None:
+def test_formacion_que_ninguna_carrera_cubre_genera_aviso() -> None:
+    """D138 (T15b): el catálogo UNS solo registra la formación universitaria."""
     contexto = _contexto_todas("formacion", "tecnica", "sin_datos")
     resultado = presentar(crudo([vocacional("a", 0.5, 0.5, 0.5)], contexto=contexto))
-    assert resultado["avisos"] == []
+    assert resultado["avisos"] == [aviso_sin_datos("formacion", "tecnica")]
+    assert "«técnica»" in resultado["avisos"][0]
+
+
+@pytest.mark.parametrize(("formacion", "con_aviso"), [("tecnica", True), ("universitaria", False)])
+async def test_aviso_de_formacion_con_el_catalogo_real(formacion: str, con_aviso: bool) -> None:
+    creencias = {"intereses": {"informatica": 4}, "formacion": formacion}
+    resultado = presentar(await PrologRunner().evaluar(creencias))
+    assert (aviso_sin_datos("formacion", formacion) in resultado["avisos"]) is con_aviso
 
 
 def test_sin_nucleo_avisa_por_que_y_que_puede_reiniciar() -> None:

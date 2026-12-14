@@ -128,7 +128,13 @@ Si cambia la forma de las respuestas de la API, `pytest` falla en `test_fixtures
 .\.venv\Scripts\python.exe scripts\verificar_fuentes.py --generar-fichas  # regenera docs\catalogo\fichas_uns.md desde el JSON
 ```
 
-Termina con código 0 si todo cuadra y lista las evidencias «visuales» (currículos escaneados, a revisar a ojo con `--imagen ID --paginas N`). `fuentes_pdf\` está ignorada por git: los PDF no se suben. Si una descarga falla tras reintentar, el script escribe `fuentes_pdf\pendientes.html` con el enlace de cada PDF y el nombre con el que guardarlo; no escribe fuera de `fuentes_pdf\` (salvo `--generar-fichas`). Las opciones con ID (`--descargar`, `--buscar`, `--extraer`, `--imagen`) solo aceptan ids de `fuentes` del JSON. Si cambias el JSON, regenera las fichas; si no, `pytest` falla en `test_evidencias.py`. La CI no ejecuta este script (necesita red): córrelo a mano antes de T15b y cuando cambie el JSON; si el portal de la UNS retira o cambia un PDF, fallará sin que cambie el repo.
+Termina con código 0 si todo cuadra y lista las evidencias «visuales» (currículos escaneados, a revisar a ojo con `--imagen ID --paginas N`). `fuentes_pdf\` está ignorada por git: los PDF no se suben. Si una descarga falla tras reintentar, el script escribe `fuentes_pdf\pendientes.html` con el enlace de cada PDF y el nombre con el que guardarlo; no escribe fuera de `fuentes_pdf\` (salvo `--generar-fichas`). Las opciones con ID (`--descargar`, `--buscar`, `--extraer`, `--imagen`) solo aceptan ids de `fuentes` del JSON. Si cambias el JSON, regenera las fichas; si no, `pytest` falla en `test_evidencias.py`. La CI no ejecuta este script (necesita red): córrelo a mano cuando cambie el JSON; si el portal de la UNS retira o cambia un PDF, fallará sin que cambie el repo.
+
+`prolog\catalogo.pl` también sale del JSON (no se edita a mano; `pytest` falla si difieren):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\generar_catalogo.py
+```
 
 ### Dependencias y lockfiles
 
@@ -176,7 +182,8 @@ docs/           arquitectura, contrato, decisiones y catálogo
 Mediciones y lista completa en [docs/EVALUACION.md](docs/EVALUACION.md).
 
 - Navegadores: solo probado en Chromium (Edge de escritorio y móvil emulado). Sin probar en Firefox ni Safari.
-- El catálogo tiene 5 carreras.
+- El catálogo tiene las 19 carreras de pregrado de la UNS, todas universitarias y en el Perú.
+- Con 19 carreras y los mismos 6 intereses y 6 habilidades, los empates son frecuentes (humanidades, docencia y salud se parecen): el resumen marca «empate» y conviene mirar el detalle.
 - Sin Gemini (`off`), la interpretación del texto es léxica: acierta 11 de 20 frases de referencia y no entiende la negación en contexto. Las opciones en pantalla son la vía fiable.
 - Empates: con dos pares empatados por separado (A–B y C–D), la pantalla uniría C al primer grupo.
 - En navegadores sin `::details-content`, «Cómo lo pensé» se abre sin transición.
@@ -192,7 +199,6 @@ Mediciones y lista completa en [docs/EVALUACION.md](docs/EVALUACION.md).
 
 Hoja de ruta completa en [docs/PLAN.md](docs/PLAN.md) (sección «Hoja de ruta v1.1+»).
 
-- **T15b:** integración del catálogo UNS (19 carreras con fuentes verificadas en T15) en Prolog, átomos, fichas, perfiles y la interfaz.
 - **T14 (rendimiento) y T16 (búsqueda web solo para el contexto):** aplazados sin fecha (D129).
 - **T17:** Docker y más navegadores.
 

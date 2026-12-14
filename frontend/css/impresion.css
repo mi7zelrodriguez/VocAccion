@@ -55,6 +55,7 @@
   .correccion,
   .resultados-mensaje,
   .falla,
+  .ver-demas,
   .otras-carreras .boton {
     display: none !important;
   }

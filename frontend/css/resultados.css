@@ -146,6 +146,10 @@
   border-top: var(--borde) solid var(--linea);
 }
 
+.ver-demas {
+  margin: -0.75rem 0 1.5rem;
+}
+
 .fila-nombre {
   flex: 1 1 11rem;
   font-weight: 700;

@@ -122,6 +122,18 @@
   font-weight: 600;
 }
 
+.carreras-plegable summary {
+  cursor: pointer;
+}
+
+.carreras-plegable summary h2 {
+  display: inline;
+}
+
+.carreras-plegable[open] .lista-carreras {
+  margin-top: 0.5rem;
+}
+
 .lista-carreras {
   display: grid;
   gap: 0.3rem;

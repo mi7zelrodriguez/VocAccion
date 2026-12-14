@@ -125,8 +125,8 @@ async def test_pasos_de_resultados(tmp_path: Path) -> None:
     assert cuerpo["accion"] == "MOSTRAR_RESULTADOS"
     assert agentes(cuerpo)[-4:] == ["Integrador", "Prolog", "Presentación", "Redactor"]
     assert "evaluación final" in cuerpo["pasos"][-4]["texto"]
-    assert "Evaluó las 5 carreras" in cuerpo["pasos"][-3]["texto"]
-    assert "1 con núcleo vocacional y 4 sin información" in cuerpo["pasos"][-2]["texto"]
+    assert "Evaluó las 19 carreras" in cuerpo["pasos"][-3]["texto"]
+    assert "4 con núcleo vocacional y 15 sin información" in cuerpo["pasos"][-2]["texto"]
 
 
 async def test_pasos_con_prolog_caido_no_afirman_lo_que_no_paso(tmp_path: Path) -> None:

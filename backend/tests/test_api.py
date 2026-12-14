@@ -13,6 +13,7 @@ import pytest
 from fastapi import FastAPI
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
+from backend.app import atomos
 from backend.app.main import crear_app
 from backend.app.prolog_runner import PrologRunner
 from backend.app.puertos import Dependencias
@@ -56,8 +57,14 @@ CHIPS_A2 = (
     "movilidad:peru",
     "continuar",
 )
-BASE_A1 = 0.7229
-OTRAS_CARRERAS = {"enfermeria", "administracion", "comunicacion_social", "diseno_grafico"}
+# Núcleo de A1 con el catálogo UNS: carreras con 2 o más de las habilidades dichas.
+NUCLEO_A1 = [
+    ("ing_sistemas", 0.7875),
+    ("edu_sec_matematica_fisica", 0.7688),
+    ("ing_mecanica", 0.6875),
+    ("ing_agronoma", 0.4375),
+]
+OTRAS_CARRERAS = set(atomos.CARRERAS) - {carrera for carrera, _ in NUCLEO_A1}
 CHIPS_INTERESES = [
     "interes:matematica",
     "interes:informatica",
@@ -122,7 +129,7 @@ async def test_crear_sesion_empieza_en_bienvenida(settings: Settings) -> None:
         assert all(chip["texto"] for chip in cuerpo["chips"])
         # Bienvenida breve (ronda 2 de T05): el aviso de datos personales va en la interfaz.
         assert len(cuerpo["mensaje"].splitlines()) <= LINEAS_BIENVENIDA
-        assert "5 carreras" in cuerpo["mensaje"]
+        assert "19 carreras" in cuerpo["mensaje"]
         assert [paso["agente"] for paso in cuerpo["pasos"]] == ["Entrada", "Integrador", "Redactor"]
         assert cuerpo["progreso"] == {"fase": "BIENVENIDA", "paso": 0, "total": 4}
         estado = (await cliente.get(f"/sesion/{cuerpo['session_id']}")).json()
@@ -130,11 +137,11 @@ async def test_crear_sesion_empieza_en_bienvenida(settings: Settings) -> None:
 
 
 def comprobar_resultados_a1(cuerpo: dict[str, Any]) -> None:
-    """ing_sistemas en el núcleo con base 0.7229 y las otras 4 en insuficientes."""
+    """Sistemas primero con base 0.7875; las 15 sin evidencia suficiente en insuficientes."""
     assert cuerpo["accion"] == "MOSTRAR_RESULTADOS"
     resultados = cuerpo["resultados"]
     assert set(resultados) == {"nucleo", "contexto", "fuentes", "insuficientes", "avisos"}
-    assert [(i["carrera"], i["base"]) for i in resultados["nucleo"]] == [("ing_sistemas", BASE_A1)]
+    assert [(i["carrera"], i["base"]) for i in resultados["nucleo"]] == NUCLEO_A1
     assert {item["carrera"] for item in resultados["insuficientes"]} == OTRAS_CARRERAS
     assert resultados["nucleo"][0]["nota"] is None  # los null anidados se conservan
     assert "Ingeniería de Sistemas" in cuerpo["mensaje"]
@@ -475,7 +482,7 @@ async def enviar_chips(
     return cuerpo
 
 
-async def test_pantalla_completa_evalua_las_cinco_carreras(settings: Settings) -> None:
+async def test_pantalla_completa_evalua_todas_las_carreras(settings: Settings) -> None:
     """A3 y A7: flujo por HTTP solo con chips y la pantalla."""
     async with abrir_cliente(settings) as cliente:
         session_id = await crear_sesion(cliente)
@@ -486,7 +493,7 @@ async def test_pantalla_completa_evalua_las_cinco_carreras(settings: Settings) -
         cuerpo = await enviar_chips(cliente, session_id, ("continuar",))
     assert cuerpo["accion"] == "MOSTRAR_RESULTADOS"
     assert cuerpo["resultados"]["insuficientes"] == []
-    assert len(cuerpo["resultados"]["nucleo"]) == 5
+    assert len(cuerpo["resultados"]["nucleo"]) == 19
     assert cuerpo["ia_estado"] == "off"
 
 

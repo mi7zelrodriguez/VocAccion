@@ -1,5 +1,5 @@
 {
-  "_nota": "6 perfiles ficticios (T10). `mensajes`: lo que escribe el estudiante en cada fase. `creencias_esperadas`: solo lo que los mensajes afirman (escala: encanta=4, gusta=3, más o menos=2, un poco=1, no gusta=0; muy bien=4, bien=3, regular=2, me cuesta=1, nunca lo probé=desconocido). Las áreas no listadas valen 0 y las habilidades no listadas, desconocido (como en prolog/tests/perfiles). `disenado_para` es la intención de diseño: la carrera esperada NO se escribe aquí, la calcula Prolog sobre `creencias_esperadas` (scripts/evaluar_perfiles.py).",
+  "_nota": "6 perfiles ficticios (T10). `mensajes`: lo que escribe el estudiante en cada fase. `creencias_esperadas`: solo lo que los mensajes afirman (escala: encanta=4, gusta=3, más o menos=2, un poco=1, no gusta=0; muy bien=4, bien=3, regular=2, me cuesta=1, nunca lo probé=desconocido). Las áreas no listadas valen 0 y las habilidades no listadas, desconocido (como en prolog/tests/perfiles). `disenado_para` es la intención de diseño: la carrera esperada NO se escribe aquí, la calcula Prolog sobre `creencias_esperadas` (scripts/evaluar_perfiles.py). T15b (catálogo UNS): mismos mensajes y creencias; `disenado_para` pasa de Administración a Derecho y Ciencias Políticas (negocios), de Diseño gráfico a Comunicación Social (diseno) y queda en Sistemas (mixto). La carrera vale si queda en el grupo empatado de arriba.",
   "perfiles": [
     {
       "id": "sistemas",
@@ -32,7 +32,7 @@
     },
     {
       "id": "negocios",
-      "disenado_para": ["administracion"],
+      "disenado_para": ["derecho_ciencias_politicas"],
       "mensajes": {
         "INTERESES": [
           "Me apasionan los negocios y organizar eventos",
@@ -116,7 +116,7 @@
     },
     {
       "id": "diseno",
-      "disenado_para": ["diseno_grafico"],
+      "disenado_para": ["comunicacion_social"],
       "mensajes": {
         "INTERESES": [
           "Me encanta dibujar y diseñar",
@@ -144,7 +144,7 @@
     },
     {
       "id": "mixto",
-      "disenado_para": ["ing_sistemas", "administracion"],
+      "disenado_para": ["ing_sistemas"],
       "mensajes": {
         "INTERESES": [
           "Me gusta la tecnología y me gustan los negocios"

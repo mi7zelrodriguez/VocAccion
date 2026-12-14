@@ -2,6 +2,8 @@
 
 Cada cifra indica el comando que la produjo y la fecha.
 
+> **Catálogo.** Las mediciones anteriores a la sección «T15b» (frases aparte) se hicieron con el catálogo de 5 carreras de v1.0: sus carreras esperadas, puntajes y latencias no valen para el catálogo UNS de 19.
+
 ## Método
 
 - **Entorno:** Windows 11, Python 3.13, SWI-Prolog local, rama `t10-evaluacion-cierre`, proceso único en la misma máquina (sin red entre cliente y servidor).
@@ -234,3 +236,56 @@ Comentario libre: La persona pudo cambiar los datos y obtener un resultado coher
 | Seguridad | Cumplido | `test_seguridad.py`, `validator.py`, `prolog_runner.py` (temporal con uuid); `git grep shell=True -- backend/app scripts` sin resultados |
 | Privacidad | **Parcial** | Aviso en `frontend/index.html`, TTL y `DELETE /sesion` (`test_ttl`, `test_privacidad`). **Pendiente:** consultar con el docente qué exige la Ley 29733 |
 | Documentación | Cumplido | `README.md`, `docs/grafo.md`, `docs/DECISIONES.md`, `docs/CONTRATO.md` (T10 no cambia el contrato), «Limitaciones» de este documento |
+
+## T15b — Catálogo UNS integrado (19 carreras)
+
+### Latencia en `off`, antes y después (2026-12-14, `python scripts/medir_latencia.py --modo off --n 30`)
+
+«Antes» es `main` (5 carreras) y «después» la rama `t15b-catalogo-integracion` (19). Las dos tandas se midieron en la misma máquina; la segunda, una detrás de otra (`main` en una copia de trabajo temporal).
+
+| Tanda | Catálogo | `/mensaje` p50 ms | `/mensaje` p95 ms | `swipl` p50 ms |
+|---|---|---|---|---|
+| 1, antes | 5 | 243.2 | 513.6 | 226.9 |
+| 1, después | 19 | 204.4 | 406.2 | 189.9 |
+| 2, antes | 5 | 202.7 | 395.7 | 187.4 |
+| 2, después | 19 | 208.6 | 423.1 | 197.4 |
+
+La diferencia entre tandas (hasta 40 ms en `swipl` con el mismo código) es mayor que la del catálogo. En la tanda pareada, 19 carreras cuestan unos 10 ms más por proceso `swipl` (p50) y 6 ms por turno.
+
+### Empates arriba por perfil (2026-12-14)
+
+«Arriba» es la primera carrera más las que siguen encadenadas con diferencia ≤ 0.05 (CONTRATO §6). Calculado desde `evidencias_uns.json` con las creencias de cada perfil; los 7 de Prolog coinciden con `prolog/tests/esperado.json`.
+
+| Perfil | Primera carrera | Base | Empatadas arriba | Con puntaje | Insuficientes |
+|---|---|---|---|---|---|
+| p1 | ing_sistemas | 0.8500 | 1 | 12 | 7 |
+| p2 | medicina_humana | 0.7083 | 5 | 19 | 0 |
+| p3 | derecho_ciencias_politicas | 0.8125 | 13 | 13 | 6 |
+| p4 | edu_sec_ingles_frances | 0.8625 | 4 | 4 | 15 |
+| p5 | comunicacion_social | 0.6250 | 4 | 8 | 11 |
+| p6 | ing_sistemas | 0.5875 | 1 | 7 | 12 |
+| p7 | ing_sistemas | 0.7563 | 1 | 14 | 5 |
+| sistemas | ing_sistemas | 0.7875 | 1 | 12 | 7 |
+| negocios | ing_civil | 0.7375 | 13 | 13 | 6 |
+| comunicacion | edu_sec_ingles_frances | 0.9000 | 3 | 4 | 15 |
+| salud | medicina_humana | 0.7500 | 18 | 19 | 0 |
+| diseno | comunicacion_social | 0.5375 | 1 | 8 | 11 |
+| mixto | ing_sistemas | 0.6333 | 1 | 19 | 0 |
+
+El empate es encadenado: con puntajes muy juntos, `salud` une 18 de 19 carreras aunque la primera y la última difieran bastante más de 0.05.
+
+### Perfiles de conversación (2026-12-14, `python scripts/evaluar_perfiles.py --modo off`)
+
+Mensajes y creencias esperadas sin cambios. La carrera buscada pasa de Administración a Derecho y Ciencias Políticas (`negocios`), de Diseño gráfico a Comunicación Social (`diseno`, la única con `arte_diseno`) y queda en Sistemas (`mixto`). Con las creencias esperadas, Prolog deja las 6 arriba.
+
+De punta a punta: precisión de extracción 48/53 (91 %), la misma que en v1.0; **top 1 5/6**. Falla `negocios`: el respaldo léxico lee «Explico bien mis ideas» como `creatividad` en lugar de `comunicacion_oral` (error que ya tenía en v1.0) y con 19 carreras eso lleva a `ing_agroindustrial` al primer puesto. No se cambian mensajes ni extractor para ocultarlo.
+
+Como 6 perfiles no cubren 19 carreras, `test_cada_carrera_queda_arriba_con_su_perfil_ideal` prueba cada una con sus áreas y habilidades al máximo.
+
+### Limitaciones nuevas
+
+- Ninguna carrera tiene `arte_diseno` como área principal (solo Comunicación Social, con peso 0.2): quien busca diseño recibe puntajes bajos.
+- Todas las carreras son universitarias: quien pide formación técnica recibe el aviso de «sin datos» (D138).
+- Con pocos datos quedan muchas carreras en «sin información suficiente», porque 19 perfiles piden combinaciones distintas.
+- Live no se ha medido con el catálogo UNS.
+- Guardia del redactor: las palabras sueltas de los nombres de carrera escritas en minúsculas («considera energía», «considera física») pasan. Riesgo aceptado: el ranking y los números los pinta siempre el frontend desde Prolog.

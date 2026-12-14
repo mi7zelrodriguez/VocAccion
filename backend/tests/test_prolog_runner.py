@@ -1,6 +1,7 @@
 """Tests de `prolog_runner`: validación previa, ejecución real de swipl, fallos y timeout."""
 
 import ctypes
+import json
 import sys
 import time
 from pathlib import Path
@@ -34,7 +35,9 @@ CREENCIAS_P1: dict[str, Any] = {
     "formacion": "universitaria",
     "movilidad": "peru",
 }
-RANKING_P1 = ["ing_sistemas", "enfermeria", "administracion", "comunicacion_social"]
+RANKING_P1 = json.loads(
+    (Path(__file__).parents[2] / "prolog" / "tests" / "esperado.json").read_text(encoding="utf-8")
+)["p1"]["ranking"]
 TIMEOUT_CORTO_S = 1.0
 MARGEN_TIMEOUT_S = 4.0
 STILL_ACTIVE = 259
@@ -117,9 +120,14 @@ async def test_dato_invalido_se_rechaza_antes_de_escribir(
 
 async def test_evaluar_p1_da_el_ranking_esperado_y_borra_el_temporal(tmp_path: Path) -> None:
     resultado = await PrologRunner(dir_temporal=tmp_path).evaluar(CREENCIAS_P1)
-    assert len(resultado["carreras"]) == 5
+    assert len(resultado["carreras"]) == 19
+    nombres = {c["carrera"]: c["nombre"] for c in resultado["carreras"]}
     ranking = [
-        fila["carrera"] for fila in sorted(resultado["vocacional"], key=lambda fila: -fila["base"])
+        fila["carrera"]
+        for fila in sorted(
+            resultado["vocacional"],
+            key=lambda fila: (-fila["base"], nombres[fila["carrera"]]),
+        )
     ]
     assert ranking == RANKING_P1
     assert all(traza["valor"] != "desconocido" for traza in resultado["trazas"])
@@ -134,7 +142,7 @@ async def test_evaluar_p1_da_el_ranking_esperado_y_borra_el_temporal(tmp_path: P
 
 async def test_evaluar_sin_creencias_lista_las_carreras(tmp_path: Path) -> None:
     resultado = await PrologRunner(dir_temporal=tmp_path).evaluar({})
-    assert len(resultado["carreras"]) == 5
+    assert len(resultado["carreras"]) == 19
     assert resultado["vocacional"] == []
 
 

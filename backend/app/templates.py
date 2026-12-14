@@ -85,7 +85,7 @@ FALTA_TEXTO = {"intereses": "tus intereses", "habilidades": "tus habilidades"}
 
 
 def aviso_sin_datos(dimension: str, valor: str) -> str:
-    """Aviso de una meta o movilidad que ninguna carrera respalda con fuentes (D26, D27)."""
+    """Aviso de meta, formación o movilidad que ninguna carrera respalda (D26, D27, D138)."""
     nombre = NOMBRE_POR_DIMENSION.get(dimension, {}).get(valor, valor).lower()
     return f"No tengo información respaldada sobre «{nombre}», así que no la uso para comparar."
 
@@ -335,6 +335,16 @@ def _confirmacion(creencias: dict[str, Any]) -> str:
     )
 
 
+def _enumerar(carreras: Sequence[Mapping[str, Any]]) -> str:
+    """«A y B» o «A, B y C»; con tres y algún nombre que lleva coma o «y», separa con «;»."""
+    marcas = [marcador(TIPO_CARRERA, item["carrera"]) for item in carreras]
+    if len(marcas) < MAX_CARRERAS_MENSAJE:
+        return " y ".join(marcas)
+    compuestos = any("," in item["nombre"] or " y " in item["nombre"] for item in carreras)
+    separador, ultimo = ("; ", "; y ") if compuestos else (", ", " y ")
+    return separador.join(marcas[:-1]) + ultimo + marcas[-1]
+
+
 def _resultados(resultados: dict[str, Any] | None) -> str:
     if resultados is None:
         return TEXTO_FALLO_PROLOG
@@ -349,13 +359,9 @@ def _resultados(resultados: dict[str, Any] | None) -> str:
         )
         inicio = "Tu carrera más cercana" if len(primeras) == 1 else "Tus carreras más cercanas"
         texto = f"{inicio}: {lista}."
-        empatadas = [
-            marcador(TIPO_CARRERA, item["carrera"])
-            for item in primeras
-            if "empate" in item["etiquetas"]
-        ]
+        empatadas = [item for item in primeras if "empate" in item["etiquetas"]]
         if empatadas:
-            texto += f" Hay un empate entre {' y '.join(empatadas)}."
+            texto += f" Hay un empate entre {_enumerar(empatadas)}."
     return f"{texto} El contexto va aparte y no cambia el puntaje."
 
 

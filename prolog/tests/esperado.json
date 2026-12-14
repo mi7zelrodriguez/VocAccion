@@ -1,30 +1,176 @@
 {
   "p1": {
-    "ranking": ["ing_sistemas", "enfermeria", "administracion", "comunicacion_social"],
-    "insuficientes": ["diseno_grafico"]
+    "ranking": [
+      "ing_sistemas",
+      "ing_mecanica",
+      "edu_sec_matematica_fisica",
+      "ing_civil",
+      "ing_agronoma",
+      "biologia_acuicultura",
+      "derecho_ciencias_politicas",
+      "edu_primaria",
+      "edu_sec_filosofia_psicologia",
+      "edu_sec_historia_geografia",
+      "enfermeria",
+      "medicina_humana"
+    ],
+    "insuficientes": [
+      "ing_energia",
+      "ing_agroindustrial",
+      "biotecnologia",
+      "edu_inicial",
+      "edu_sec_lengua_literatura",
+      "edu_sec_ingles_frances",
+      "comunicacion_social"
+    ]
   },
   "p2": {
-    "ranking": ["enfermeria", "administracion"],
-    "insuficientes": ["ing_sistemas", "comunicacion_social", "diseno_grafico"]
+    "ranking": [
+      "medicina_humana",
+      "biologia_acuicultura",
+      "enfermeria",
+      "biotecnologia",
+      "ing_agronoma",
+      "edu_sec_historia_geografia",
+      "ing_energia",
+      "edu_sec_ingles_frances",
+      "ing_agroindustrial",
+      "ing_mecanica",
+      "edu_sec_filosofia_psicologia",
+      "edu_sec_lengua_literatura",
+      "edu_primaria",
+      "ing_civil",
+      "edu_sec_matematica_fisica",
+      "comunicacion_social",
+      "edu_inicial",
+      "derecho_ciencias_politicas",
+      "ing_sistemas"
+    ],
+    "insuficientes": []
   },
   "p3": {
-    "ranking": ["administracion", "comunicacion_social", "enfermeria", "diseno_grafico"],
-    "insuficientes": ["ing_sistemas"]
+    "ranking": [
+      "derecho_ciencias_politicas",
+      "edu_inicial",
+      "edu_primaria",
+      "edu_sec_filosofia_psicologia",
+      "edu_sec_lengua_literatura",
+      "edu_sec_ingles_frances",
+      "edu_sec_historia_geografia",
+      "comunicacion_social",
+      "ing_civil",
+      "ing_agronoma",
+      "enfermeria",
+      "biologia_acuicultura",
+      "medicina_humana"
+    ],
+    "insuficientes": [
+      "ing_energia",
+      "ing_agroindustrial",
+      "ing_sistemas",
+      "ing_mecanica",
+      "biotecnologia",
+      "edu_sec_matematica_fisica"
+    ]
   },
   "p4": {
-    "ranking": ["comunicacion_social", "diseno_grafico", "administracion"],
-    "insuficientes": ["ing_sistemas", "enfermeria"]
+    "ranking": [
+      "edu_sec_ingles_frances",
+      "edu_sec_lengua_literatura",
+      "comunicacion_social",
+      "edu_inicial"
+    ],
+    "insuficientes": [
+      "ing_energia",
+      "ing_agroindustrial",
+      "ing_civil",
+      "ing_sistemas",
+      "ing_agronoma",
+      "ing_mecanica",
+      "enfermeria",
+      "biologia_acuicultura",
+      "biotecnologia",
+      "medicina_humana",
+      "edu_primaria",
+      "edu_sec_matematica_fisica",
+      "edu_sec_historia_geografia",
+      "edu_sec_filosofia_psicologia",
+      "derecho_ciencias_politicas"
+    ]
   },
   "p5": {
-    "ranking": ["diseno_grafico", "comunicacion_social", "administracion"],
-    "insuficientes": ["ing_sistemas", "enfermeria"]
+    "ranking": [
+      "comunicacion_social",
+      "edu_sec_ingles_frances",
+      "edu_sec_lengua_literatura",
+      "edu_inicial",
+      "biotecnologia",
+      "ing_agroindustrial",
+      "ing_energia",
+      "ing_agronoma"
+    ],
+    "insuficientes": [
+      "ing_civil",
+      "ing_sistemas",
+      "ing_mecanica",
+      "enfermeria",
+      "biologia_acuicultura",
+      "medicina_humana",
+      "edu_primaria",
+      "edu_sec_matematica_fisica",
+      "edu_sec_historia_geografia",
+      "edu_sec_filosofia_psicologia",
+      "derecho_ciencias_politicas"
+    ]
   },
   "p6": {
-    "ranking": ["diseno_grafico", "comunicacion_social", "ing_sistemas"],
-    "insuficientes": ["enfermeria", "administracion"]
+    "ranking": [
+      "ing_sistemas",
+      "edu_sec_matematica_fisica",
+      "ing_mecanica",
+      "biotecnologia",
+      "ing_agroindustrial",
+      "ing_energia",
+      "ing_agronoma"
+    ],
+    "insuficientes": [
+      "ing_civil",
+      "enfermeria",
+      "biologia_acuicultura",
+      "medicina_humana",
+      "edu_inicial",
+      "edu_primaria",
+      "edu_sec_lengua_literatura",
+      "edu_sec_historia_geografia",
+      "edu_sec_filosofia_psicologia",
+      "edu_sec_ingles_frances",
+      "comunicacion_social",
+      "derecho_ciencias_politicas"
+    ]
   },
   "p7": {
-    "ranking": ["ing_sistemas", "administracion", "diseno_grafico", "enfermeria"],
-    "insuficientes": ["comunicacion_social"]
+    "ranking": [
+      "ing_sistemas",
+      "derecho_ciencias_politicas",
+      "ing_civil",
+      "ing_agroindustrial",
+      "ing_energia",
+      "edu_primaria",
+      "ing_agronoma",
+      "ing_mecanica",
+      "biologia_acuicultura",
+      "biotecnologia",
+      "edu_sec_filosofia_psicologia",
+      "edu_sec_historia_geografia",
+      "enfermeria",
+      "medicina_humana"
+    ],
+    "insuficientes": [
+      "edu_inicial",
+      "edu_sec_lengua_literatura",
+      "edu_sec_matematica_fisica",
+      "edu_sec_ingles_frances",
+      "comunicacion_social"
+    ]
   }
 }

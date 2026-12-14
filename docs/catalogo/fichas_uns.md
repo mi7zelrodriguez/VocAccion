@@ -1,6 +1,6 @@
 # Catálogo UNS — fichas (T15)
 
-**Generado por `python scripts/verificar_fuentes.py --generar-fichas` desde `docs/catalogo/evidencias_uns.json`; no editar a mano.** Vigente desde T15b; hasta entonces la aplicación usa `docs/catalogo/fichas.md`.
+**Generado por `python scripts/verificar_fuentes.py --generar-fichas` desde `docs/catalogo/evidencias_uns.json`; no editar a mano.** Es el catálogo que usa la aplicación (`prolog/catalogo.pl` se genera del mismo JSON, T15b).
 
 Pesos y habilidades: criterio del equipo respaldado por la fuente (D31); las fuentes no publican pesos. `PDF p. N` es la página del archivo PDF, contada desde 1. `texto`: cita comprobada por el script; `visual`: PDF escaneado, revisado a ojo.
 

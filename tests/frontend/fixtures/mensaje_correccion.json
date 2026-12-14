@@ -1,6 +1,6 @@
 {
   "accion": "MOSTRAR_RESULTADOS",
-  "mensaje": "Actualicé: Arte y diseño (mucho). Tus carreras más cercanas: Ingeniería de Sistemas (72 de 100); Ciencias de la Comunicación (32 de 100); Enfermería (31 de 100). Hay un empate entre Ciencias de la Comunicación y Enfermería. El contexto va aparte y no cambia el puntaje.",
+  "mensaje": "Actualicé: Arte y diseño (mucho). Tus carreras más cercanas: Ingeniería de Sistemas e Informática (79 de 100); Ingeniería Mecánica (69 de 100); Educación Secundaria: Matemática, Computación y Física (66 de 100). Hay un empate entre Ingeniería Mecánica y Educación Secundaria: Matemática, Computación y Física. El contexto va aparte y no cambia el puntaje.",
   "chips": [],
   "progreso": {
     "fase": "RESULTADOS",
@@ -19,7 +19,7 @@
     },
     {
       "agente": "Agente de intereses",
-      "texto": "Consulté a Prolog: con esto, 5 de 5 carreras tienen evidencia suficiente."
+      "texto": "Consulté a Prolog: con esto, 19 de 19 carreras tienen evidencia suficiente."
     },
     {
       "agente": "Integrador",
@@ -27,11 +27,11 @@
     },
     {
       "agente": "Prolog",
-      "texto": "Evaluó las 5 carreras del catálogo con tus datos."
+      "texto": "Evaluó las 19 carreras del catálogo con tus datos."
     },
     {
       "agente": "Presentación",
-      "texto": "Ordené por puntaje: 4 con núcleo vocacional y 1 sin información suficiente. Marqué un empate."
+      "texto": "Ordené por puntaje: 12 con núcleo vocacional y 7 sin información suficiente. Marqué un empate."
     },
     {
       "agente": "Redactor",
@@ -42,13 +42,13 @@
     "nucleo": [
       {
         "carrera": "ing_sistemas",
-        "nombre": "Ingeniería de Sistemas",
-        "interes": 0.6125,
-        "habilidad": 0.8333,
-        "base": 0.7229,
+        "nombre": "Ingeniería de Sistemas e Informática",
+        "interes": 0.7,
+        "habilidad": 0.875,
+        "base": 0.7875,
         "cobertura": {
           "i": 3,
-          "h": 3
+          "h": 2
         },
         "etiquetas": [],
         "nota": null,
@@ -57,19 +57,114 @@
             "tipo": "interes",
             "atomo": "informatica",
             "valor": 4,
-            "peso": 0.5
+            "peso": 0.55
           },
           {
             "tipo": "interes",
             "atomo": "gestion",
             "valor": 0,
-            "peso": 0.35
+            "peso": 0.25
           },
           {
             "tipo": "interes",
             "atomo": "matematica",
             "valor": 3,
-            "peso": 0.15
+            "peso": 0.2
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "programacion_tecnica",
+            "valor": 3,
+            "peso": null
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "analisis_logico",
+            "valor": 4,
+            "peso": null
+          }
+        ]
+      },
+      {
+        "carrera": "ing_mecanica",
+        "nombre": "Ingeniería Mecánica",
+        "interes": 0.5,
+        "habilidad": 0.875,
+        "base": 0.6875,
+        "cobertura": {
+          "i": 3,
+          "h": 2
+        },
+        "etiquetas": [
+          "empate",
+          "desacuerdo"
+        ],
+        "nota": "Muestras en práctica más de lo que hoy te interesa.",
+        "trazas": [
+          {
+            "tipo": "interes",
+            "atomo": "matematica",
+            "valor": 3,
+            "peso": 0.4
+          },
+          {
+            "tipo": "interes",
+            "atomo": "ciencias_naturales",
+            "valor": 0,
+            "peso": 0.4
+          },
+          {
+            "tipo": "interes",
+            "atomo": "informatica",
+            "valor": 4,
+            "peso": 0.2
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "analisis_logico",
+            "valor": 4,
+            "peso": null
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "programacion_tecnica",
+            "valor": 3,
+            "peso": null
+          }
+        ]
+      },
+      {
+        "carrera": "edu_sec_matematica_fisica",
+        "nombre": "Educación Secundaria: Matemática, Computación y Física",
+        "interes": 0.6625,
+        "habilidad": 0.6667,
+        "base": 0.6646,
+        "cobertura": {
+          "i": 3,
+          "h": 3
+        },
+        "etiquetas": [
+          "empate"
+        ],
+        "nota": null,
+        "trazas": [
+          {
+            "tipo": "interes",
+            "atomo": "matematica",
+            "valor": 3,
+            "peso": 0.55
+          },
+          {
+            "tipo": "interes",
+            "atomo": "informatica",
+            "valor": 4,
+            "peso": 0.25
+          },
+          {
+            "tipo": "interes",
+            "atomo": "ciencias_naturales",
+            "valor": 0,
+            "peso": 0.2
           },
           {
             "tipo": "habilidad",
@@ -85,18 +180,18 @@
           },
           {
             "tipo": "habilidad",
-            "atomo": "trabajo_equipo",
-            "valor": 3,
+            "atomo": "comunicacion_oral",
+            "valor": 1,
             "peso": null
           }
         ]
       },
       {
-        "carrera": "comunicacion_social",
-        "nombre": "Ciencias de la Comunicación",
-        "interes": 0.15,
-        "habilidad": 0.5,
-        "base": 0.325,
+        "carrera": "ing_civil",
+        "nombre": "Ingeniería Civil",
+        "interes": 0.3,
+        "habilidad": 0.625,
+        "base": 0.4625,
         "cobertura": {
           "i": 3,
           "h": 2
@@ -109,26 +204,68 @@
         "trazas": [
           {
             "tipo": "interes",
-            "atomo": "comunicacion",
-            "valor": 0,
-            "peso": 0.65
+            "atomo": "matematica",
+            "valor": 3,
+            "peso": 0.4
           },
           {
             "tipo": "interes",
             "atomo": "gestion",
             "valor": 0,
-            "peso": 0.2
+            "peso": 0.3
           },
           {
             "tipo": "interes",
-            "atomo": "arte_diseno",
+            "atomo": "ciencias_naturales",
+            "valor": 0,
+            "peso": 0.3
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "analisis_logico",
             "valor": 4,
-            "peso": 0.15
+            "peso": null
           },
           {
             "tipo": "habilidad",
             "atomo": "comunicacion_oral",
             "valor": 1,
+            "peso": null
+          }
+        ]
+      },
+      {
+        "carrera": "ing_agronoma",
+        "nombre": "Ingeniería Agrónoma",
+        "interes": 0.0,
+        "habilidad": 0.875,
+        "base": 0.4375,
+        "cobertura": {
+          "i": 2,
+          "h": 2
+        },
+        "etiquetas": [
+          "empate",
+          "desacuerdo"
+        ],
+        "nota": "Muestras en práctica más de lo que hoy te interesa.",
+        "trazas": [
+          {
+            "tipo": "interes",
+            "atomo": "ciencias_naturales",
+            "valor": 0,
+            "peso": 0.6
+          },
+          {
+            "tipo": "interes",
+            "atomo": "gestion",
+            "valor": 0,
+            "peso": 0.4
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "analisis_logico",
+            "valor": 4,
             "peso": null
           },
           {
@@ -140,8 +277,8 @@
         ]
       },
       {
-        "carrera": "enfermeria",
-        "nombre": "Enfermería",
+        "carrera": "biologia_acuicultura",
+        "nombre": "Biología en Acuicultura",
         "interes": 0.0,
         "habilidad": 0.625,
         "base": 0.3125,
@@ -159,13 +296,97 @@
             "tipo": "interes",
             "atomo": "ciencias_naturales",
             "valor": 0,
-            "peso": 0.8
+            "peso": 0.7
           },
+          {
+            "tipo": "interes",
+            "atomo": "gestion",
+            "valor": 0,
+            "peso": 0.3
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "analisis_logico",
+            "valor": 4,
+            "peso": null
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "comunicacion_oral",
+            "valor": 1,
+            "peso": null
+          }
+        ]
+      },
+      {
+        "carrera": "derecho_ciencias_politicas",
+        "nombre": "Derecho y Ciencias Políticas",
+        "interes": 0.0,
+        "habilidad": 0.625,
+        "base": 0.3125,
+        "cobertura": {
+          "i": 2,
+          "h": 2
+        },
+        "etiquetas": [
+          "empate",
+          "desacuerdo"
+        ],
+        "nota": "Muestras en práctica más de lo que hoy te interesa.",
+        "trazas": [
           {
             "tipo": "interes",
             "atomo": "comunicacion",
             "valor": 0,
-            "peso": 0.2
+            "peso": 0.5
+          },
+          {
+            "tipo": "interes",
+            "atomo": "gestion",
+            "valor": 0,
+            "peso": 0.5
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "analisis_logico",
+            "valor": 4,
+            "peso": null
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "comunicacion_oral",
+            "valor": 1,
+            "peso": null
+          }
+        ]
+      },
+      {
+        "carrera": "edu_primaria",
+        "nombre": "Educación Primaria",
+        "interes": 0.0,
+        "habilidad": 0.625,
+        "base": 0.3125,
+        "cobertura": {
+          "i": 2,
+          "h": 2
+        },
+        "etiquetas": [
+          "empate",
+          "desacuerdo"
+        ],
+        "nota": "Muestras en práctica más de lo que hoy te interesa.",
+        "trazas": [
+          {
+            "tipo": "interes",
+            "atomo": "comunicacion",
+            "valor": 0,
+            "peso": 0.6
+          },
+          {
+            "tipo": "interes",
+            "atomo": "gestion",
+            "valor": 0,
+            "peso": 0.4
           },
           {
             "tipo": "habilidad",
@@ -182,11 +403,53 @@
         ]
       },
       {
-        "carrera": "administracion",
-        "nombre": "Administración",
-        "interes": 0.1125,
-        "habilidad": 0.5,
-        "base": 0.3063,
+        "carrera": "edu_sec_filosofia_psicologia",
+        "nombre": "Educación Secundaria: Filosofía, Psicología y Ciencias Sociales",
+        "interes": 0.0,
+        "habilidad": 0.625,
+        "base": 0.3125,
+        "cobertura": {
+          "i": 2,
+          "h": 2
+        },
+        "etiquetas": [
+          "empate",
+          "desacuerdo"
+        ],
+        "nota": "Muestras en práctica más de lo que hoy te interesa.",
+        "trazas": [
+          {
+            "tipo": "interes",
+            "atomo": "comunicacion",
+            "valor": 0,
+            "peso": 0.7
+          },
+          {
+            "tipo": "interes",
+            "atomo": "gestion",
+            "valor": 0,
+            "peso": 0.3
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "analisis_logico",
+            "valor": 4,
+            "peso": null
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "comunicacion_oral",
+            "valor": 1,
+            "peso": null
+          }
+        ]
+      },
+      {
+        "carrera": "edu_sec_historia_geografia",
+        "nombre": "Educación Secundaria: Historia, Geografía y Ciencias Sociales",
+        "interes": 0.0,
+        "habilidad": 0.625,
+        "base": 0.3125,
         "cobertura": {
           "i": 3,
           "h": 2
@@ -199,15 +462,63 @@
         "trazas": [
           {
             "tipo": "interes",
-            "atomo": "gestion",
+            "atomo": "comunicacion",
             "valor": 0,
-            "peso": 0.7
+            "peso": 0.5
           },
           {
             "tipo": "interes",
-            "atomo": "matematica",
-            "valor": 3,
-            "peso": 0.15
+            "atomo": "gestion",
+            "valor": 0,
+            "peso": 0.3
+          },
+          {
+            "tipo": "interes",
+            "atomo": "ciencias_naturales",
+            "valor": 0,
+            "peso": 0.2
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "analisis_logico",
+            "valor": 4,
+            "peso": null
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "comunicacion_oral",
+            "valor": 1,
+            "peso": null
+          }
+        ]
+      },
+      {
+        "carrera": "enfermeria",
+        "nombre": "Enfermería",
+        "interes": 0.0,
+        "habilidad": 0.625,
+        "base": 0.3125,
+        "cobertura": {
+          "i": 3,
+          "h": 2
+        },
+        "etiquetas": [
+          "empate",
+          "desacuerdo"
+        ],
+        "nota": "Muestras en práctica más de lo que hoy te interesa.",
+        "trazas": [
+          {
+            "tipo": "interes",
+            "atomo": "ciencias_naturales",
+            "valor": 0,
+            "peso": 0.6
+          },
+          {
+            "tipo": "interes",
+            "atomo": "gestion",
+            "valor": 0,
+            "peso": 0.25
           },
           {
             "tipo": "interes",
@@ -217,8 +528,50 @@
           },
           {
             "tipo": "habilidad",
-            "atomo": "trabajo_equipo",
-            "valor": 3,
+            "atomo": "comunicacion_oral",
+            "valor": 1,
+            "peso": null
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "analisis_logico",
+            "valor": 4,
+            "peso": null
+          }
+        ]
+      },
+      {
+        "carrera": "medicina_humana",
+        "nombre": "Medicina Humana",
+        "interes": 0.0,
+        "habilidad": 0.625,
+        "base": 0.3125,
+        "cobertura": {
+          "i": 2,
+          "h": 2
+        },
+        "etiquetas": [
+          "empate",
+          "desacuerdo"
+        ],
+        "nota": "Muestras en práctica más de lo que hoy te interesa.",
+        "trazas": [
+          {
+            "tipo": "interes",
+            "atomo": "ciencias_naturales",
+            "valor": 0,
+            "peso": 0.75
+          },
+          {
+            "tipo": "interes",
+            "atomo": "gestion",
+            "valor": 0,
+            "peso": 0.25
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "analisis_logico",
+            "valor": 4,
             "peso": null
           },
           {
@@ -232,6 +585,60 @@
     ],
     "contexto": [
       {
+        "carrera": "ing_energia",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_energia",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_energia",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_agroindustrial",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_agroindustrial",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_agroindustrial",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_civil",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "no_registrado"
+      },
+      {
+        "carrera": "ing_civil",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_civil",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
         "carrera": "ing_sistemas",
         "dimension": "meta",
         "valor": "innovar_tecnologia",
@@ -245,6 +652,42 @@
       },
       {
         "carrera": "ing_sistemas",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_agronoma",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_agronoma",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_agronoma",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_mecanica",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_mecanica",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_mecanica",
         "dimension": "movilidad",
         "valor": "peru",
         "estado": "coincide"
@@ -268,19 +711,181 @@
         "estado": "coincide"
       },
       {
-        "carrera": "administracion",
+        "carrera": "biologia_acuicultura",
         "dimension": "meta",
         "valor": "innovar_tecnologia",
         "estado": "no_registrado"
       },
       {
-        "carrera": "administracion",
+        "carrera": "biologia_acuicultura",
         "dimension": "formacion",
         "valor": "universitaria",
         "estado": "coincide"
       },
       {
-        "carrera": "administracion",
+        "carrera": "biologia_acuicultura",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "biotecnologia",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "biotecnologia",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "biotecnologia",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "medicina_humana",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "no_registrado"
+      },
+      {
+        "carrera": "medicina_humana",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "medicina_humana",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_inicial",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "no_registrado"
+      },
+      {
+        "carrera": "edu_inicial",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_inicial",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_primaria",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "no_registrado"
+      },
+      {
+        "carrera": "edu_primaria",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_primaria",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_sec_lengua_literatura",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "no_registrado"
+      },
+      {
+        "carrera": "edu_sec_lengua_literatura",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_sec_lengua_literatura",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_sec_matematica_fisica",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "no_registrado"
+      },
+      {
+        "carrera": "edu_sec_matematica_fisica",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_sec_matematica_fisica",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_sec_historia_geografia",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "no_registrado"
+      },
+      {
+        "carrera": "edu_sec_historia_geografia",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_sec_historia_geografia",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_sec_filosofia_psicologia",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "no_registrado"
+      },
+      {
+        "carrera": "edu_sec_filosofia_psicologia",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_sec_filosofia_psicologia",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_sec_ingles_frances",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "no_registrado"
+      },
+      {
+        "carrera": "edu_sec_ingles_frances",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "edu_sec_ingles_frances",
         "dimension": "movilidad",
         "valor": "peru",
         "estado": "coincide"
@@ -304,19 +909,19 @@
         "estado": "coincide"
       },
       {
-        "carrera": "diseno_grafico",
+        "carrera": "derecho_ciencias_politicas",
         "dimension": "meta",
         "valor": "innovar_tecnologia",
-        "estado": "coincide"
+        "estado": "no_registrado"
       },
       {
-        "carrera": "diseno_grafico",
+        "carrera": "derecho_ciencias_politicas",
         "dimension": "formacion",
         "valor": "universitaria",
         "estado": "coincide"
       },
       {
-        "carrera": "diseno_grafico",
+        "carrera": "derecho_ciencias_politicas",
         "dimension": "movilidad",
         "valor": "peru",
         "estado": "coincide"
@@ -324,73 +929,209 @@
     ],
     "fuentes": [
       {
-        "carrera": "ing_sistemas",
-        "id": "src_ing_sistemas_1",
-        "titulo": "ULADECH Católica - Proyecto educativo de la Escuela Profesional de Ingeniería de Sistemas v006",
-        "url": "https://www.uladech.edu.pe/wp-content/uploads/2023/04/proyecto_educativo_escuela_sistemas.pdf",
-        "fecha": "2026-12-09"
+        "carrera": "ing_energia",
+        "id": "src_energia",
+        "titulo": "UNS - Currículo de la Escuela Profesional de Ingeniería en Energía (2025)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/29d5c06c03338e9c2a38c124f2966fdc.pdf",
+        "fecha": "2026-12-13"
+      },
+      {
+        "carrera": "ing_agroindustrial",
+        "id": "src_agroindustrial",
+        "titulo": "UNS - Currículo por competencias de la Escuela Profesional de Ingeniería Agroindustrial (2018)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/491-2018-CU-R-UNS-2018.pdf",
+        "fecha": "2026-12-13"
+      },
+      {
+        "carrera": "ing_civil",
+        "id": "src_civil",
+        "titulo": "UNS - Currículo de la Escuela Profesional de Ingeniería Civil (2025)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/9ee437f1994417fb3201d997612e05d3.pdf",
+        "fecha": "2026-12-13"
       },
       {
         "carrera": "ing_sistemas",
-        "id": "src_ing_sistemas_2",
-        "titulo": "Minedu CNOF - Programa de estudio Desarrollo de soluciones de tecnologías de la información",
-        "url": "https://cdn.www.gob.pe/uploads/document/file/6314589/5550391-programa-de-estudio-de-desarrollo-de-sistemas-de-informacion.pdf?v=1786381600",
-        "fecha": "2026-12-09"
+        "id": "src_sistemas",
+        "titulo": "UNS - Currículo de la Escuela Profesional de Ingeniería de Sistemas e Informática (2025)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/fb3d4de3e28c7ec997303e8d15832e09.pdf",
+        "fecha": "2026-12-13"
+      },
+      {
+        "carrera": "ing_agronoma",
+        "id": "src_agronoma",
+        "titulo": "UNS - Plan curricular de la Escuela Profesional de Ingeniería Agrónoma (2025)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/c8cb097d17be547db455cb2a18585d7d.pdf",
+        "fecha": "2026-12-13"
+      },
+      {
+        "carrera": "ing_mecanica",
+        "id": "src_mecanica",
+        "titulo": "UNS - Plan curricular de la Escuela Profesional de Ingeniería Mecánica (2025)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/e5ea85008d063f93b0e4216f8503add8.pdf",
+        "fecha": "2026-12-13"
       },
       {
         "carrera": "enfermeria",
-        "id": "src_enfermeria_1",
-        "titulo": "ULADECH Católica - Plan de estudios de la Escuela Profesional de Enfermería v006",
-        "url": "https://www.uladech.edu.pe/wp-content/uploads/2023/08/plan_estudios_escuela_enfermeria.pdf",
-        "fecha": "2026-12-09"
+        "id": "src_enfermeria",
+        "titulo": "UNS - Currículo del programa de estudio de Enfermería (2025)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/8287a076d3a6728ffdc7549f101d56a0.pdf",
+        "fecha": "2026-12-13"
       },
       {
-        "carrera": "enfermeria",
-        "id": "src_enfermeria_2",
-        "titulo": "Minedu CNOF - Programa de estudios Enfermería técnica",
-        "url": "https://cdn.www.gob.pe/uploads/document/file/6784707/5877945-catalogo-de-enfermeria-tecnica.pdf?v=1723756074",
-        "fecha": "2026-12-09"
+        "carrera": "biologia_acuicultura",
+        "id": "src_acuicultura",
+        "titulo": "UNS - Currículo de la Escuela Profesional de Biología en Acuicultura (2025)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/4c487c268a40e84b6d19506c24990962.pdf",
+        "fecha": "2026-12-13"
       },
       {
-        "carrera": "administracion",
-        "id": "src_administracion_1",
-        "titulo": "ULADECH Católica - Proyecto educativo de la Escuela Profesional de Administración v006",
-        "url": "https://www.uladech.edu.pe/wp-content/uploads/2023/04/proyecto_educativo_escuela_administracion.pdf",
-        "fecha": "2026-12-09"
+        "carrera": "biotecnologia",
+        "id": "src_biotecnologia",
+        "titulo": "UNS - Currículo del programa de estudios de Biotecnología (2025)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/b5f3c87d5a80eb99b7203240d18c3eac.pdf",
+        "fecha": "2026-12-13"
       },
       {
-        "carrera": "administracion",
-        "id": "src_administracion_2",
-        "titulo": "Minedu CNOF - Programa de estudios Gestión administrativa",
-        "url": "https://cdn.www.gob.pe/uploads/document/file/6790743/5881960-catalogo-de-gestion-administrativa.pdf?v=1723840864",
-        "fecha": "2026-12-09"
+        "carrera": "medicina_humana",
+        "id": "src_medicina",
+        "titulo": "UNS - Plan curricular del programa de estudios de Medicina Humana (2025)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/f2b813b788efad9ac843e65238b94726.pdf",
+        "fecha": "2026-12-13"
+      },
+      {
+        "carrera": "edu_inicial",
+        "id": "src_inicial",
+        "titulo": "UNS - Currículo de la Escuela Profesional de Educación Inicial (2025)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/6e2a59d23bb40fe8df4973e4c4d9a49c.pdf",
+        "fecha": "2026-12-13"
+      },
+      {
+        "carrera": "edu_primaria",
+        "id": "src_primaria",
+        "titulo": "UNS - Currículo del programa de estudios de Educación Primaria (2025)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/0df740f996e3cec2964aba3593fa4cd0.pdf",
+        "fecha": "2026-12-13"
+      },
+      {
+        "carrera": "edu_sec_lengua_literatura",
+        "id": "src_secundaria",
+        "titulo": "UNS - Currículo basado en competencias de la Escuela Profesional de Educación Secundaria (2018)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/548-2018-CU-R-UNS-2018.pdf",
+        "fecha": "2026-12-13"
+      },
+      {
+        "carrera": "edu_sec_matematica_fisica",
+        "id": "src_secundaria",
+        "titulo": "UNS - Currículo basado en competencias de la Escuela Profesional de Educación Secundaria (2018)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/548-2018-CU-R-UNS-2018.pdf",
+        "fecha": "2026-12-13"
+      },
+      {
+        "carrera": "edu_sec_historia_geografia",
+        "id": "src_sec_historia",
+        "titulo": "UNS - Plan curricular del programa de estudios de Educación Secundaria: especialidad Historia, Geografía y Ciencias Sociales (2025)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/69e2e538c0222a9bc7767e170e2ac7ee.pdf",
+        "fecha": "2026-12-13"
+      },
+      {
+        "carrera": "edu_sec_filosofia_psicologia",
+        "id": "src_secundaria",
+        "titulo": "UNS - Currículo basado en competencias de la Escuela Profesional de Educación Secundaria (2018)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/548-2018-CU-R-UNS-2018.pdf",
+        "fecha": "2026-12-13"
+      },
+      {
+        "carrera": "edu_sec_ingles_frances",
+        "id": "src_sec_ingles",
+        "titulo": "UNS - Currículo basado en competencias de la especialidad de Idiomas: Inglés-Francés (2018)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/656-2018-CU-R-UNS-2018.pdf",
+        "fecha": "2026-12-13"
       },
       {
         "carrera": "comunicacion_social",
-        "id": "src_comunicacion_social_1",
-        "titulo": "Plan de estudios del Programa Académico de Ciencias de la Comunicación P08 2021 (UNICA)",
-        "url": "https://www.unica.edu.pe/cctya/info/estudios/2021/P08%20-%20Plan%202021.pdf",
-        "fecha": "2026-12-09"
+        "id": "src_comunicacion",
+        "titulo": "UNS - Currículo de la Escuela Profesional de Comunicación Social (2018)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/608-2018-CU-R-UNS-2018.pdf",
+        "fecha": "2026-12-13"
       },
       {
-        "carrera": "diseno_grafico",
-        "id": "src_diseno_grafico_1",
-        "titulo": "UTP - Diseño Profesional Gráfico, página de la carrera",
-        "url": "https://utp.edu.pe/pregrado/facultad-de-comunicaciones/diseno-profesional-grafico",
-        "fecha": "2026-12-09"
-      },
-      {
-        "carrera": "diseno_grafico",
-        "id": "src_diseno_grafico_2",
-        "titulo": "Minedu CNOF - Programa de estudios Diseño Gráfico",
-        "url": "https://cdn.www.gob.pe/uploads/document/file/6785558/5878446-catalogo-de-diseno-grafico.pdf?v=1723762032",
-        "fecha": "2026-12-09"
+        "carrera": "derecho_ciencias_politicas",
+        "id": "src_derecho",
+        "titulo": "UNS - Currículo de la Escuela Profesional de Derecho y Ciencias Políticas (2025)",
+        "url": "https://www.uns.edu.pe/transparencia/recursos/137b65adbbbc2beb48b63aeac04eb479.pdf",
+        "fecha": "2026-12-13"
       }
     ],
     "insuficientes": [
       {
-        "carrera": "diseno_grafico",
-        "nombre": "Diseño Profesional Gráfico",
+        "carrera": "ing_energia",
+        "nombre": "Ingeniería en Energía",
+        "cobertura": {
+          "i": 3,
+          "h": 1
+        },
+        "falta": [
+          "habilidades"
+        ]
+      },
+      {
+        "carrera": "ing_agroindustrial",
+        "nombre": "Ingeniería Agroindustrial",
+        "cobertura": {
+          "i": 3,
+          "h": 1
+        },
+        "falta": [
+          "habilidades"
+        ]
+      },
+      {
+        "carrera": "biotecnologia",
+        "nombre": "Biotecnología",
+        "cobertura": {
+          "i": 2,
+          "h": 1
+        },
+        "falta": [
+          "habilidades"
+        ]
+      },
+      {
+        "carrera": "edu_inicial",
+        "nombre": "Educación Inicial",
+        "cobertura": {
+          "i": 2,
+          "h": 1
+        },
+        "falta": [
+          "habilidades"
+        ]
+      },
+      {
+        "carrera": "edu_sec_lengua_literatura",
+        "nombre": "Educación Secundaria: Lengua y Literatura",
+        "cobertura": {
+          "i": 2,
+          "h": 1
+        },
+        "falta": [
+          "habilidades"
+        ]
+      },
+      {
+        "carrera": "edu_sec_ingles_frances",
+        "nombre": "Educación Secundaria: Inglés y Francés",
+        "cobertura": {
+          "i": 2,
+          "h": 1
+        },
+        "falta": [
+          "habilidades"
+        ]
+      },
+      {
+        "carrera": "comunicacion_social",
+        "nombre": "Comunicación Social",
         "cobertura": {
           "i": 3,
           "h": 1

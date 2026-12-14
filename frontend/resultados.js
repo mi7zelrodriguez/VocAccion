@@ -19,6 +19,8 @@ const TEXTO_FALTA = { intereses: "tus intereses", habilidades: "tus habilidades"
 const TEXTO_CAMBIAR_DATOS = "Cambiar mis datos";
 // Duración total del dibujo de los hilos del resumen (coincide con styles.css).
 const DURACION_UNION_MS = 540;
+// T15b (D137): carreras a la vista en el resumen; las demás, tras «Ver las demás».
+const MAX_CARRERAS_RESUMEN = 5;
 
 const puntaje = (valor) => Math.round(valor * PORCENTAJE);
 const tieneEmpate = (item) => item.etiquetas.includes(ETIQUETA_EMPATE);
@@ -102,19 +104,45 @@ function ganadoras(grupo) {
   return lista;
 }
 
-function filasRestantes(restantes, verDetalle) {
+/** Filas bajo las ganadoras; desde `aLaVista` quedan ocultas hasta pulsar «Ver las demás». */
+function filasRestantes(restantes, verDetalle, aLaVista) {
   if (restantes.length === 0) return null;
   const lista = crear("ul", { clase: "otras-carreras", atributos: { "aria-label": "Otras carreras del núcleo" } });
-  for (const item of restantes) {
+  for (const [posicion, item] of restantes.entries()) {
     const partes = [
       crear("span", { clase: "fila-nombre", texto: item.nombre }),
       crear("span", { clase: "fila-puntaje", texto: `puntaje ${puntaje(item.base)} de 100` }),
     ];
     if (tieneEmpate(item)) partes.push(crear("span", { clase: "marca-empate", texto: "empate" }));
     partes.push(botonDetalle(() => verDetalle(item.carrera), `Ver el detalle de ${item.nombre}`));
-    lista.append(crear("li", { clase: "fila-carrera" }, partes));
+    const fila = crear("li", { clase: "fila-carrera" }, partes);
+    if (posicion >= aLaVista) {
+      fila.classList.add("fila-plegada");
+      fila.hidden = true;
+    }
+    lista.append(fila);
   }
   return lista;
+}
+
+/** Muestra las filas ocultas y desaparece; el foco pasa a la primera carrera mostrada. */
+function botonDemas(lista) {
+  const ocultas = lista ? [...lista.querySelectorAll(".fila-plegada")] : [];
+  if (ocultas.length === 0) return null;
+  const boton = crear("button", {
+    clase: "boton boton-secundario ver-demas",
+    texto: `Ver las demás (${ocultas.length})`,
+    atributos: { type: "button" },
+  });
+  boton.addEventListener("click", () => {
+    for (const fila of ocultas) {
+      fila.classList.remove("fila-plegada");
+      fila.hidden = false;
+    }
+    boton.remove();
+    enfocar(ocultas[0].querySelector("button"));
+  });
+  return boton;
 }
 
 function textoInsuficientes(n) {
@@ -148,11 +176,13 @@ function vistaResumen(resultados, etiquetas, verDetalle, alCambiar) {
   const nucleo = resultados.nucleo;
   const titulo = crear("h2", { clase: "vista-titulo", atributos: { tabindex: "-1" } });
   const partes = [];
+  // Las 5 primeras tal como llegan: un empate grande no las amplía (D137).
+  const grupo = nucleo.length ? grupoInicial(nucleo) : [];
+  const destacadas = grupo.slice(0, MAX_CARRERAS_RESUMEN);
   if (nucleo.length === 0) {
     titulo.textContent = "Todavía no hay un núcleo vocacional";
     partes.push(titulo);
   } else {
-    const grupo = grupoInicial(nucleo);
     partes.push(
       crear("div", { clase: "columnas" }, [
         columna("gusto", "●", "Te gusta", nombresDeTrazas(grupo, TIPO_INTERES, etiquetas.areas)),
@@ -161,10 +191,13 @@ function vistaResumen(resultados, etiquetas, verDetalle, alCambiar) {
       union(),
     );
     titulo.textContent = "Tus dos hilos se juntan en";
-    partes.push(titulo, ganadoras(grupo), filasRestantes(nucleo.slice(grupo.length), verDetalle));
+    const filas = filasRestantes(
+      nucleo.slice(destacadas.length), verDetalle, MAX_CARRERAS_RESUMEN - destacadas.length,
+    );
+    partes.push(titulo, ganadoras(destacadas), filas, botonDemas(filas));
   }
   partes.push(
-    avisosYNotas(resultados, nucleo.length ? grupoInicial(nucleo) : []),
+    avisosYNotas(resultados, destacadas),
     textoInsuficientes(resultados.insuficientes.length),
     crear("p", { clase: "resumen-guia", texto: "Esto es una guía para explorar, no una respuesta definitiva." }),
     acciones(...[botonCambiar(alCambiar), botonDetalle(() => verDetalle(null)), botonImprimir()].filter(Boolean)),
@@ -289,17 +322,24 @@ function vistaDetalle(resultados, etiquetas, volver, prefijo) {
   return { vista, titulo };
 }
 
-// Al imprimir (botón o Ctrl+P) salen resumen y detalle con los desplegables abiertos.
+// Al imprimir (botón o Ctrl+P) salen resumen y detalle con los desplegables abiertos y todas
+// las carreras del resumen.
 let abiertosParaImprimir = [];
+let plegadasParaImprimir = [];
 window.addEventListener("beforeprint", () => {
   document.body.classList.add("imprimiendo");
   abiertosParaImprimir = [...document.querySelectorAll(".vista-detalle details:not([open])")];
   for (const desplegable of abiertosParaImprimir) desplegable.open = true;
+  plegadasParaImprimir = [...document.querySelectorAll(".fila-plegada")];
+  for (const fila of plegadasParaImprimir) fila.hidden = false;
 });
 window.addEventListener("afterprint", () => {
   document.body.classList.remove("imprimiendo");
   for (const desplegable of abiertosParaImprimir) desplegable.open = false;
   abiertosParaImprimir = [];
+  // Las que se mostraron con «Ver las demás» ya no llevan la clase y no vuelven a ocultarse.
+  for (const fila of plegadasParaImprimir) fila.hidden = fila.classList.contains("fila-plegada");
+  plegadasParaImprimir = [];
 });
 
 /** Pinta los resultados en `contenedor`: el resumen primero; el dibujo de los hilos, una sola

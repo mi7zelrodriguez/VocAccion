@@ -202,12 +202,14 @@ INICIO_DE_ORACION = '.!?¿¡:\n«"(—–-'
 # Segunda capa: carreras universitarias comunes en Perú (T11, ≥ 80), fragmentos de regex sobre
 # texto normalizado (minúsculas, sin tildes), como palabra completa, con plurales y formas de
 # profesión. Una coincidencia se rechaza salvo que el mismo texto esté en la plantilla (p. ej.
-# «biología» en los ejemplos de ciencias naturales). Las 5 del catálogo van por `atomos` y
+# «biología» en los ejemplos de ciencias naturales). Las del catálogo van además por `atomos` y
 # `ALIAS_CARRERAS`; las áreas y actividades de las plantillas («química», «finanzas») no están.
 CARRERAS_COMUNES = (
     r"medicina(?: humana)?",
     r"medic[oa]s?",
-    r"derecho",
+    # «derecho» suelta solo se perdona como palabra corriente («tu derecho», «el derecho de»…).
+    r"(?<!tienes )(?<!tiene )(?<!tienen )(?<!tengo )(?<!todo )(?<!tu )"
+    r"derecho(?! a\b)(?!(?<=el derecho) de\b)",
     r"abogad[oa]s?",
     r"psicologia",
     r"psicolog[oa]s?",
@@ -272,7 +274,6 @@ CARRERAS_COMUNES = (
     r"electronica",
     r"electricistas?",
     r"mecanica",
-    r"civil",
     r"industrial",
     r"mineria",
     r"metalurgia",
@@ -326,7 +327,17 @@ CARRERAS_COMUNES = (
     r"aviacion",
     r"pilotos?",
     r"marina mercante",
+    # Salieron del catálogo en T15b (D132).
+    r"administracion",
+    r"administrador(?:a|es|as)?",
+    r"admin",
+    r"diseno grafico",
+    r"diseno profesional",
+    r"disenador(?:a|es|as)?",
 )
+# Palabras corrientes que además nombran carreras del catálogo («estado civil», «etapa inicial»).
+# Solo cuentan como carrera con mayúscula inicial fuera del inicio de oración (T15b).
+NOMBRES_AMBIGUOS = ("civil", "comunicacion", "derecho", "inicial", "primaria")
 # Universidades e institutos peruanos más conocidos (y algunos extranjeros), con sus siglas, en
 # texto normalizado. «unica» no está porque coincide con «única»: la sigla en mayúsculas la
 # rechaza el control de siglas.
@@ -392,25 +403,39 @@ INSTITUCIONES = (
     r"cambridge",
     r"mit",
 )
-# Nombres alternativos de las 5 carreras del catálogo (fragmentos de regex sobre texto
+# Nombres alternativos de las carreras del catálogo (fragmentos de regex sobre texto
 # normalizado, al inicio de palabra). Se rechazan si la carrera no está en los datos de la acción,
-# salvo que el mismo texto esté en la plantilla (p. ej. el área «Comunicación»).
+# salvo que el mismo texto esté en la plantilla. Las formas sueltas ambiguas van aparte
+# (`NOMBRES_AMBIGUOS`).
 ALIAS_CARRERAS: dict[str, tuple[str, ...]] = {
+    "ing_energia": (r"ingenier(?:ia|o|a)s? (?:en|de) energia",),
+    "ing_agroindustrial": (r"ingenier(?:ia|o|a)s? agroindustrial\w*",),
+    "ing_civil": (r"ingenier(?:ia|o|a)s? civil\w*",),
     "ing_sistemas": (
-        r"ingenier[oa]s? de sistemas",
+        r"ingenier(?:ia|o|a)s? (?:de )?sistemas",
         r"ing\.? de sistemas",
         r"sistemas e informatica",
         r"sistemas\b",
     ),
+    "ing_agronoma": (r"ingenier(?:ia|o|a)s? agronom[oa]s?", r"agronom\w*"),
+    "ing_mecanica": (r"ingenier(?:ia|o|a)s? mecanic[oa]s?",),
     "enfermeria": (r"enfermer\w*",),
-    "administracion": (r"administracion\b", r"administrador\w*", r"admin\b"),
+    "biologia_acuicultura": (r"biologia en acuicultura", r"acuicultura\b"),
+    "biotecnologia": (r"biotecnolog\w*",),
+    "medicina_humana": (r"medicina humana",),
+    "edu_inicial": (r"educacion inicial",),
+    "edu_primaria": (r"educacion primaria",),
+    "edu_sec_lengua_literatura": (r"lengua y literatura",),
+    "edu_sec_matematica_fisica": (r"matematica, computacion y fisica",),
+    "edu_sec_historia_geografia": (r"historia, geografia",),
+    "edu_sec_filosofia_psicologia": (r"filosofia, psicologia",),
+    "edu_sec_ingles_frances": (r"ingles y frances",),
     "comunicacion_social": (
         r"comunicacion social",
         r"ciencias de la comunicacion",
         r"comunicador\w*",
-        r"comunicacion\b",
     ),
-    "diseno_grafico": (r"diseno grafico", r"diseno profesional", r"disenador\w*"),
+    "derecho_ciencias_politicas": (r"derecho y ciencias politicas",),
 }
 # Numerales en palabras, también compuestos (veinti…, dieci…, …cientos, mil, millón).
 NUMERALES_EN_PALABRAS = (
