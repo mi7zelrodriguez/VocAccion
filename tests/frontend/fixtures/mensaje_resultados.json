@@ -1,0 +1,404 @@
+{
+  "accion": "MOSTRAR_RESULTADOS",
+  "mensaje": "Tus carreras más cercanas: Ingeniería de Sistemas (72 de 100); Enfermería (31 de 100); Administración (31 de 100). Hay un empate entre Enfermería y Administración. El contexto va aparte y no cambia el puntaje.",
+  "chips": [],
+  "progreso": {
+    "fase": "RESULTADOS",
+    "paso": 4,
+    "total": 4
+  },
+  "ia_estado": "off",
+  "pasos": [
+    {
+      "agente": "Entrada",
+      "texto": "Recibí tu mensaje y lo limpié antes de analizarlo."
+    },
+    {
+      "agente": "Agente de metas y contexto",
+      "texto": "Analicé tu mensaje. Entendí: Innovar en tecnología, Universitaria, En el Perú."
+    },
+    {
+      "agente": "Agente de metas y contexto",
+      "texto": "Consulté a Prolog: 5 de 5 carreras tienen datos de contexto."
+    },
+    {
+      "agente": "Integrador",
+      "texto": "Con todo reunido, pedí la evaluación final."
+    },
+    {
+      "agente": "Prolog",
+      "texto": "Evaluó las 5 carreras del catálogo con tus datos."
+    },
+    {
+      "agente": "Presentación",
+      "texto": "Ordené por puntaje: 4 con núcleo vocacional y 1 sin información suficiente. Marqué un empate."
+    },
+    {
+      "agente": "Redactor",
+      "texto": "Escribí la respuesta con plantillas fijas, sin IA."
+    }
+  ],
+  "resultados": {
+    "nucleo": [
+      {
+        "carrera": "ing_sistemas",
+        "nombre": "Ingeniería de Sistemas",
+        "interes": 0.6125,
+        "habilidad": 0.8333,
+        "base": 0.7229,
+        "cobertura": {
+          "i": 3,
+          "h": 3
+        },
+        "etiquetas": [],
+        "nota": null,
+        "trazas": [
+          {
+            "tipo": "interes",
+            "atomo": "informatica",
+            "valor": 4,
+            "peso": 0.5
+          },
+          {
+            "tipo": "interes",
+            "atomo": "gestion",
+            "valor": 0,
+            "peso": 0.35
+          },
+          {
+            "tipo": "interes",
+            "atomo": "matematica",
+            "valor": 3,
+            "peso": 0.15
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "analisis_logico",
+            "valor": 4,
+            "peso": null
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "programacion_tecnica",
+            "valor": 3,
+            "peso": null
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "trabajo_equipo",
+            "valor": 3,
+            "peso": null
+          }
+        ]
+      },
+      {
+        "carrera": "enfermeria",
+        "nombre": "Enfermería",
+        "interes": 0.0,
+        "habilidad": 0.625,
+        "base": 0.3125,
+        "cobertura": {
+          "i": 2,
+          "h": 2
+        },
+        "etiquetas": [
+          "empate",
+          "desacuerdo"
+        ],
+        "nota": "Muestras en práctica más de lo que hoy te interesa.",
+        "trazas": [
+          {
+            "tipo": "interes",
+            "atomo": "ciencias_naturales",
+            "valor": 0,
+            "peso": 0.8
+          },
+          {
+            "tipo": "interes",
+            "atomo": "comunicacion",
+            "valor": 0,
+            "peso": 0.2
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "comunicacion_oral",
+            "valor": 1,
+            "peso": null
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "analisis_logico",
+            "valor": 4,
+            "peso": null
+          }
+        ]
+      },
+      {
+        "carrera": "administracion",
+        "nombre": "Administración",
+        "interes": 0.1125,
+        "habilidad": 0.5,
+        "base": 0.3063,
+        "cobertura": {
+          "i": 3,
+          "h": 2
+        },
+        "etiquetas": [
+          "empate",
+          "desacuerdo"
+        ],
+        "nota": "Muestras en práctica más de lo que hoy te interesa.",
+        "trazas": [
+          {
+            "tipo": "interes",
+            "atomo": "gestion",
+            "valor": 0,
+            "peso": 0.7
+          },
+          {
+            "tipo": "interes",
+            "atomo": "matematica",
+            "valor": 3,
+            "peso": 0.15
+          },
+          {
+            "tipo": "interes",
+            "atomo": "comunicacion",
+            "valor": 0,
+            "peso": 0.15
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "trabajo_equipo",
+            "valor": 3,
+            "peso": null
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "comunicacion_oral",
+            "valor": 1,
+            "peso": null
+          }
+        ]
+      },
+      {
+        "carrera": "comunicacion_social",
+        "nombre": "Ciencias de la Comunicación",
+        "interes": 0.0,
+        "habilidad": 0.5,
+        "base": 0.25,
+        "cobertura": {
+          "i": 3,
+          "h": 2
+        },
+        "etiquetas": [
+          "desacuerdo"
+        ],
+        "nota": "Muestras en práctica más de lo que hoy te interesa.",
+        "trazas": [
+          {
+            "tipo": "interes",
+            "atomo": "comunicacion",
+            "valor": 0,
+            "peso": 0.65
+          },
+          {
+            "tipo": "interes",
+            "atomo": "gestion",
+            "valor": 0,
+            "peso": 0.2
+          },
+          {
+            "tipo": "interes",
+            "atomo": "arte_diseno",
+            "valor": 0,
+            "peso": 0.15
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "comunicacion_oral",
+            "valor": 1,
+            "peso": null
+          },
+          {
+            "tipo": "habilidad",
+            "atomo": "trabajo_equipo",
+            "valor": 3,
+            "peso": null
+          }
+        ]
+      }
+    ],
+    "contexto": [
+      {
+        "carrera": "ing_sistemas",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_sistemas",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "ing_sistemas",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "enfermeria",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "no_registrado"
+      },
+      {
+        "carrera": "enfermeria",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "enfermeria",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "administracion",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "no_registrado"
+      },
+      {
+        "carrera": "administracion",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "administracion",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "comunicacion_social",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "no_registrado"
+      },
+      {
+        "carrera": "comunicacion_social",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "comunicacion_social",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "diseno_grafico",
+        "dimension": "meta",
+        "valor": "innovar_tecnologia",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "diseno_grafico",
+        "dimension": "formacion",
+        "valor": "universitaria",
+        "estado": "coincide"
+      },
+      {
+        "carrera": "diseno_grafico",
+        "dimension": "movilidad",
+        "valor": "peru",
+        "estado": "coincide"
+      }
+    ],
+    "fuentes": [
+      {
+        "carrera": "ing_sistemas",
+        "id": "src_ing_sistemas_1",
+        "titulo": "ULADECH Católica - Proyecto educativo de la Escuela Profesional de Ingeniería de Sistemas v006",
+        "url": "https://www.uladech.edu.pe/wp-content/uploads/2023/04/proyecto_educativo_escuela_sistemas.pdf",
+        "fecha": "2026-12-09"
+      },
+      {
+        "carrera": "ing_sistemas",
+        "id": "src_ing_sistemas_2",
+        "titulo": "Minedu CNOF - Programa de estudio Desarrollo de soluciones de tecnologías de la información",
+        "url": "https://cdn.www.gob.pe/uploads/document/file/6314589/5550391-programa-de-estudio-de-desarrollo-de-sistemas-de-informacion.pdf?v=1786381600",
+        "fecha": "2026-12-09"
+      },
+      {
+        "carrera": "enfermeria",
+        "id": "src_enfermeria_1",
+        "titulo": "ULADECH Católica - Plan de estudios de la Escuela Profesional de Enfermería v006",
+        "url": "https://www.uladech.edu.pe/wp-content/uploads/2023/08/plan_estudios_escuela_enfermeria.pdf",
+        "fecha": "2026-12-09"
+      },
+      {
+        "carrera": "enfermeria",
+        "id": "src_enfermeria_2",
+        "titulo": "Minedu CNOF - Programa de estudios Enfermería técnica",
+        "url": "https://cdn.www.gob.pe/uploads/document/file/6784707/5877945-catalogo-de-enfermeria-tecnica.pdf?v=1723756074",
+        "fecha": "2026-12-09"
+      },
+      {
+        "carrera": "administracion",
+        "id": "src_administracion_1",
+        "titulo": "ULADECH Católica - Proyecto educativo de la Escuela Profesional de Administración v006",
+        "url": "https://www.uladech.edu.pe/wp-content/uploads/2023/04/proyecto_educativo_escuela_administracion.pdf",
+        "fecha": "2026-12-09"
+      },
+      {
+        "carrera": "administracion",
+        "id": "src_administracion_2",
+        "titulo": "Minedu CNOF - Programa de estudios Gestión administrativa",
+        "url": "https://cdn.www.gob.pe/uploads/document/file/6790743/5881960-catalogo-de-gestion-administrativa.pdf?v=1723840864",
+        "fecha": "2026-12-09"
+      },
+      {
+        "carrera": "comunicacion_social",
+        "id": "src_comunicacion_social_1",
+        "titulo": "Plan de estudios del Programa Académico de Ciencias de la Comunicación P08 2021 (UNICA)",
+        "url": "https://www.unica.edu.pe/cctya/info/estudios/2021/P08%20-%20Plan%202021.pdf",
+        "fecha": "2026-12-09"
+      },
+      {
+        "carrera": "diseno_grafico",
+        "id": "src_diseno_grafico_1",
+        "titulo": "UTP - Diseño Profesional Gráfico, página de la carrera",
+        "url": "https://utp.edu.pe/pregrado/facultad-de-comunicaciones/diseno-profesional-grafico",
+        "fecha": "2026-12-09"
+      },
+      {
+        "carrera": "diseno_grafico",
+        "id": "src_diseno_grafico_2",
+        "titulo": "Minedu CNOF - Programa de estudios Diseño Gráfico",
+        "url": "https://cdn.www.gob.pe/uploads/document/file/6785558/5878446-catalogo-de-diseno-grafico.pdf?v=1723762032",
+        "fecha": "2026-12-09"
+      }
+    ],
+    "insuficientes": [
+      {
+        "carrera": "diseno_grafico",
+        "nombre": "Diseño Profesional Gráfico",
+        "cobertura": {
+          "i": 3,
+          "h": 1
+        },
+        "falta": [
+          "habilidades"
+        ]
+      }
+    ],
+    "avisos": []
+  }
+}

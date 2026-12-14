@@ -1,0 +1,58 @@
+{
+  "accion": "SIGUIENTE_FASE",
+  "mensaje": "Listo, ya tengo tus intereses. ¿Qué tareas resuelves bien, solo o en equipo? Marca tu nivel en cada una: «Nunca lo probé» no cuenta como cero.",
+  "chips": [
+    {
+      "id": "habilidad:analisis_logico",
+      "texto": "Análisis lógico"
+    },
+    {
+      "id": "habilidad:programacion_tecnica",
+      "texto": "Programación"
+    },
+    {
+      "id": "habilidad:comunicacion_oral",
+      "texto": "Hablar en público"
+    },
+    {
+      "id": "habilidad:trabajo_equipo",
+      "texto": "Trabajo en equipo"
+    },
+    {
+      "id": "habilidad:creatividad",
+      "texto": "Creatividad"
+    },
+    {
+      "id": "habilidad:organizacion_liderazgo",
+      "texto": "Organizar y liderar"
+    },
+    {
+      "id": "omitir",
+      "texto": "Prefiero no decir"
+    }
+  ],
+  "progreso": {
+    "fase": "HABILIDADES",
+    "paso": 2,
+    "total": 4
+  },
+  "ia_estado": "off",
+  "pasos": [
+    {
+      "agente": "Entrada",
+      "texto": "Recibí una opción de la lista y comprobé que era válida."
+    },
+    {
+      "agente": "Agente de intereses",
+      "texto": "Leí la opción elegida. Confirmaste que eso es todo."
+    },
+    {
+      "agente": "Integrador",
+      "texto": "Con lo reunido, pasé a habilidades."
+    },
+    {
+      "agente": "Redactor",
+      "texto": "Escribí la respuesta con plantillas fijas, sin IA."
+    }
+  ]
+}

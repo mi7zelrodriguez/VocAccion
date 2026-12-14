@@ -60,10 +60,17 @@ try {
         Stop-Arranque '.venv esta incompleto. Borra la carpeta .venv y vuelve a ejecutar.'
     }
 
-    Write-Host 'Instalando dependencias (la primera vez tarda) ...'
-    & $pythonVenv -m pip install --disable-pip-version-check --quiet -r requirements.txt
+    # Versiones exactas con hashes (T12, D119); la lista de directas solo sirve para regenerar el lock.
+    $lock = Join-Path $raiz 'requirements.lock.txt'
+    if (-not (Test-Path -LiteralPath $lock)) {
+        Stop-Arranque ('falta requirements.lock.txt. Vuelve a descargar el repositorio ' +
+            '(o regeneralo como indica el README, seccion Desarrollo).')
+    }
+    Write-Host 'Instalando dependencias desde requirements.lock.txt (la primera vez tarda) ...'
+    & $pythonVenv -m pip install --disable-pip-version-check --quiet --require-hashes -r "$lock"
     if ($LASTEXITCODE -ne 0) {
-        Stop-Arranque 'pip no pudo instalar requirements.txt. Revisa la conexion a internet.'
+        Stop-Arranque ('pip no pudo instalar requirements.lock.txt. Revisa la conexion a internet; ' +
+            'si el error habla de hashes, mira "Problemas frecuentes" en el README.')
     }
 
     if (-not (Test-Path -LiteralPath '.env')) {

@@ -1,0 +1,54 @@
+{
+  "accion": "PEDIR_CONFIRMACION_INTERESES",
+  "mensaje": "Anoté: Informática (mucho), Matemática (bastante). ¿Algo más? Si no, toca «Eso es todo»: lo no mencionado contará como que no te interesa.",
+  "chips": [
+    {
+      "id": "confirmar",
+      "texto": "Eso es todo"
+    },
+    {
+      "id": "interes:comunicacion",
+      "texto": "Comunicación"
+    },
+    {
+      "id": "interes:ciencias_naturales",
+      "texto": "Ciencias naturales"
+    },
+    {
+      "id": "interes:gestion",
+      "texto": "Gestión y negocios"
+    },
+    {
+      "id": "interes:arte_diseno",
+      "texto": "Arte y diseño"
+    }
+  ],
+  "progreso": {
+    "fase": "INTERESES",
+    "paso": 1,
+    "total": 4
+  },
+  "ia_estado": "off",
+  "pasos": [
+    {
+      "agente": "Entrada",
+      "texto": "Recibí tu mensaje y lo limpié antes de analizarlo."
+    },
+    {
+      "agente": "Agente de intereses",
+      "texto": "Analicé tu mensaje. Entendí: Informática (nivel 4), Matemática (nivel 3)."
+    },
+    {
+      "agente": "Agente de intereses",
+      "texto": "Consulté a Prolog: con esto, 1 de 5 carreras tienen evidencia suficiente."
+    },
+    {
+      "agente": "Integrador",
+      "texto": "Decidí confirmar tus intereses antes de seguir."
+    },
+    {
+      "agente": "Redactor",
+      "texto": "Escribí la respuesta con plantillas fijas, sin IA."
+    }
+  ]
+}

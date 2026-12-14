@@ -13,6 +13,10 @@
 *.js   text eol=lf
 *.json text eol=lf
 .env.example text eol=lf
+# Locks (T12): siempre LF, para que los hashes y el diff sean iguales en Windows y Linux.
+package-lock.json text eol=lf
+*.lock.txt text eol=lf
+.nvmrc text eol=lf
 
 # Scripts de PowerShell con CRLF
 *.ps1 text eol=crlf

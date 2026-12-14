@@ -85,18 +85,50 @@ La clave va **solo en `.env`**, que git ignora. **Privacidad:** el nivel gratuit
 
 Si Gemini falla, el sistema sigue con las plantillas y las palabras clave.
 
-## Tests y lint
+## Desarrollo
+
+Para usar la aplicación no hace falta nada de esta sección: el arranque instala lo necesario desde `requirements.lock.txt`.
+
+### Tests y lint (Python)
 
 Ejecuta primero el arranque (crea `.venv`) y luego:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements-dev.lock.txt
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m ruff format --check .
 ```
 
 Los tests fuerzan `GEMINI_MODE=off` y no usan la red.
+
+### Tests del frontend (Node)
+
+`app.js`, `api.js` y `dom.js` se prueban con Vitest y jsdom, sin navegador y sin red (`tests/frontend/`). Hace falta **Node LTS** (22.22.2 o posterior en la rama 22, 24.15 o posterior, o 26; la CI usa la versión de `.nvmrc`). Node solo se usa para estos tests, no para ejecutar la aplicación.
+
+```powershell
+npm ci
+npm test
+```
+
+Si cambia la forma de las respuestas de la API, `pytest` falla en `test_fixtures_frontend.py`; regenera las respuestas de ejemplo que usan estos tests:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\generar_fixtures_frontend.py
+```
+
+### Dependencias y lockfiles
+
+`requirements.txt` (ejecución) y `requirements-dev.txt` (tests y CI) son la entrada: solo dependencias directas, con `==`. Lo que se instala sale de los locks, con todas las versiones exactas y sus hashes: `requirements.lock.txt` (arranque) y `requirements-dev.lock.txt` (CI). Sirven para Windows, Linux y macOS y para Python 3.11 o posterior.
+
+Regenera los dos locks cuando cambies una versión en `requirements.txt` o `requirements-dev.txt` (si no, `test_lockfile.py` falla), siempre en este orden y desde la raíz del repo:
+
+```powershell
+.\.venv\Scripts\uv.exe pip compile --universal --generate-hashes --python-version 3.11 --custom-compile-command "uv pip compile --universal --generate-hashes --python-version 3.11 requirements.txt -o requirements.lock.txt" requirements.txt -o requirements.lock.txt
+.\.venv\Scripts\uv.exe pip compile --universal --generate-hashes --python-version 3.11 --custom-compile-command "uv pip compile --universal --generate-hashes --python-version 3.11 requirements-dev.txt -c requirements.lock.txt -o requirements-dev.lock.txt" requirements-dev.txt -c requirements.lock.txt -o requirements-dev.lock.txt
+```
+
+`uv` viene en `requirements-dev.txt` solo para esto; el arranque usa `pip`. El segundo comando usa el primer lock como restricción, así las versiones de ejecución son las mismas en los dos.
 
 ## Grafo de agentes
 
@@ -121,6 +153,8 @@ docs/           arquitectura, contrato, decisiones y catálogo
 
 - **No se encontró `swipl`:** instala SWI-Prolog, agrega `...\swipl\bin` al PATH (por ejemplo `C:\Program Files\swipl\bin`) y abre una terminal nueva.
 - **«La ejecución de scripts está deshabilitada» (ExecutionPolicy):** ejecuta `Set-ExecutionPolicy -Scope Process Bypass` en la misma ventana y repite.
+- **`npm` no se puede cargar porque la ejecución de scripts está deshabilitada (`npm.ps1`):** usa `npm.cmd ci` y `npm.cmd test`, o `Set-ExecutionPolicy -Scope Process Bypass` en esa ventana.
+- **Error de hashes al instalar (`THESE PACKAGES DO NOT MATCH THE HASHES`):** suele ser una descarga cortada o una caché de pip dañada. Repite con `--no-cache-dir`. Si editaste `requirements.txt`, regenera los locks (sección «Desarrollo»). No quites `--require-hashes`.
 - **Puerto ocupado:** cierra el otro programa o cambia el puerto en `.env`, por ejemplo `ORIGENES_CORS=http://localhost:8001,http://127.0.0.1:8001`. El script usa ese puerto.
 - **No arranca por el trazado externo:** `LANGSMITH_TRACING` y sus equivalentes (`LANGSMITH_TRACING_V2`, `LANGCHAIN_TRACING_V2`, `LANGCHAIN_TRACING`) solo aceptan un valor booleano. Usa `true` o `false`, o déjalos vacíos. Revisa `.env` y las variables de entorno del sistema. El trazado externo está apagado por defecto, porque activarlo envía las conversaciones a un tercero.
 
@@ -136,14 +170,14 @@ Mediciones y lista completa en [docs/EVALUACION.md](docs/EVALUACION.md).
 - Tras demasiadas peticiones, la espera indicada (`Retry-After`) es siempre de 60 segundos.
 - La guardia que revisa el texto redactado por Gemini es una lista blanca con marcadores: los nombres y puntajes de las carreras los pone el backend, no Gemini. Aun así, una carrera o institución que no esté en sus listas, escrita en minúsculas, podría pasar. Los números y el ranking de los resultados siempre salen de Prolog.
 - Lo que escribes después de ver los resultados no los cambia: para corregir un dato, usa «Nueva consulta».
-- Solo las dependencias directas tienen versión fija; no hay lockfile de las transitivas.
+- SWI-Prolog no va incluido: se instala aparte (Docker en T17).
+- Los tests del frontend usan jsdom, que no maqueta: el aspecto (CSS, desplazamiento, móvil) se comprueba a mano.
 - Pensado para uso local: sin autenticación ni despliegue.
 
 ## Trabajo futuro
 
 Hoja de ruta completa en [docs/PLAN.md](docs/PLAN.md) (sección «Hoja de ruta v1.1+»).
 
-- **T12:** lockfile y tests de `app.js`.
 - **T13:** corrección puntual de un dato sin empezar de nuevo.
 - **T14:** rendimiento.
 - **T15:** catálogo completo de carreras de la UNS.

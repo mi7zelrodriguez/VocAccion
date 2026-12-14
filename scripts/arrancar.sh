@@ -47,9 +47,13 @@ else
   fallar ".venv está incompleto. Borra la carpeta .venv y vuelve a ejecutar."
 fi
 
-echo "Instalando dependencias (la primera vez tarda) ..."
-"$python_venv" -m pip install --disable-pip-version-check --quiet -r requirements.txt ||
-  fallar "pip no pudo instalar requirements.txt. Revisa la conexión a internet."
+# Versiones exactas con hashes (T12, D119); la lista de directas solo sirve para regenerar el lock.
+lock="requirements.lock.txt"
+[[ -f "$lock" ]] ||
+  fallar "falta $lock. Vuelve a descargar el repositorio (o regenéralo como indica el README, sección Desarrollo)."
+echo "Instalando dependencias desde $lock (la primera vez tarda) ..."
+"$python_venv" -m pip install --disable-pip-version-check --quiet --require-hashes -r "$lock" ||
+  fallar "pip no pudo instalar $lock. Revisa la conexión a internet; si el error habla de hashes, mira «Problemas frecuentes» en el README."
 
 if [[ ! -e .env ]]; then
   cp .env.example .env

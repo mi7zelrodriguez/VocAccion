@@ -1,0 +1,42 @@
+{
+  "areas": {
+    "matematica": "Matemática",
+    "informatica": "Informática",
+    "comunicacion": "Comunicación",
+    "ciencias_naturales": "Ciencias naturales",
+    "gestion": "Gestión y negocios",
+    "arte_diseno": "Arte y diseño"
+  },
+  "habilidades": {
+    "analisis_logico": "Análisis lógico",
+    "programacion_tecnica": "Programación",
+    "comunicacion_oral": "Hablar en público",
+    "trabajo_equipo": "Trabajo en equipo",
+    "creatividad": "Creatividad",
+    "organizacion_liderazgo": "Organizar y liderar"
+  },
+  "metas": {
+    "estabilidad_laboral": "Estabilidad laboral",
+    "emprender": "Emprender",
+    "ayudar_personas": "Ayudar a personas",
+    "investigar": "Investigar",
+    "innovar_tecnologia": "Innovar en tecnología",
+    "buen_ingreso": "Buen ingreso"
+  },
+  "formacion": {
+    "universitaria": "Universitaria",
+    "tecnica": "Técnica"
+  },
+  "movilidad": {
+    "peru": "En el Perú",
+    "extranjero": "En el extranjero",
+    "indistinto": "Me da igual"
+  },
+  "carreras": {
+    "ing_sistemas": "Ingeniería de Sistemas",
+    "enfermeria": "Enfermería",
+    "administracion": "Administración",
+    "comunicacion_social": "Ciencias de la Comunicación",
+    "diseno_grafico": "Diseño Profesional Gráfico"
+  }
+}

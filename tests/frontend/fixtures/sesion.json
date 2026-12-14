@@ -1,0 +1,53 @@
+{
+  "session_id": "sesion-de-prueba",
+  "mensaje": "¡Hola! Te ayudo a explorar 5 carreras según lo que te gusta y lo que ya haces.\n¿Qué cursos o actividades disfrutas? Escríbelo o elige un área.",
+  "chips": [
+    {
+      "id": "interes:matematica",
+      "texto": "Matemática"
+    },
+    {
+      "id": "interes:informatica",
+      "texto": "Informática"
+    },
+    {
+      "id": "interes:comunicacion",
+      "texto": "Comunicación"
+    },
+    {
+      "id": "interes:ciencias_naturales",
+      "texto": "Ciencias naturales"
+    },
+    {
+      "id": "interes:gestion",
+      "texto": "Gestión y negocios"
+    },
+    {
+      "id": "interes:arte_diseno",
+      "texto": "Arte y diseño"
+    },
+    {
+      "id": "omitir",
+      "texto": "Prefiero no decir"
+    }
+  ],
+  "progreso": {
+    "fase": "BIENVENIDA",
+    "paso": 0,
+    "total": 4
+  },
+  "pasos": [
+    {
+      "agente": "Entrada",
+      "texto": "Empecé una consulta nueva."
+    },
+    {
+      "agente": "Integrador",
+      "texto": "Decidí seguir preguntando por intereses."
+    },
+    {
+      "agente": "Redactor",
+      "texto": "Escribí la respuesta con plantillas fijas, sin IA."
+    }
+  ]
+}

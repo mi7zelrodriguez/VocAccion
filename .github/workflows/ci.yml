@@ -21,9 +21,7 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            requirements-dev.txt
+          cache-dependency-path: requirements-dev.lock.txt
 
       - name: Instalar SWI-Prolog (PPA oficial swi-prolog/stable)
         run: |
@@ -32,10 +30,10 @@ jobs:
           sudo apt-get install --yes swi-prolog-nox
           swipl --version
 
-      - name: Instalar dependencias
+      # Solo desde el lock con hashes (T12, D119): directas e indirectas exactas.
+      - name: Instalar dependencias (lock con hashes)
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt -r requirements-dev.txt
+          pip install --require-hashes -r requirements-dev.lock.txt
           pip check
 
       - name: Ruff (lint)
@@ -52,3 +50,22 @@ jobs:
 
       - name: Probar el script de arranque (sin lanzar el servidor)
         run: bash scripts/arrancar.sh --solo-comprobar
+
+  # Tests del frontend (T12, D120): app.js, api.js y dom.js con Vitest + jsdom, sin red.
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependencias (package-lock.json)
+        run: npm ci
+
+      - name: Vitest
+        run: npm test

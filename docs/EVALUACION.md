@@ -161,7 +161,7 @@ Sobre el error visible: no se registró en qué momento ocurrió. **Diagnóstico
 - **Sin confirmar con el docente:** las 3 preguntas de `docs/PLAN.md` (agentes dirigidos por LLM, patrón multiagente, Gemini con datos de estudiantes reales) y D02 (arquitectura multiagente con supervisor sin LLM).
 - En `live`, los turnos lentos tardan hasta el plazo de 15 s.
 - Un turno que registra en varias dimensiones lanza un `swipl` por agente (p50 177 ms cada uno).
-- La comprobación de navegador usa `playwright-core` fuera del repo (D63) y `app.js` no tiene pruebas automáticas.
+- Sin navegador real en CI: jsdom no maqueta; la comprobación visual (CSS, desplazamiento, móvil) es manual hasta T17 (D121).
 - El mínimo de Python vive en `verificar_entorno.py`, `arrancar.ps1` y `arrancar.sh`, no en `settings.py`: se comprueba antes de poder importarlo.
 - Lo escrito tras los resultados no cambia nada: para corregir un dato hay que abrir una consulta nueva (T13).
 
@@ -170,9 +170,9 @@ Sobre el error visible: no se registró en qué momento ocurrió. **Diagnóstico
 | Punto | Estado | Evidencia |
 |---|---|---|
 | Configuración | Cumplido | `backend/app/settings.py` (`pydantic-settings`), `.env.example`; `git ls-files` sin `.env` ni base de sesiones; `git grep os.environ -- backend/app scripts` sin resultados |
-| Reproducible | **Parcial** | `requirements.txt` anclado, `scripts/arrancar.ps1` y `.sh`, README probado en un clon limpio (T09, misma máquina). SWI-Prolog **no va incluido**: el script lo comprueba y se instala aparte. `.\scripts\arrancar.ps1 -SoloComprobar` correcto en PowerShell 5.1 (2026-12-13) |
+| Reproducible | **Parcial** | Directas e indirectas ancladas con hashes en `requirements.lock.txt` y `requirements-dev.lock.txt` (`uv pip compile --universal`, T12, D119); el arranque y la CI instalan solo desde ellos con `--require-hashes` y `test_lockfile.py` vigila la coherencia. T12 (2026-12-13): `.venv` nuevo en una carpeta con espacios desde el lock dev y pytest completo en verde; `.\scripts\arrancar.ps1 -SoloComprobar` correcto en un clon limpio con espacios en la ruta. SWI-Prolog **no va incluido** hasta T17: el script lo comprueba y se instala aparte |
 | Resiliencia | Cumplido | `backend/tests/test_caidas_gemini.py`: clave inválida, red cortada, JSON roto, enum inventado y latencia de 15 s (simulada); `test_perfiles_conversacion.py` en `off` |
-| Pruebas | Cumplido: CI verde 2026-12-13, run del commit `b850f0d` | `test_validator`, `test_presentacion`, `test_decidir`, `test_rutas_grafo`, `test_concurrencia`, `prolog/tests/test_nucleo.py`, `test_evaluar_frases`, `test_api`, `test_perfiles_conversacion`; `.github/workflows/ci.yml` |
+| Pruebas | Cumplido: CI verde 2026-12-13, run del commit `b850f0d` | `test_validator`, `test_presentacion`, `test_decidir`, `test_rutas_grafo`, `test_concurrencia`, `prolog/tests/test_nucleo.py`, `test_evaluar_frases`, `test_api`, `test_perfiles_conversacion`, `test_lockfile`, `test_fixtures_frontend`; tests del frontend con Vitest + jsdom (28, `tests/frontend/`, job `frontend` de la CI, T12); `.github/workflows/ci.yml` |
 | Evaluación documentada | Cumplido | Este documento |
 | Observabilidad local | Cumplido | `log_config.py`, línea `turno` en `main.py`, `redactor_guardia` en `gemini_client.py`; `test_observabilidad`, `test_privacidad`; trazado externo apagado (`verificar_entorno.py`) |
 | Seguridad | Cumplido | `test_seguridad.py`, `validator.py`, `prolog_runner.py` (temporal con uuid); `git grep shell=True -- backend/app scripts` sin resultados |

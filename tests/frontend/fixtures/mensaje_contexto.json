@@ -1,0 +1,82 @@
+{
+  "accion": "SIGUIENTE_FASE",
+  "mensaje": "Bien, ya tengo tus habilidades. Por último: ¿qué te gustaría lograr? ¿Formación universitaria o técnica? ¿Estudiarías en el Perú o fuera? Esto no cambia el puntaje.",
+  "chips": [
+    {
+      "id": "meta:estabilidad_laboral",
+      "texto": "Estabilidad laboral"
+    },
+    {
+      "id": "meta:emprender",
+      "texto": "Emprender"
+    },
+    {
+      "id": "meta:ayudar_personas",
+      "texto": "Ayudar a personas"
+    },
+    {
+      "id": "meta:investigar",
+      "texto": "Investigar"
+    },
+    {
+      "id": "meta:innovar_tecnologia",
+      "texto": "Innovar en tecnología"
+    },
+    {
+      "id": "meta:buen_ingreso",
+      "texto": "Buen ingreso"
+    },
+    {
+      "id": "formacion:universitaria",
+      "texto": "Universitaria"
+    },
+    {
+      "id": "formacion:tecnica",
+      "texto": "Técnica"
+    },
+    {
+      "id": "movilidad:peru",
+      "texto": "En el Perú"
+    },
+    {
+      "id": "movilidad:extranjero",
+      "texto": "En el extranjero"
+    },
+    {
+      "id": "movilidad:indistinto",
+      "texto": "Me da igual"
+    },
+    {
+      "id": "continuar",
+      "texto": "Ver resultados"
+    }
+  ],
+  "progreso": {
+    "fase": "CONTEXTO",
+    "paso": 3,
+    "total": 4
+  },
+  "ia_estado": "off",
+  "pasos": [
+    {
+      "agente": "Entrada",
+      "texto": "Recibí tu mensaje y lo limpié antes de analizarlo."
+    },
+    {
+      "agente": "Agente de habilidades",
+      "texto": "Analicé tu mensaje. Entendí: Trabajo en equipo (nivel 3), Hablar en público (nivel 1)."
+    },
+    {
+      "agente": "Agente de habilidades",
+      "texto": "Consulté a Prolog: con esto, 4 de 5 carreras tienen evidencia suficiente."
+    },
+    {
+      "agente": "Integrador",
+      "texto": "Con lo reunido, pasé a metas y contexto."
+    },
+    {
+      "agente": "Redactor",
+      "texto": "Escribí la respuesta con plantillas fijas, sin IA."
+    }
+  ]
+}

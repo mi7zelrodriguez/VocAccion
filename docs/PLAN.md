@@ -31,6 +31,7 @@ v1.0 entregada (etiqueta `v1.0-final`, D111). Desde D112 se desarrolla sobre `ma
 - Probar con personas reales cuando un ticket lo pida (T13, T15).
 - Revisar qué datos se envían a Gemini y el aviso de privacidad.
 - Aprobar el plan de cada ticket y el diff de ESTADO.md.
+- Tener Node LTS ≥ 22.12 para desarrollar (en la práctica ≥ 22.22.2 en la rama 22, por jsdom; D123); no hace falta para ejecutar la aplicación.
 
 ## Riesgos
 
@@ -164,9 +165,9 @@ Cada ticket es una tarea grande con su propio ciclo. Los criterios de aceptació
 Evidencia por punto en `docs/EVALUACION.md` (T10).
 
 - [x] **Configuración** por variables de entorno (`pydantic-settings`), `.env.example`, ningún secreto en el repo.
-- [ ] **Reproducible:** versiones ancladas, `Dockerfile` o script de arranque con SWI-Prolog incluido, README con pasos de instalación probados en una máquina limpia. **Parcial (T10):** SWI-Prolog no va incluido; el script de arranque lo comprueba.
+- [ ] **Reproducible:** versiones ancladas, `Dockerfile` o script de arranque con SWI-Prolog incluido, README con pasos de instalación probados en una máquina limpia. Versiones directas e indirectas ancladas con hashes (`requirements.lock.txt` y `requirements-dev.lock.txt`; T12, D119). **Parcial:** SWI-Prolog no va incluido hasta T17; el script de arranque lo comprueba.
 - [x] **Resiliencia:** funciona con `GEMINI_MODE=off`; pruebas con clave inválida, red cortada, JSON roto, enum inventado y latencia alta.
-- [x] **Pruebas:** unitarias (validador, presentación, `decidir`), de grafo (rutas, límite de recursión, concurrencia), de Prolog (perfiles ficticios con ranking esperado), de extractor (20 frases) y de punta a punta. Todas en CI de GitHub Actions. CI verde 2026-12-13, run del commit `b850f0d` (T10).
+- [x] **Pruebas:** unitarias (validador, presentación, `decidir`), de grafo (rutas, límite de recursión, concurrencia), de Prolog (perfiles ficticios con ranking esperado), de extractor (20 frases) y de punta a punta. Tests del frontend (Vitest + jsdom: `app.js`, `api.js`, `dom.js`) en CI (T12). Todas en CI de GitHub Actions. CI verde 2026-12-13, run del commit `b850f0d` (T10).
 - [x] **Evaluación documentada:** tabla con precisión de extracción, tasa de fallback y tiempos de respuesta (p50 y p95) medidos.
 - [x] **Observabilidad local:** logs estructurados con `session_id` y `trace_id`, latencia por nodo, modelo usado y si hubo respaldo. Por defecto **no** registrar el texto completo del estudiante. Si se usa LangSmith u otro trazado externo, dejarlo apagado por defecto, porque enviaría conversaciones a un tercero.
 - [x] **Seguridad:** límite de longitud, validación por lista blanca, sin `shell=True`, nombres de archivo temporal generados por el servidor, CORS restringido a localhost, limitación de tasa simple por sesión.

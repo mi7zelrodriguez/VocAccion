@@ -36,3 +36,8 @@ Resumen de las decisiones que dan forma al sistema. La lista completa, con fecha
 - **D93** · Límites de tamaño y de tasa, UTF-8 validado y CORS solo para localhost. Motivo: criterios de producción local.
 - **D94** · Logs `clave=valor` con `trace_id`, sin texto del estudiante; trazado externo apagado por defecto. Motivo: observar sin enviar ni guardar conversaciones.
 - **D95** · Plazo total de IA por turno y `swipl` solo si el turno registra algo. Motivo: latencia y cuota.
+
+## Reproducibilidad y pruebas
+
+- **D119** · Locks universales con hashes generados por `uv pip compile` desde `requirements*.txt`, instalados con `pip --require-hashes` en el arranque y en la CI. Motivo: una instalación limpia da siempre las mismas versiones en Windows y Linux.
+- **D120** · `app.js`, `api.js` y `dom.js` se prueban en CI con Vitest y jsdom, sin red, contra respuestas de ejemplo generadas desde el backend (D122). Motivo: el comportamiento del frontend (errores, reintentos, reinicio, resultados) queda vigilado sin navegador real.

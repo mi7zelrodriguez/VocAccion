@@ -10,6 +10,11 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# Tests del frontend (Node solo para desarrollar)
+node_modules/
+coverage/
+.vitest/
+
 # Base SQLite de sesiones (checkpointer)
 *.sqlite
 *.sqlite3

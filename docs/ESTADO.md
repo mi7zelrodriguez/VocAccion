@@ -2,7 +2,7 @@
 
 **Fuente de verdad del estado.** Vive en el repo y se actualiza **siempre, antes del commit** de cada ticket. Tras el push se copia a mano al Proyecto de Claude, reemplazando la copia anterior. Regla completa en `FLUJO.md`, sección 4.
 
-**Última sincronización:** T11 CERRADO · 2026-12-13
+**Última sincronización:** T12 CERRADO · 2026-12-13
 
 **Estados:** `PENDIENTE` · `EN CURSO` · `EN REVISIÓN` · `CAMBIOS` · `CERRADO`
 
@@ -21,19 +21,23 @@
 | T09 | Empaquetado y documentación | CERRADO | ligera + humana | 1 |
 | T10 | Evaluación y cierre | CERRADO | completa | 2 |
 | T11 | Correcciones v1.1 | CERRADO | completa | 2 + extra |
+| T12 | Red de pruebas: lockfile y tests de `app.js` | CERRADO | ligera | 1 |
 
 ## Ticket actual
-Ninguno. Siguiente: T12 — Red de pruebas (lockfile y tests de app.js).
+Ninguno. Siguiente: T13 — Corrección puntual de datos.
 
 ## Deuda técnica abierta
 - MENOR · T01 · Fuentes más sólidas para Enfermería (solo plan de estudios), Comunicación (UNICA, Ica) y Diseño (UTP, Lima, sin fecha visible); tras T02, si sobra tiempo.
 - MENOR · T13 · Lo escrito tras los resultados, el texto libre en CONTEXTO (regla e) y un interés sin marcador dicho en otra fase (D79) no se registran: es de diseño; hasta T13 se responde con plantilla y la línea de resultados.
+- MENOR · T13 · R1 de T12: no hay test de que pulsar Enter durante la espera tras un 429 no envíe (quitar esa guarda no pone ningún test en rojo).
+- MENOR · T13 · D99 frente a app.js: tras un 429 en /mensaje, «Nueva consulta» sigue activa (solo se desactiva si el 429 llega al crear la sesión); hay que decidir si se ajusta el código o D99.
+- MENOR · T17 · `arrancar.ps1 -SoloComprobar` probado solo en PowerShell 5.1; falta PowerShell 7 (D105).
 
 ### Limitaciones aceptadas (sin trabajo previsto; detalle en `docs/EVALUACION.md`)
 - Respaldo léxico (T04 R9 y R11): dudas, matices, sinónimos y negación en contexto; 11/20 en las frases.
 - Latencia en live: p95 15.1 s (plazo de IA del turno).
 - Un `swipl` por agente cuando un turno registra en varias dimensiones.
-- Comprobación de navegador con playwright-core fuera del repo (D63) y `app.js` sin pruebas automáticas.
+- Sin navegador real en CI: jsdom no maqueta; la comprobación visual (CSS, desplazamiento, móvil) es manual hasta T17 (D121).
 - `PYTHON_MINIMO` en `verificar_entorno.py`, `arrancar.ps1` y `arrancar.sh`: justificado, se comprueba antes de importar settings.
 - Guardia del redactor: carrera en minúsculas fuera de las listas de settings, URL deletreada («punto info») y romanos que son palabras del español («vi», «x») pueden pasar (riesgo residual, ARQUITECTURA).
 - Causa del fallo de la prueba humana: probable (C1 + C2 + diseño de CONTEXTO/RESULTADOS); no se anotó el momento del fallo.
@@ -45,7 +49,7 @@ Resuelto en T11: datos añadidos que no se tenían en cuenta (registro secundari
 Ninguno bloquea el desarrollo. Pendiente humano: preguntas 1–3 al docente (`PLAN.md`), confirmar D02 y consultar la Ley 29733.
 
 ## Última sesión
-2026-12-13 · T11 · CERRADO, ronda 2 + extra (D118). pytest 971, ruff limpio, frases off 11/20 y mock 20/20, perfiles off top 1 6/6; live (A11) medido por el implementador, sin repetición del revisor. Siguiente: T12.
+2026-12-13 · T12 · CERRADO, ronda 1. pytest 984, Vitest 28, ruff limpio; locks con hashes generados con uv 0.13.15; CI verde en la rama. Siguiente: T13.
 
 ## Mapa del código
 
@@ -54,11 +58,17 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | Ruta | Responsabilidad | Ticket | Estado |
 |---|---|---|---|
 | `scripts/verificar_entorno.py` | Comprueba Python, swipl, git, clave y modelo; T07: aviso de trazado externo (lee `settings.trazado_externo`) | T00, T07 | ESTABLE |
-| `.github/workflows/ci.yml` | Corre `ruff`, `pytest`, `verificar_entorno.py --sin-red` y `arrancar.sh --solo-comprobar` (Python 3.13, SWI-Prolog por PPA); T09: paso de arranque | T00, T09 | ESTABLE |
-| `requirements.txt`, `.env.example` | Dependencias ancladas (T03: `langgraph-checkpoint`, `aiosqlite`) y variables de entorno (T03: `RUTA_SESIONES`, `RECURSION_LIMIT`) | T00, T03 | ESTABLE |
-| `requirements-dev.txt` | Dependencias de desarrollo y CI ancladas (`pytest`, `pytest-asyncio`, `ruff`) | T00 | ESTABLE |
+| `.github/workflows/ci.yml` | Corre `ruff`, `pytest`, `verificar_entorno.py --sin-red` y `arrancar.sh --solo-comprobar` (Python 3.13, SWI-Prolog por PPA); T09: paso de arranque; T12: instala solo `requirements-dev.lock.txt` con `--require-hashes` y job `frontend` (Node de `.nvmrc`, `npm ci`, `npm test`) | T00, T09, T12 | ESTABLE |
+| `requirements.txt`, `.env.example` | Dependencias directas ancladas (T03: `langgraph-checkpoint`, `aiosqlite`; T12: solo entrada de los locks) y variables de entorno (T03: `RUTA_SESIONES`, `RECURSION_LIMIT`) | T00, T03, T12 | ESTABLE |
+| `requirements-dev.txt` | Dependencias de desarrollo y CI ancladas (`pytest`, `pytest-asyncio`, `ruff`; T12: `uv` solo para regenerar los locks) | T00, T12 | ESTABLE |
+| `requirements.lock.txt`, `requirements-dev.lock.txt` | Locks universales con hashes (`uv pip compile --universal --generate-hashes --python-version 3.11`, comando en la cabecera); el primero lo instala el arranque, el segundo la CI (D119) | T12 | CREADO |
+| `package.json`, `package-lock.json`, `.nvmrc`, `vitest.config.js` | Tests del frontend: Vitest 5.1.2, Vite 8.4.2 y jsdom 31.3.0 exactos, `npm test` = `vitest run`, Node 26 en CI y `engines` según jsdom (D120, D123) | T12 | CREADO |
+| `tests/frontend/` | Vitest + jsdom sobre el body real de `index.html`: `ayudas.js` (fetch simulado que falla ante una URL no prevista, espera sin mover relojes), `api.test.js`, `dom.test.js`, `app.test.js` (404, 429, red, 500, reinicio, resultados) y `fixtures/*.json` generadas desde el backend (D122) | T12 | CREADO |
+| `scripts/generar_fixtures_frontend.py` | Recorre el perfil `sistemas` en `off` con `TestClient` y escribe las respuestas de ejemplo de `tests/frontend/fixtures/` (`generar_respuestas` lo usa también el test) | T12 | CREADO |
+| `backend/tests/test_lockfile.py` | Pines directos idénticos en los locks, `==` y hash en todo paquete, pines comunes iguales y cabecera de regeneración | T12 | CREADO |
+| `backend/tests/test_fixtures_frontend.py` | Compara la forma (claves y tipos) de cada fixture del frontend con la respuesta real de la API | T12 | CREADO |
 | `pyproject.toml` | Configuración de `ruff` y `pytest` (imports `backend.app.*` desde la raíz; `testpaths` incluye `prolog/tests`) | T00, T02 | ESTABLE |
-| `.gitignore`, `.gitattributes` | Archivos ignorados (secretos, SQLite, temporales, `traspasos/`) y finales de línea LF (T05: `*.woff2 binary`; `*.sqlite-wal` y `*.sqlite-shm` ignorados; T09: `*.sh` LF) | T00, T05, T09 | ESTABLE |
+| `.gitignore`, `.gitattributes` | Archivos ignorados (secretos, SQLite, temporales, `traspasos/`) y finales de línea LF (T05: `*.woff2 binary`; `*.sqlite-wal` y `*.sqlite-shm` ignorados; T09: `*.sh` LF; T12: `node_modules/`, `coverage/` y `.vitest/` ignorados; `package-lock.json`, `*.lock.txt` y `.nvmrc` en LF) | T00, T05, T09, T12 | ESTABLE |
 | `backend/tests/test_humo.py` | Humo: imports, estructura de carpetas, `.env.example`, versiones exactas | T00 | ESTABLE |
 | `scripts/evaluar_frases.py` | Mide el extractor con las 20 frases (`--modo live\|mock\|off`, N/20) y, con `--guardar-dorados`, escribe en `mock_gemini.json` solo las respuestas correctas de `live` (D84) | T06 | ESTABLE |
 | `scripts/exportar_grafo.py` | Regenera `docs/grafo.md` desde el grafo compilado (`get_graph(xray=True)`) | T03 | ESTABLE |
@@ -108,7 +118,7 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `backend/app/fases.py` | `Fase`, `Accion` y `ORDEN_FASES`, módulo neutral para grafo y servicios | T07 | CREADO |
 | `backend/app/sesiones.py` | `Sesiones` (candados, turno, TTL), `CheckpointerPrivado` y `limpiar_estado` (sin texto en disco), `Limitador` | T07 | CREADO |
 | `scripts/medir_latencia.py` | p50 y p95 por turno y por nodo con N flujos en proceso | T07 | CREADO |
-| `scripts/arrancar.ps1`, `scripts/arrancar.sh`, `README.md` | Arranque en un paso (comprueba swipl y Python, `.venv`, `.env`, `verificar_entorno`, uvicorn en el puerto de CORS; `-SoloComprobar` / `--solo-comprobar`) y guía de instalación | T09 | ESTABLE |
+| `scripts/arrancar.ps1`, `scripts/arrancar.sh`, `README.md` | Arranque en un paso (comprueba swipl y Python, `.venv`, `.env`, `verificar_entorno`, uvicorn en el puerto de CORS; `-SoloComprobar` / `--solo-comprobar`) y guía de instalación; T12: instala `requirements.lock.txt` con `--require-hashes` (error claro si falta) y README con sección «Desarrollo» | T09, T12 | ESTABLE |
 | `scripts/evaluar_perfiles.py` | Recorre los 6 perfiles (`--modo off\|live`, `--json`, `--pausa`): precisión, top 1 contra Prolog, respaldo por componente y latencias | T10 | CREADO |
 | `backend/tests/perfiles_conversacion.json` | 6 perfiles ficticios: mensajes por fase y creencias esperadas (la carrera la calcula Prolog) | T10 | CREADO |
 | `backend/tests/test_perfiles_conversacion.py` | En `off`, los 6 perfiles completan el flujo; Prolog da la carrera para la que se diseñó cada uno; live sin clave sale con mensaje | T10 | CREADO |
@@ -237,3 +247,8 @@ Una línea por decisión: `ID · fecha · ticket · decisión — motivo`.
 - D116 · 2026-12-13 · T11 · D83 queda sustituida: la guardia del redactor es una lista blanca con marcadores `{carrera:id}`, `{puntaje:id}` y `{cantidad:carreras}`, que el backend rellena en todos los modos, y Gemini redacta también la introducción de resultados y del aviso (recorte 4 levantado; el JSON de resultados no cambia). Rechaza, con motivo registrado: inyección, URL (también sin esquema y acortadores), marcadores ajenos o mal formados, cifras, romanos, porcentaje, dinero, carreras e instituciones de las listas, siglas y nombres propios. Solo el fallo de Prolog y un texto tras los resultados usan la plantilla sin llamada. El riesgo residual queda documentado en ARQUITECTURA — los nombres y cifras salen siempre de Prolog, y ante la duda, plantilla.
 - D117 · 2026-12-13 · T11 · En RESULTADOS, un texto responde con una plantilla fija («Lo que escribiste no cambia el resultado. Por ahora, para cambiar algún dato usa «Nueva consulta».»), y el resumen en pantalla muestra siempre «¿Quieres cambiar algún dato? Usa «Nueva consulta».», que no se imprime. Las reglas de `decidir()` no cambian — la corrección puntual de un dato es T13.
 - D118 · 2026-12-13 · T11 · Corrección extra de R10 y R11 tras la ronda 2, con verificación dirigida del revisor, autorizada por el COORD — mismo criterio que D53, D86 y D101; R11 era una promesa de ingreso sin fuente (D26).
+- D119 · 2026-12-13 · T12 · Lockfile con `uv pip compile --universal --generate-hashes --python-version 3.11`: `requirements.txt` y `requirements-dev.txt` siguen siendo la entrada (directas con `==`); `requirements.lock.txt` (arranque) y `requirements-dev.lock.txt` (CI, generado con `-c requirements.lock.txt` para que los pines de ejecución coincidan) se instalan con `pip --require-hashes`, sin uv al arrancar; uv 0.13.15 anclado en `requirements-dev.txt` solo para regenerar; `test_lockfile` vigila la coherencia; la CI deja de actualizar pip sin versión. Descartados pip-tools (sin resolución universal: harían falta locks para Windows y Linux) y `pylock.toml` (su lectura sigue marcada como experimental en pip 26.3, comprobado en `pip install --help`). Cierra D107 y completa D15.
+- D120 · 2026-12-13 · T12 · Tests del frontend con Vitest 5.1.2 + jsdom 31.3.0 (Vite 8.4.2 como par; versiones exactas, `package-lock.json`, `npm ci`) en `tests/frontend/`, fuera de `frontend/` porque `/static` lo sirve; fetch simulado que hace fallar el test ante una URL no prevista y reloj falso solo para `setTimeout`, sin red; `app.js` se importa de nuevo en cada test sobre el body real de `index.html`, sin cambios en `app.js`; Node LTS solo para desarrollo y CI, no para arrancar la app — módulos ES sin bundler y fake timers maduros para Retry-After.
+- D121 · 2026-12-13 · T12 · D63 queda sustituida: el comportamiento de `app.js`, `api.js` y `dom.js` se prueba en CI con jsdom; la comprobación visual en navegador real queda manual y pasa a T17 — jsdom no tiene motor de maquetación.
+- D122 · 2026-12-13 · T12 · Fixtures del frontend generadas desde el backend en `off` (`scripts/generar_fixtures_frontend.py`, `session_id` fijo) y un test de pytest que falla si su forma (claves y tipos) deja de coincidir con la respuesta real — evita tests JS en verde contra un contrato viejo.
+- D123 · 2026-12-13 · T12 · `engines` de `package.json` es `^22.22.2 || ^24.15.0 || >=26.0.0` y no `>=22.12.0`: ningún jsdom reciente admite Node 22.12 (31.x pide ≥ 22.22.2 y el último 29.x, ≥ 22.13), y bajar dos versiones mayores de jsdom no compensa; `.nvmrc` fija 26 (LTS activa, 26.15.0 el 2026-12-13) — se usa la última versión estable compatible y se declara la intersección real de Vitest, Vite y jsdom.

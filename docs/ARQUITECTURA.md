@@ -406,7 +406,8 @@ Se aplican en **cuatro costuras**: `Extractor`, `Redactor`, `EvaluadorProlog` y 
 - Sin números mágicos: las constantes viven en `settings.py`.
 - Excepciones propias en `errores.py`: `ErrorVocAccion` y sus hijas `ErrorProlog`, `ErrorGemini` y `ErrorValidacion`. El estudiante nunca ve una traza.
 - Funciones cortas (guía: hasta 30 líneas), con una responsabilidad. Los comentarios explican el porqué, no el qué. Docstring de una línea en español en las funciones públicas.
-- `ruff` (lint y formato) y `pytest` en CI; verificar versiones al instalar. `mypy` es opcional si sobra tiempo.
+- `ruff` (lint y formato), `pytest` y Vitest (jsdom) en CI; verificar versiones al instalar. `mypy` es opcional si sobra tiempo.
+- **Dependencias (T12, D119):** la entrada son `requirements.txt` (ejecución) y `requirements-dev.txt` (tests, CI y `uv`), solo directas con `==`. De ellas salen dos locks universales (Windows, Linux y macOS; Python ≥ 3.11) con todas las versiones exactas y sus hashes: `requirements.lock.txt`, que instala el arranque, y `requirements-dev.lock.txt`, que instala la CI; los dos con `pip install --require-hashes`, sin `uv`. Se regeneran con `uv pip compile --universal --generate-hashes --python-version 3.11` (comando exacto en la cabecera de cada lock y en el README) cada vez que cambia un pin directo; `test_lockfile.py` falla si no se hizo. El frontend no tiene dependencias en ejecución: Node (versiones exactas en `package.json`, `package-lock.json`, `npm ci`) solo sirve para los tests de `tests/frontend/`, fuera de `frontend/`, que `/static` sirve tal cual.
 - Prolog: un predicado, una responsabilidad; comentar aridad y modo, por ejemplo `% puntaje_interes(+E, +C, -P, -N)`.
 - **Contra la sobreingeniería:** no se crean clases base, fábricas ni patrones sin un segundo uso real. Si una abstracción no tiene dos implementaciones o un test que la necesite, no existe.
 
