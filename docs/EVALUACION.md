@@ -302,3 +302,36 @@ Como 6 perfiles no cubren 19 carreras, `test_cada_carrera_queda_arriba_con_su_pe
 - Con pocos datos quedan muchas carreras en «sin información suficiente», porque 19 perfiles piden combinaciones distintas.
 - Live no se ha medido con el catálogo UNS.
 - Guardia del redactor: las palabras sueltas de los nombres de carrera escritas en minúsculas («considera energía», «considera física») pasan. Riesgo aceptado: el ranking y los números los pinta siempre el frontend desde Prolog.
+
+## T18 — Datos de contexto (2026-12-14, D143)
+
+### Verificación de las fuentes de `contexto_uns.json`
+
+| Fuente | Quién y cómo | Resultado |
+|---|---|---|
+| Clasificador INEI | Revisor: descarga y `pdftotext` | 19/19 códigos y nombres |
+| Reglamento de movilidad UNS | Revisor: descarga y `pdftotext` | 3/3 |
+| Lista Pronabec (SENATI Nuevo Chimbote) | Revisor: descarga y `pdftotext` | 18/18 carreras y gestión privada |
+| IESTP Carlos Salazar Romero | Revisor: descarga de la web | 8/8 carreras y cita de licenciamiento |
+| PDF del MTPE (ingresos) | Usuario: a mano, 2026-12-14 (403 a clientes automáticos) | Confirmada |
+| Noticias de convenios UNS (Argentina y México) | Usuario: a mano, 2026-12-14 (SPA con rutas `#/`) | Confirmadas |
+
+### Pruebas
+
+| Comando | Resultado |
+|---|---|
+| `pytest` | 1302 pasan |
+| `npm test` | 59 pasan |
+| `ruff check .` y `ruff format --check .` | limpios |
+| `python scripts/generar_catalogo.py --comprobar` | catálogo al día |
+
+- **Ranking:** `nucleo` e `insuficientes` idénticos a `main` en 40 perfiles generados.
+- **Flujo** con `GEMINI_MODE=off` y `mock`: buen ingreso, extranjero y técnica sin avisos ni «no tengo información».
+- **CI:** en verde, comprobada por el usuario.
+
+### Limitaciones
+
+- Los avisos de «sin datos» y la lista de información insuficiente que describen las secciones anteriores ya no existen (D143).
+- `buen_ingreso` usa la cifra nacional de la familia de carrera (2022), no de egresados UNS; las cinco especialidades de Secundaria comparten cifra. Lo cumplen 10 de 19 (≥ S/ 2 905, la mediana).
+- Convenio con Xalapa solo marco; vigencia de los convenios sin verificar.
+

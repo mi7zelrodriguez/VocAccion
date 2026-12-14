@@ -201,11 +201,7 @@ def _evaluar(actualizacion: Mapping[str, Any]) -> str:
 
 def _presentacion(resultados: Mapping[str, Any]) -> str:
     nucleo = resultados.get("nucleo") or []
-    insuficientes = resultados.get("insuficientes") or []
-    texto = (
-        f"Ordené por puntaje: {len(nucleo)} con núcleo vocacional y {len(insuficientes)} "
-        "sin información suficiente."
-    )
+    texto = f"Ordené por puntaje: {len(nucleo)} carreras con núcleo vocacional."
     if any("empate" in item.get("etiquetas", []) for item in nucleo):
         texto += " Marqué un empate."
     return texto

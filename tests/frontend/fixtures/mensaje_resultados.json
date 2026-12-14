@@ -31,7 +31,7 @@
     },
     {
       "agente": "Presentación",
-      "texto": "Ordené por puntaje: 12 con núcleo vocacional y 7 sin información suficiente. Marqué un empate."
+      "texto": "Ordené por puntaje: 12 carreras con núcleo vocacional. Marqué un empate."
     },
     {
       "agente": "Redactor",
@@ -1141,6 +1141,9 @@
         ]
       }
     ],
-    "avisos": []
+    "avisos": [],
+    "ingresos": [],
+    "extranjero": null,
+    "tecnica": null
   }
 }

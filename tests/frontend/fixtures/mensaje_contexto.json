@@ -3,10 +3,6 @@
   "mensaje": "Bien, ya tengo tus habilidades. Por último: ¿qué te gustaría lograr? ¿Formación universitaria o técnica? ¿Estudiarías en el Perú o fuera? Esto no cambia el puntaje.",
   "chips": [
     {
-      "id": "meta:estabilidad_laboral",
-      "texto": "Estabilidad laboral"
-    },
-    {
       "id": "meta:emprender",
       "texto": "Emprender"
     },

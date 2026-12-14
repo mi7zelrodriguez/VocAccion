@@ -32,6 +32,13 @@
     "extranjero": "En el extranjero",
     "indistinto": "Me da igual"
   },
+  "metas_ofrecidas": {
+    "emprender": "Emprender",
+    "ayudar_personas": "Ayudar a personas",
+    "investigar": "Investigar",
+    "innovar_tecnologia": "Innovar en tecnología",
+    "buen_ingreso": "Buen ingreso"
+  },
   "carreras": {
     "ing_energia": "Ingeniería en Energía",
     "ing_agroindustrial": "Ingeniería Agroindustrial",

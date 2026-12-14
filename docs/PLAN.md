@@ -7,7 +7,7 @@ Alcance, orden de trabajo, riesgos y criterios de terminado. El proceso está en
 Se entrega un sistema **robusto, reproducible y verificable**, ejecutado en una máquina local. No se promete escalado, autenticación ni despliegue en la nube. El criterio de terminado está en la sección "Criterios de producción local".
 
 ## Orden y tiempos
-v1.0 entregada (etiqueta `v1.0-final`, D111). Desde D112 se desarrolla sobre `main` hacia v1.1+, **sin fecha límite**: prima la calidad. Se mantiene un ticket a la vez y el flujo de FLUJO.md. Orden: T11 → T12 → T13 → T15 → T15b → T17; T14 y T16 aplazados sin fecha (D129, D131).
+v1.0 entregada (etiqueta `v1.0-final`, D111). Desde D112 se desarrolla sobre `main` hacia v1.1+, **sin fecha límite**: prima la calidad. Se mantiene un ticket a la vez y el flujo de FLUJO.md. Orden: T11 → T12 → T13 → T15 → T15b → T17 → T18; T14 y T16 aplazados sin fecha (D129, D131).
 
 ## Recortes (si el tiempo aprieta, en este orden)
 
@@ -167,6 +167,11 @@ Cada ticket es una tarea grande con su propio ciclo. Los criterios de aceptació
 - **Entregables:** prueba con una persona del catálogo UNS en Edge (resumen con 5, «Ver las demás», lista plegable y «Cambiar mis datos»), en `off`, **obligatoria antes de cerrar T17 y de etiquetar su versión** (D139); documentos al día. Sin contenedor ni más navegadores (D142): queda el script de arranque y solo se prueba Chromium (D100).
 - **Aceptación:** prueba con una persona registrada en `docs/EVALUACION.md` (D139); ningún texto vigente promete lo que D142 quita.
 - **Riesgos:** con pocos datos, «Ver las demás» no aparece porque hay 5 carreras o menos.
+
+### T18 — Datos de contexto: ingresos, extranjero y técnica (D143)
+- **Depende de:** T17 · **Modelo:** Opus o Sonnet
+- **Entregables:** fase 1, investigación de fuentes; fase 2, `docs/catalogo/contexto_uns.json`, catálogo generado con `buen_ingreso` y `extranjero`, institutos técnicos informativos, sin cuadros de aviso ni lista de información insuficiente, `estabilidad_laboral` sin botón.
+- **Aceptación:** cada cifra con URL, fecha y cita; `catalogo.pl` igual a los datos; elegir buen ingreso, extranjero o técnica no muestra «no tengo información»; ranking idéntico al anterior; `pytest`, `ruff` y `npm test` en verde.
 
 ## Criterios de producción local
 

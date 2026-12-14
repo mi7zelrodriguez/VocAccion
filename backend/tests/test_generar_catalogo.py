@@ -8,6 +8,7 @@ import pytest
 from scripts import generar_catalogo as generador
 
 DATOS = generador.cargar()
+CONTEXTO = generador.cargar_contexto()
 # Vuelca cada hecho del catálogo como una línea JSON [predicado, argumentos…].
 VOLCADO = (
     "forall(member(N/A, [carrera/1, nombre_carrera/2, perfil_interes/2, perfil_habilidad/2,"
@@ -32,7 +33,7 @@ def volcar(tmp_path) -> list[list]:
 
 
 def test_el_archivo_es_el_que_genera_el_json() -> None:
-    assert generador.RUTA_CATALOGO.read_text(encoding="utf-8") == generador.generar(DATOS)
+    assert generador.RUTA_CATALOGO.read_text(encoding="utf-8") == generador.generar(DATOS, CONTEXTO)
 
 
 def test_catalogo_coincide_con_el_json_campo_a_campo(tmp_path) -> None:
@@ -48,12 +49,16 @@ def test_catalogo_coincide_con_el_json_campo_a_campo(tmp_path) -> None:
     pesos = {cid: {a: p for a, p in pares} for cid, pares in de("perfil_interes")}
     assert pesos == {c["id"]: c["areas"] for c in carreras}
     assert dict(de("perfil_habilidad")) == {c["id"]: c["habilidades"] for c in carreras}
-    for predicado, campo in (
-        ("relacion_meta", "metas"),
-        ("ruta", "rutas"),
-        ("soporta_movilidad", "movilidad"),
-    ):
-        assert de(predicado) == [[c["id"], v] for c in carreras for v in c[campo]]
+    ingresos = generador.con_buen_ingreso(CONTEXTO)
+    assert de("relacion_meta") == [
+        [c["id"], v]
+        for c in carreras
+        for v in c["metas"] + (["buen_ingreso"] if c["id"] in ingresos else [])
+    ]
+    assert de("ruta") == [[c["id"], v] for c in carreras for v in c["rutas"]]
+    assert de("soporta_movilidad") == [
+        [c["id"], v] for c in carreras for v in [*c["movilidad"], "extranjero"]
+    ]
     assert de("fuente") == [[c["id"], f] for c in carreras for f in generador.fuentes_citadas(c)]
     citadas = {f for c in carreras for f in generador.fuentes_citadas(c)}
     assert {h[0]: h[1:] for h in de("fuente_doc")} == {
@@ -64,9 +69,9 @@ def test_catalogo_coincide_con_el_json_campo_a_campo(tmp_path) -> None:
 
 
 def test_no_hay_campos_con_barra_vertical_ni_movilidad_del_estudiante() -> None:
-    contenido = generador.generar(DATOS)
+    contenido = generador.generar(DATOS, CONTEXTO)
     assert "|" not in contenido
-    assert "indistinto)" not in contenido and "extranjero)" not in contenido
+    assert "indistinto)" not in contenido
 
 
 @pytest.mark.parametrize("valor", ["a|b", "a\nb"])

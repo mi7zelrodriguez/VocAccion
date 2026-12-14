@@ -24,7 +24,7 @@ La comunicación entre agentes se hace por **estado compartido** (pizarra) y por
 |---|---|---|---|---|
 | **Intereses** | Texto o chip en la fase INTERESES | `intereses{área: nivel}`, ambigüedades | `prolog/intereses.pl` | Propuesta de puntajes parciales y solicitudes de aclaración |
 | **Habilidades** | Texto o chip en la fase HABILIDADES | `habilidades{h: nivel o desconocido}` | `prolog/habilidades.pl` | Ídem |
-| **Metas y contexto** | Texto o chip en la fase CONTEXTO | metas, formación, movilidad | `prolog/contexto.pl` | Estado por dimensión (`coincide`, `no_registrado`, `sin_datos`); no altera el núcleo |
+| **Metas y contexto** | Texto o chip en la fase CONTEXTO | metas, formación, movilidad | `prolog/contexto.pl` | Estado por dimensión (`coincide`, `no_registrado`, `sin_datos`; las filas `sin_datos` no se muestran, D143); no altera el núcleo |
 | **Integrador (supervisor BDI)** | Propuestas de los tres y estado | deseos, intención pendiente, omitidos | `prolog/integrador.pl` + `decidir()` | Siguiente acción, fusión 50/50, empates y desacuerdos |
 
 El **redactor** (Gemini NLG con plantillas de respaldo) es el servicio de lenguaje del integrador.
@@ -240,7 +240,7 @@ HTML, CSS y JS puros (módulos ES), sin build, sin librerías ni CDN; FastAPI si
 | `proceso.js` | `<details>` "Cómo lo pensé · N pasos" con los `pasos` del turno, cerrado por defecto |
 | `historial.js` | "Mis consultas" en localStorage: máx. 20, solo `resultados` y creencias permitidas, nunca texto; tolera datos dañados |
 | `trazo.js` | Panel "Tu perfil" desde `GET /sesion/{id}`: dos hilos con un nudo por nivel > 0; `desconocido` como "Sin información", nunca como cero; dibujo fijo para consultas guardadas |
-| `resultados.js` | Vista Resumen (dos columnas que se unen en un rombo; las 5 primeras carreras tal como llegan y «Ver las demás», D137; al imprimir salen todas) y Detalle (barras, trazas, contexto, insuficientes y fuentes en `<details>`); "Guardar como PDF"; botón «Cambiar mis datos» (T13) |
+| `resultados.js` | Vista Resumen (dos columnas que se unen en un rombo; las 5 primeras carreras tal como llegan y «Ver las demás», D137; al imprimir salen todas) y Detalle (barras, trazas, contexto con ingresos y movilidad, y fuentes en `<details>`; institutos técnicos en el Resumen, D143); "Guardar como PDF"; botón «Cambiar mis datos» (T13) |
 | `correccion.js` | Formulario «Cambiar mis datos» (T13): marca las creencias, envía solo lo que difiere; no decide nada |
 
 CSS en `frontend/css/` por responsabilidad: `tokens` (colores de ambos modos, fuentes, tamaños), `base`, `layout`, `chat`, `proceso`, `perfil`, `historial`, `resultados`, `movimiento` e `impresion`.

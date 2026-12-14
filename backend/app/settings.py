@@ -20,6 +20,8 @@ TIMEOUT_LISTAR_MODELOS_S = 10
 
 # --- Prolog (CONTRATO §4, D34) ---
 DIR_PROLOG = RAIZ_REPO / "prolog"
+# Datos de contexto del catálogo (T18, D143).
+RUTA_CONTEXTO = RAIZ_REPO / "docs" / "catalogo" / "contexto_uns.json"
 SWIPL_EJECUTABLE = "swipl"
 # Módulos en el orden del comando D34; el archivo de hechos de sesión va al final.
 MODULOS_PROLOG = ("catalogo.pl", "intereses.pl", "habilidades.pl", "contexto.pl", "integrador.pl")

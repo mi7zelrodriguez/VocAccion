@@ -12,10 +12,15 @@ const GRUPO_DIMENSION = { meta: "metas", formacion: "formacion", movilidad: "mov
 const TEXTO_ESTADO = {
   coincide: "coincide",
   no_registrado: "la fuente no lo registra",
-  sin_datos: "sin datos",
+  sin_datos: "sin datos", // solo en consultas guardadas antes de D143
 };
+// En buen ingreso el estado compara con la mediana del catálogo (D143).
+const TEXTO_ESTADO_INGRESO = {
+  coincide: "igual o sobre la mediana del catálogo",
+  no_registrado: "bajo la mediana del catálogo",
+};
+const META_INGRESO = "buen_ingreso";
 const TEXTO_SIN_INTERES = "No te interesa (0)";
-const TEXTO_FALTA = { intereses: "tus intereses", habilidades: "tus habilidades" };
 const TEXTO_CAMBIAR_DATOS = "Cambiar mis datos";
 // Duración total del dibujo de los hilos del resumen (coincide con styles.css).
 const DURACION_UNION_MS = 540;
@@ -145,12 +150,24 @@ function botonDemas(lista) {
   return boton;
 }
 
-function textoInsuficientes(n) {
-  if (n === 0) return null;
-  const texto = n === 1
-    ? "De otra carrera todavía no hay información suficiente."
-    : `De otras ${n} carreras todavía no hay información suficiente.`;
-  return crear("p", { clase: "resumen-insuficientes", texto });
+const soles = (cifra) => `S/ ${String(cifra).replace(/\B(?=(\d{3})+(?!\d))/g, " ")}`;
+
+const conFuente = (fuente) => [
+  enlace(fuente.titulo, fuente.url),
+  document.createTextNode(` · consultada el ${fuente.fecha}`),
+];
+
+/** D143: institutos técnicos, solo informativo (no entran en el ranking). */
+function tecnica(datos) {
+  if (!datos) return null;
+  const institutos = datos.instituciones.map((instituto) => crear("section", { clase: "grupo-carrera" }, [
+    crear("h4", { texto: instituto.nombre }),
+    crear("p", { texto: `Gestión ${instituto.gestion}. Dato de ${instituto.fecha_dato}.` }),
+    instituto.aviso ? crear("p", { clase: "nota", texto: instituto.aviso }) : null,
+    crear("ul", {}, instituto.carreras.map((carrera) => crear("li", { texto: carrera }))),
+    crear("p", {}, conFuente(instituto.fuente)),
+  ].filter(Boolean)));
+  return plegable("Institutos técnicos de Nuevo Chimbote (no entran en el puntaje)", institutos);
 }
 
 function avisosYNotas(resultados, grupo) {
@@ -198,7 +215,7 @@ function vistaResumen(resultados, etiquetas, verDetalle, alCambiar) {
   }
   partes.push(
     avisosYNotas(resultados, destacadas),
-    textoInsuficientes(resultados.insuficientes.length),
+    tecnica(resultados.tecnica),
     crear("p", { clase: "resumen-guia", texto: "Esto es una guía para explorar, no una respuesta definitiva." }),
     acciones(...[botonCambiar(alCambiar), botonDetalle(() => verDetalle(null)), botonImprimir()].filter(Boolean)),
   );
@@ -263,29 +280,43 @@ function agruparPorCarrera(filas) {
   return grupos;
 }
 
-function metasYContexto(contexto, nombresCarrera, etiquetas) {
-  const grupos = agruparPorCarrera(contexto);
-  if (grupos.size === 0) return [crear("p", { texto: "No indicaste metas ni contexto." })];
-  return [...grupos].map(([carrera, filas]) => {
+/** Cifra de ingreso de una carrera: monto, periodo, fuente y que es una referencia nacional. */
+function detalleIngreso(ingreso) {
+  if (!ingreso) return [];
+  const texto = `. ${soles(ingreso.cifra)} al mes en promedio (${ingreso.periodo}), familia «${ingreso.familia}»: ${ingreso.nota}. `;
+  return [document.createTextNode(texto), ...conFuente(ingreso.fuente)];
+}
+
+function movilidadExtranjero(extranjero) {
+  if (!extranjero) return [];
+  return [
+    crear("p", { texto: extranjero.texto }),
+    crear("ul", {}, extranjero.fuentes.map((fuente) => crear("li", {}, conFuente(fuente)))),
+  ];
+}
+
+function metasYContexto(resultados, nombresCarrera, etiquetas) {
+  const grupos = agruparPorCarrera(resultados.contexto);
+  if (grupos.size === 0 && !resultados.extranjero) {
+    return [crear("p", { texto: "No hay metas ni contexto que comparar." })];
+  }
+  const ingresos = new Map((resultados.ingresos ?? []).map((ingreso) => [ingreso.carrera, ingreso]));
+  const secciones = [...grupos].map(([carrera, filas]) => {
     const items = filas.map((fila) => {
       const valor = etiquetas[GRUPO_DIMENSION[fila.dimension]]?.[fila.valor] ?? fila.valor;
       const dimension = NOMBRE_DIMENSION[fila.dimension] ?? fila.dimension;
-      const estado = TEXTO_ESTADO[fila.estado] ?? fila.estado;
-      return crear("li", { texto: `${dimension}: ${valor}: ${estado}` });
+      const ingreso = fila.valor === META_INGRESO ? ingresos.get(carrera) : undefined;
+      const estado = (ingreso ? TEXTO_ESTADO_INGRESO : TEXTO_ESTADO)[fila.estado] ?? fila.estado;
+      return crear("li", {}, [
+        document.createTextNode(`${dimension}: ${valor}: ${estado}`), ...detalleIngreso(ingreso),
+      ]);
     });
     return crear("section", { clase: "grupo-carrera" }, [
       crear("h4", { texto: nombresCarrera.get(carrera) ?? carrera }),
       crear("ul", {}, items),
     ]);
   });
-}
-
-function insuficientes(lista) {
-  if (lista.length === 0) return [crear("p", { texto: "Todas las carreras tienen información suficiente." })];
-  return [crear("ul", {}, lista.map((item) => {
-    const falta = item.falta.map((dimension) => TEXTO_FALTA[dimension] ?? dimension).join(" y ");
-    return crear("li", { texto: `${item.nombre}: falta información sobre ${falta}.` });
-  }))];
+  return [...movilidadExtranjero(resultados.extranjero), ...secciones];
 }
 
 function fuentes(lista, nombresCarrera) {
@@ -315,8 +346,7 @@ function vistaDetalle(resultados, etiquetas, volver, prefijo) {
     titulo,
     ...nucleo,
     plegable("Por qué salió así", porQue(resultados.nucleo, etiquetas)),
-    plegable("Tus metas y contexto (no cambian el puntaje)", metasYContexto(resultados.contexto, nombresCarrera, etiquetas)),
-    plegable(`Carreras sin información suficiente (${resultados.insuficientes.length})`, insuficientes(resultados.insuficientes)),
+    plegable("Tus metas y contexto (no cambian el puntaje)", metasYContexto(resultados, nombresCarrera, etiquetas)),
     plegable("Fuentes y fecha de consulta", fuentes(resultados.fuentes, nombresCarrera)),
   ]);
   return { vista, titulo };

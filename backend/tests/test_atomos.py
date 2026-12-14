@@ -69,12 +69,13 @@ def test_formaciones_coinciden_con_el_catalogo(catalogo: dict[str, list[list[str
 
 
 def test_metas_del_catalogo_son_las_metas_con_datos(catalogo: dict[str, list[list[str]]]) -> None:
-    assert _conjunto(catalogo, "meta") == set(atomos.METAS) - atomos.METAS_SIN_DATOS
-    assert atomos.METAS_SIN_DATOS <= set(atomos.METAS)
+    assert _conjunto(catalogo, "meta") == set(atomos.METAS) - atomos.METAS_NO_OFRECIDAS
+    assert atomos.METAS_NO_OFRECIDAS <= set(atomos.METAS)
 
 
-def test_movilidad_del_catalogo_es_solo_peru(catalogo: dict[str, list[list[str]]]) -> None:
-    assert _conjunto(catalogo, "movilidad") == set(atomos.MOVILIDADES_CATALOGO) == {"peru"}
+def test_movilidad_del_catalogo(catalogo: dict[str, list[list[str]]]) -> None:
+    respaldadas = set(atomos.MOVILIDADES_CATALOGO)
+    assert _conjunto(catalogo, "movilidad") == respaldadas == {"peru", "extranjero"}
     assert atomos.MOVILIDADES_CATALOGO <= set(atomos.MOVILIDADES)
 
 

@@ -2,7 +2,7 @@
 
 **Fuente de verdad del estado.** Vive en el repo y se actualiza **siempre, antes del commit** de cada ticket. Tras el push se copia a mano al Proyecto de Claude, reemplazando la copia anterior. Regla completa en `FLUJO.md`, sección 4.
 
-**Última sincronización:** T17 CERRADO · 2026-12-14
+**Última sincronización:** T18 CERRADO · 2026-12-14
 
 **Estados:** `PENDIENTE` · `EN CURSO` · `EN REVISIÓN` · `CAMBIOS` · `CERRADO`
 
@@ -26,11 +26,13 @@
 | T15 | Catálogo UNS: fuentes y fichas | CERRADO | completa | 2 |
 | T15b | Catálogo UNS: integración | CERRADO | completa | 2 |
 | T17 | Cierre: prueba con una persona y documentos | CERRADO | sin revisor (D142) | 1 |
+| T18 | Datos de contexto: ingresos, extranjero y técnica | CERRADO | completa | 1 |
 
 ## Ticket actual
-T17 — Cierre (reducido, D142), CERRADO: prueba con una persona correcta (D139). Sin ticket siguiente. T14 y T16 aplazados sin fecha (D129).
+T18 — Datos de contexto (D143), CERRADO: APROBADO en ronda 1. Sin ticket siguiente. T14 y T16 aplazados sin fecha (D129).
 
 ## Deuda técnica abierta
+- MENOR · T18 · El convenio con Xalapa es marco (faltan los específicos) y la vigencia de los dos convenios no está verificada; la interfaz pide consultarla. Las cifras de ingreso son nacionales, de 2022 y por familia de carrera.
 - MENOR · T15 · Residual R1 del validador (V8 parcial): citas inferidas que mezclan disciplinas: `ciencias_naturales` de `edu_sec_matematica_fisica` empieza por «ALGEBRA II» y `matematica` de `ing_energia` (p. 84) incluye «QUIMICA GENERAL». Recortarlas al reabrir el JSON (exige revalidar).
 - MENOR · T15 · Residual R2 del validador: las citas visuales de `derecho_ciencias_politicas` en la p. 45 omiten las letras de la lista («b.», «e.», «f.»); no son estrictamente literales.
 - MENOR · T15 · Residual R3 del validador (V5 parcial): 16 carreras apoyan `movilidad: peru` solo en el membrete o la portada (regla 6, respaldo débil); solo Civil, Medicina e Inglés-Francés citan el perfil de egreso.
@@ -67,6 +69,8 @@ Resuelto en T11: datos añadidos que no se tenían en cuenta (registro secundari
 Ninguno bloquea el desarrollo. Pendiente humano: preguntas 1–3 al docente (`PLAN.md`), confirmar D02 y consultar la Ley 29733.
 
 ## Última sesión
+2026-12-14 · T18 · CERRADO, ronda 1: APROBADO; pytest 1302, Vitest 59, ruff limpio, CI en verde (comprobada por el usuario). R1 (MENOR) cerrado: el usuario abrió a mano y confirmó el 2026-12-14 las 3 fuentes sin verificación automática (PDF del MTPE y las dos noticias de convenios).
+2026-12-14 · T18 · EN REVISIÓN: `contexto_uns.json` (ingresos MTPE, convenios, institutos), catálogo regenerado, sin avisos de «sin datos»; pytest, ruff y Vitest 59 en verde; ranking igual al de `main`. CI pendiente del usuario (D140).
 2026-12-14 · T17 · CERRADO: sin Docker ni Firefox (D142); prueba con una persona en Edge y `off` correcta en los 4 puntos; sin cambios de código. CI pendiente del usuario (D140).
 2026-12-14 · T15b · CERRADO, ronda 2: APROBADO; pytest 1293, Vitest 53, ruff limpio. CI pendiente del usuario (D140). Siguiente: T17.
 2026-12-14 · T15b · ronda 2: corregidos R1 (regresión de la guardia), R4, R5, R7 y R8; D139 y D140.
@@ -97,10 +101,13 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `scripts/exportar_grafo.py` | Regenera `docs/grafo.md` desde el grafo compilado (`get_graph(xray=True)`) | T03 | ESTABLE |
 | `docs/catalogo/evidencias_uns.json` | Catálogo UNS (D134): lista oficial (cuadro de vacantes de Admisión 2027, Res. 476-2026), 18 fuentes con sha256, 19 carreras con áreas, habilidades, metas, rutas, movilidad y evidencias (fuente, página del PDF, cita, modo texto/visual), excluidas; T15b: fuente de `catalogo.pl` (D136) | T15, T15b | CREADO |
 | `docs/catalogo/fichas_uns.md` | Fichas UNS generadas desde el JSON (`verificar_fuentes.py --generar-fichas`); no se edita a mano | T15 | CREADO |
+| `docs/catalogo/contexto_uns.json` | Datos de contexto con URL, fecha y cita: ingresos MTPE por familia INEI, convenios e institutos técnicos (D143) | T18 | CREADO |
+| `backend/app/contexto_uns.py` | Lee `contexto_uns.json` una vez (`cargar()`) | T18 | CREADO |
+| `backend/tests/test_contexto_uns.py`, `tests/frontend/contexto.test.js` | Datos con cita, mediana, sin avisos, bloques de resultados, ranking igual y estabilidad sin botón | T18 | CREADO |
 | `scripts/verificar_fuentes.py` | Descarga los PDF a `fuentes_pdf/` (ignorada), comprueba URL con PDF, sha256, citas de 5 a 25 palabras y cada cita de texto en su página normalizada; lista las visuales y falla si su página tiene texto; si una descarga falla escribe `fuentes_pdf/pendientes.html` (nada fuera de `fuentes_pdf/` salvo las fichas); las opciones con ID solo aceptan ids de `fuentes` del JSON; `--sin-descarga`, `--descargar`, `--buscar`, `--extraer`, `--imagen`, `--citas`, `--generar-fichas`; código ≠ 0 si falla | T15 | CREADO |
 | `backend/tests/test_evidencias.py` | Sin red: lista oficial completa (A1), forma y átomos de cada carrera (A2), evidencia por afirmación (A3), fichas generadas iguales (A5), normalización de citas, detección de páginas escaneadas, descargas pendientes solo en `fuentes_pdf/` e ids rechazados | T15 | CREADO |
 | `prolog/catalogo.pl` | Datos de las 19 carreras, perfiles, metas, rutas, movilidad, fuentes, `cobertura_minima/1`, `nivel_maximo/1`; **generado**, no se edita (D136) | T02, T15b | ESTABLE |
-| `scripts/generar_catalogo.py` | Genera `prolog/catalogo.pl` desde `evidencias_uns.json` (`--comprobar`); rechaza campos con «\|» | T15b | ESTABLE |
+| `scripts/generar_catalogo.py` | Genera `prolog/catalogo.pl` desde `evidencias_uns.json` y `contexto_uns.json` (`--comprobar`; T18: `buen_ingreso` por mediana y `extranjero`); rechaza campos con «\|» | T15b, T18 | ESTABLE |
 | `backend/tests/test_generar_catalogo.py` | `catalogo.pl` igual al JSON, byte a byte y campo a campo (swipl) | T15b | ESTABLE |
 | `backend/tests/test_guardia_catalogo_uns.py` | Guardia con las 19 carreras, las que salieron, palabras corrientes, máximo 3 carreras y bienvenida | T15b | ESTABLE |
 | `tests/frontend/catalogo.test.js` | Lista plegable, resumen con 5 y «Ver las demás», impresión y consulta guardada con carreras antiguas | T15b | ESTABLE |
@@ -121,9 +128,9 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `backend/app/graph/agentes/*.py` | Fábrica única `crear_subgrafo` (`extraer → validar → razonar_prolog → proponer`); `extraer` toma su porción de la extracción combinada (T06); cada agente aporta `percibir` (agente de la fase), `registrar` (secundario, T06) y su conteo de cobertura; T05b: habilidades registra la pantalla y propone `continuo`; T07: `razonar_prolog` solo si el turno registra algo; pasos medidos; T11: `registro_que_cambia`, `propuestas[agente].cambia` y `.cambios`; T13: `registro_de_correccion` (sin marcador; metas como altas y bajas con `META_QUITADA`) y `por_correccion` | T03→T06, T05b, T07, T11, T13 | ESTABLE |
 | `backend/app/graph/integrador.py` | `decidir()` puro → `Decision` (T06: salta fases completas, `contexto_completo`); el nodo solo la aplica; `ruta_por_accion`; T05b: un turno que registra algo nuevo no suma repregunta; T11: tampoco si un secundario del turno cambió creencias (`registro_secundario`, D115) | T03→T06, T05b, T11 | ESTABLE |
 | `backend/app/graph/evaluar.py` | Nodo que llama a Prolog; ante fallo deja `resultados=None` (sin cambios en T04) | T03 | ESTABLE |
-| `backend/app/graph/presentacion.py` | `presentar()` puro: orden, empates, desacuerdos con `nota`, cobertura, insuficientes y avisos (CONTRATO §6); T15b: aviso de formación sin datos (D138) | T04, T15b | ESTABLE |
+| `backend/app/graph/presentacion.py` | `presentar()` puro: orden, empates, desacuerdos con `nota`, cobertura, insuficientes, aviso sin núcleo y bloques `ingresos`, `extranjero` y `tecnica` (CONTRATO §6, D143) | T04, T15b, T18 | ESTABLE |
 | `backend/app/graph/redactor.py` | Nodo redactor asíncrono: plantilla con marcadores y chips de `templates.py`, texto de `deps.redactor` en todas las acciones (T11: también resultados y aviso; solo plantilla en el fallo de Prolog y en un texto tras los resultados), rellena los marcadores con `datos_para_redactar`, «También anoté» con lo que el registro secundario cambió (`propuestas[agente].cambios`), `ia_estado` combinado (`respaldo` gana); T13: tras los resultados «Actualicé: …» o «No cambió ningún dato.» por el redactor, y plantilla fija sin redactor para un texto sin cambios (`tras_resultados`); T15b: el redactor solo recibe los marcadores de la plantilla (D137) | T03→T06, T11, T13, T15b | ESTABLE |
-| `backend/app/atomos.py` | Fuente única de átomos, `METAS_SIN_DATOS`, movilidad del catálogo y carreras (id → nombre); `test_atomos` lo verifica contra `catalogo.pl` con swipl; T15b: 19 carreras y `FORMACIONES_CATALOGO` | T04, T15b | ESTABLE |
+| `backend/app/atomos.py` | Fuente única de átomos, `METAS_NO_OFRECIDAS`, movilidad del catálogo y carreras (id → nombre); `test_atomos` lo verifica contra `catalogo.pl` con swipl; T15b: 19 carreras y `FORMACIONES_CATALOGO` | T04, T15b | ESTABLE |
 | `backend/app/validator.py` | Lista blanca: `sanitizar_texto`, `validar_nivel` (clamp), `validar_extraccion`, `validar_chip`; T06: `validar_combinada`, `porcion`, `hay_registro`, `filtrar_datos_personales` (también fijos); T05b: `validar_formulario_habilidades`; T13: `validar_correccion` (comparte `_niveles_validos` con la pantalla) | T04→T06, T05b, T13 | ESTABLE |
 | `backend/app/extractor_respaldo.py` | `ExtractorPalabrasClave`: palabras clave, cláusulas, segmentos (y/e/ni), herencia y negación de marcadores; `analizar`, `es_frase_de_cierre`, `nivel_expresado`; T06: forma combinada (`extraer_todo`) y sinónimos de tecnología y emprender; T07: sin contexto si el texto imita instrucciones (`PATRON_INYECCION`); T11: gerundios («hablando en público», «organizando», «liderando»…) y coloquiales («compu», «números») | T04→T06, T07, T11 | ESTABLE |
 | `backend/app/templates.py` | Textos de respaldo por acción y fase, nombres visibles, avisos y `chips_disponibles`; T05: `etiquetas()`; T06: preguntas y chips solo de lo que falta, «Ya anoté: …», `RedactorPlantillas`; T05b: la pregunta de habilidades pide marcar el nivel; T07: usa `fases.py`; T11: `plantilla` con marcadores, `marcadores_de`, `rellenar`, «También anoté: …» (solo lo nuevo o cambiado); T13: sale `TEXTO_TRAS_RESULTADOS`, entran `TEXTO_TEXTO_SIN_CAMBIOS`, `TEXTO_CORRECCION_SIN_CAMBIOS`, `plantilla_tras_resultados` («Actualicé: …») y «quité …» para una meta quitada; T15b: la frase de empate con tres separa con «;» si los nombres llevan coma o «y» | T04→T06, T05b, T07, T11, T13, T15b | ESTABLE |
@@ -303,4 +310,5 @@ Una línea por decisión: `ID · fecha · ticket · decisión — motivo`.
 - D139 · 2026-12-14 · T15b · La prueba con una persona de T15b pasa a T17, obligatoria antes de cerrar T17 y de etiquetar su versión — decisión del usuario tras la revisión (R2).
 - D140 · 2026-12-14 · T15b · Ningún chat espera la CI ni respuestas externas, ni hace polling o sleep; el push y la CI son del usuario y, si la CI falla, él pega el error (regla en `CLAUDE.md`) — ahorrar cuota.
 - D141 · 2026-12-14 · T15b · La guardia acepta «ingeniero/a de sistemas» solo si la carrera está en los datos; R9 y R10 se aceptan (el primero, riesgo de palabra ambigua; el segundo cae en plantilla) — no afinar más la guardia.
+- D143 · 2026-12-14 · T18 · Datos de contexto en `docs/catalogo/contexto_uns.json`: `buen_ingreso` para las carreras con cifra nacional MTPE ≥ mediana (sin cifra, sin fila; el detalle muestra cifra, periodo, fuente y que es referencia nacional de la familia); `estabilidad_laboral` no se ofrece; `extranjero` en todas (reglamento y convenios no limitan carreras); técnica como lista informativa (SENATI e IESTP Salazar Romero, sin EESP) fuera del ranking y de Prolog; sin cuadros de aviso, filas `sin_datos` ni lista de información insuficiente. Sustituye a D26, D27 y D138 en lo que se refiere a avisos y a `extranjero` — decisión del usuario.
 - D142 · 2026-12-14 · T17 · Se quitan Docker y Firefox de T17: queda el script de arranque y solo se prueba Chromium (como D100); T17 es la prueba con una persona (D139) y los documentos al día, en un solo chat sin revisor — decisión del usuario.

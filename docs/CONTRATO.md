@@ -71,7 +71,7 @@ cobertura_minima(2).   % evidencias mínimas por especialista (sección 4)
 nivel_maximo(4).       % nivel máximo de interés y habilidad (sección 1)
 ```
 
-El bloque anterior es **ilustrativo** (formato de los hechos). Los valores reales de cada carrera (por ejemplo, `ing_sistemas` no lleva `extranjero` ni `buen_ingreso`) son los de `docs/catalogo/evidencias_uns.json`: `scripts/generar_catalogo.py` genera `prolog/catalogo.pl` desde él (D136; no se edita a mano) y un test falla si difieren, byte a byte y campo a campo. De cada carrera solo se emiten las `fuente/2` que citan sus evidencias, con la fecha de consulta; ningún campo puede llevar «|». El catálogo nunca contiene `indistinto` ni `extranjero` (D23, D27).
+El bloque anterior es **ilustrativo** (formato de los hechos). Los valores reales de cada carrera (por ejemplo, `ing_sistemas` no lleva `extranjero` ni `buen_ingreso`) son los de `docs/catalogo/evidencias_uns.json`: `scripts/generar_catalogo.py` genera `prolog/catalogo.pl` desde él (D136; no se edita a mano) y desde `docs/catalogo/contexto_uns.json` (D143, sección 8: `relacion_meta(_, buen_ingreso)` y `soporta_movilidad(_, extranjero)`), y un test falla si difieren, byte a byte y campo a campo. De cada carrera solo se emiten las `fuente/2` que citan sus evidencias, con la fecha de consulta; ningún campo puede llevar «|». El catálogo nunca contiene `indistinto` (D23); contiene `extranjero` desde D143.
 
 Reglas de contenido y ficha: sección 8.
 
@@ -188,7 +188,7 @@ emitir_fuentes :-     % todas las fuentes de cada carrera
 |---|---|
 | `coincide` | La carrera registra ese valor en el catálogo. |
 | `no_registrado` | Otra carrera lo registra, esta no. |
-| `sin_datos` | Ninguna carrera lo registra (por ejemplo, `buen_ingreso`, `extranjero`). |
+| `sin_datos` | Ninguna carrera lo registra (por ejemplo, `estabilidad_laboral` o la formación `tecnica`). La presentación no muestra estas filas (§6, D143). |
 
 Con `movilidad(e1, indistinto)` el estado es `coincide` en toda carrera con `movilidad_ok` y el valor mostrado es `indistinto`. `movilidad_ok/2` usa la guarda `M == indistinto` (no unifica en la cabeza): con `C` libre devuelve cada carrera una vez, y con `M` libre no fuerza `indistinto`.
 
@@ -300,7 +300,7 @@ Notas:
 | GET | `/sesion/{id}` | — | `200 {session_id, fase, creencias}` (para el panel "lo que entendí") |
 | DELETE | `/sesion/{id}` | — | `204` sin cuerpo; borra el hilo del checkpointer |
 | GET | `/salud` | — | `200 {swipl: "ok"\|"error", gemini: "off"\|"mock"\|"live"\|"respaldo"}` (T06) |
-| GET | `/etiquetas` | — | `200 {areas, habilidades, metas, formacion, movilidad, carreras}`, cada uno `{atomo o id: nombre visible}` (T05) |
+| GET | `/etiquetas` | — | `200 {areas, habilidades, metas, formacion, movilidad, carreras}`, cada uno `{atomo o id: nombre visible}` (T05), más `metas_ofrecidas` (D143) |
 | GET | `/` | — | `200` `frontend/index.html` (`text/html`) (T05) |
 | GET | `/static/{ruta}` | — | archivos de `frontend/` (`.js` → `text/javascript`, `.css` → `text/css`, `.woff2` → `font/woff2`, `.svg` → `image/svg+xml`, `.png` → `image/png`, `.webmanifest` → `application/manifest+json`); fuera de `frontend/` o inexistente → `404 {"detalle"}` (T05) |
 
@@ -328,6 +328,7 @@ Tipos y reglas (T03, T04):
   - `BIENVENIDA` e `INTERESES`: áreas aún no dadas + `omitir` ("Prefiero no decir"). Con la confirmación pedida: `confirmar` ("Eso es todo") + áreas restantes.
   - `HABILIDADES`: habilidades aún no dadas + `omitir` (+ `continuar` si ya hay alguna).
   - Con un nivel pendiente: `nivel:0..4` (Nada, Un poco, Regular, Bastante, Mucho); en habilidades además `sin_experiencia`. Con una actividad pendiente: solo `omitir`.
+  - `estabilidad_laboral` **no se ofrece** como chip ni en «Cambiar mis datos» (D143): sigue siendo un átomo válido si el estudiante lo escribe.
   - `CONTEXTO`: metas solo mientras no haya ninguna registrada (T06, D77: una meta ya dicha, también en otra fase, cubre la dimensión), formación y movilidad si aún no se eligieron (cada una es un valor único) + `continuar` ("Ver resultados").
   - `RESULTADOS`: `[]` (la corrección va por `correccion` o por texto).
 - `progreso`: `{"fase": str, "paso": int, "total": 4}`, con `paso` de 0 (`BIENVENIDA`) a 4 (`RESULTADOS`).
@@ -363,14 +364,21 @@ Tipos y reglas (T03, T04):
  contexto:[{carrera, dimension, valor, estado}],
  fuentes:[{carrera, id, titulo, url, fecha}],
  insuficientes:[{carrera, nombre, cobertura:{i,h}, falta:["intereses"|"habilidades"]}],
- avisos:[str]}
+ avisos:[str],
+ ingresos:[{carrera, cifra, periodo, poblacion, familia, nota, fuente:{titulo,url,fecha}}],
+ extranjero:{texto, fuentes:[{titulo,url,fecha}]} | null,
+ tecnica:{instituciones:[{nombre, gestion, fecha_dato, aviso|null, carreras:[str], fuente:{titulo,url,fecha}}]} | null}
 ```
 
 - `nucleo`: carreras con línea `VOCACIONAL`, ordenadas por `base` descendente y luego por nombre. `cobertura` = número de trazas de interés (`i`) y de habilidad (`h`).
 - `empate`: dos carreras consecutivas con `round(|Δbase|, 4) <= 0.05` (ambas). `desacuerdo`: `round(|interes − habilidad|, 4) >= 0.25`, con `nota` "Te interesa más de lo que hoy muestras en práctica." o "Muestras en práctica más de lo que hoy te interesa."; sin desacuerdo, `nota` es `null`.
 - `insuficientes`: carreras sin `VOCACIONAL`; `falta` lista la dimensión con menos de `COBERTURA_MINIMA` trazas.
-- `avisos`: (a) cada meta, formación o movilidad con estado `sin_datos` en todas las carreras: "No tengo información respaldada sobre «X», así que no la uso para comparar." (D26, D27; la formación desde D138: el catálogo UNS solo registra la universitaria); (b) si `nucleo` está vacío, por qué y que puede reiniciar.
-`contexto` y `fuentes` reflejan las líneas `CONTEXTO` y `FUENTE` de la sección 4 (D33): `estado` es `coincide`, `no_registrado` o `sin_datos`; `fuentes` lleva todas las fuentes de cada carrera.
+- `avisos` (D143): solo si `nucleo` está vacío, por qué y que puede reiniciar. Sustituye a los avisos de «sin datos» de D26, D27 y D138.
+- `contexto` refleja las líneas `CONTEXTO` de la sección 4 (D33) **sin** las de estado `sin_datos` ni las de `buen_ingreso` de una carrera sin cifra (D143); `estado` es `coincide` o `no_registrado`. En `buen_ingreso`, `coincide` = cifra igual o sobre la mediana del catálogo.
+- `fuentes` refleja las líneas `FUENTE`: todas las fuentes de cada carrera.
+- `ingresos` (D143): solo si el estudiante eligió `buen_ingreso`; una entrada por carrera con cifra. `nota` es «referencia nacional de la familia de carrera, no de egresados UNS».
+- `extranjero`: solo si eligió movilidad `extranjero`. `tecnica`: solo si eligió formación `tecnica`; es informativa, fuera del ranking y de Prolog. Ninguno de los tres llega al redactor: Gemini nunca escribe cifras.
+- `insuficientes` sigue en la respuesta, pero la interfaz no lo lista (D143).
 
 ## 7. Estado de sesión (referencia; el estado vigente es `VocState` en `ARQUITECTURA.md`)
 
@@ -398,6 +406,14 @@ El catálogo es el mayor riesgo del proyecto: es **investigación**, no código.
 4. Los **pesos de interés** (suman 1.0) y las **3 habilidades** de cada carrera se justifican en una línea, basada en el perfil de ingreso, el plan de estudios o el perfil del egresado publicado.
 5. Todo átomo usado debe existir en la lista de átomos de la sección 1.
 6. Rutas formativas (`universitaria`, `tecnica`) y movilidad (`peru`, `extranjero`) solo si la fuente respalda.
+
+### Datos de contexto (T18, D143)
+
+- **Archivo:** `docs/catalogo/contexto_uns.json`, aparte de `evidencias_uns.json`. Claves: `fecha_consulta`; `fuentes` (`titulo`, `url`, `fecha`); `ingresos` (`periodo`, `poblacion`, `nota`, `fuente`, `clasificador`, `carreras`: id → `cifra`, `familia`, `cita` de la tabla MTPE y `cita_clasificador` del INEI); `extranjero` (`texto`, `evidencias` con `fuente` y `cita`); `tecnica` (`instituciones`: `nombre`, `gestion`, `fuente`, `fecha_dato`, `aviso`, `cita_aviso`, `carreras`).
+- **Ingresos:** cifra nacional MTPE 2022 de la familia de carrera a 3 dígitos; la familia de cada carrera sale de su código en el clasificador INEI. `relacion_meta(C, buen_ingreso)` si la cifra de `C` es ≥ la mediana de las carreras con cifra; sin cifra, sin fila.
+- **Extranjero:** reglamento de convalidación (todo el pregrado) y convenios que no limitan carreras: `soporta_movilidad(C, extranjero)` para todas.
+- **Estabilidad laboral:** sin fuente; no se ofrece.
+- **Técnica:** lista informativa; nunca entra en Prolog ni en el ranking.
 
 ### Evidencias del catálogo UNS (T15, D134)
 

@@ -2,12 +2,13 @@
 
 Ordena por `base` descendente y nombre, etiqueta empates (consecutivas con diferencia
 ≤ UMBRAL_EMPATE) y desacuerdos (|interés − habilidad| ≥ UMBRAL_DESACUERDO), informa la
-cobertura y las carreras sin evidencia suficiente, y añade los avisos (CONTRATO §6).
+cobertura y las carreras sin evidencia suficiente; solo avisa si no hay núcleo, y añade los
+datos de contexto que el estudiante pidió (CONTRATO §6, D143).
 """
 
 from typing import Any
 
-from backend.app import templates
+from backend.app import contexto_uns, templates
 from backend.app.settings import (
     COBERTURA_MINIMA,
     DECIMALES_COMPARACION,
@@ -22,8 +23,9 @@ TIPO_HABILIDAD = "habilidad"
 FALTA_INTERESES = "intereses"
 FALTA_HABILIDADES = "habilidades"
 ESTADO_SIN_DATOS = "sin_datos"
-# Dimensiones de contexto cuyo "sin datos" se avisa (D26, D27; la formación desde D138).
-DIMENSIONES_CON_AVISO = ("meta", "formacion", "movilidad")
+FILA_BUEN_INGRESO = ("meta", "buen_ingreso")
+FILA_EXTRANJERO = ("movilidad", "extranjero")
+FILA_TECNICA = ("formacion", "tecnica")
 
 
 def _diferencia(a: float, b: float) -> float:
@@ -93,17 +95,74 @@ def _insuficientes(crudo: dict[str, Any], con_nucleo: set[str]) -> list[dict[str
     return insuficientes
 
 
-def _avisos_sin_datos(contexto: list[dict[str, Any]]) -> list[str]:
-    """Meta, formación o movilidad con estado `sin_datos` en todas las carreras que la evalúan."""
-    estados: dict[tuple[str, str], set[str]] = {}
-    for fila in contexto:
-        if fila["dimension"] in DIMENSIONES_CON_AVISO:
-            estados.setdefault((fila["dimension"], fila["valor"]), set()).add(fila["estado"])
+def _contexto_visible(filas: list[dict[str, Any]], datos: dict[str, Any]) -> list[dict[str, Any]]:
+    """Sin filas `sin_datos` ni de buen ingreso para una carrera sin cifra (D143)."""
+    con_cifra = datos["ingresos"]["carreras"]
     return [
-        templates.aviso_sin_datos(dimension, valor)
-        for (dimension, valor), vistos in estados.items()
-        if vistos == {ESTADO_SIN_DATOS}
+        dict(fila)
+        for fila in filas
+        if fila["estado"] != ESTADO_SIN_DATOS
+        and (
+            (fila["dimension"], fila["valor"]) != FILA_BUEN_INGRESO or fila["carrera"] in con_cifra
+        )
     ]
+
+
+def _fuente(datos: dict[str, Any], fid: str) -> dict[str, str]:
+    return dict(datos["fuentes"][fid])
+
+
+def _ingresos(carreras: list[str], datos: dict[str, Any]) -> list[dict[str, Any]]:
+    ingresos = datos["ingresos"]
+    return [
+        {
+            "carrera": carrera,
+            "cifra": ingresos["carreras"][carrera]["cifra"],
+            "familia": ingresos["carreras"][carrera]["familia"],
+            "periodo": ingresos["periodo"],
+            "poblacion": ingresos["poblacion"],
+            "nota": ingresos["nota"],
+            "fuente": _fuente(datos, ingresos["fuente"]),
+        }
+        for carrera in carreras
+    ]
+
+
+def _extranjero(datos: dict[str, Any]) -> dict[str, Any]:
+    fids = dict.fromkeys(e["fuente"] for e in datos["extranjero"]["evidencias"])
+    return {"texto": datos["extranjero"]["texto"], "fuentes": [_fuente(datos, f) for f in fids]}
+
+
+def _tecnica(datos: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "instituciones": [
+            {
+                "nombre": i["nombre"],
+                "gestion": i["gestion"],
+                "fecha_dato": i["fecha_dato"],
+                "aviso": i["aviso"],
+                "carreras": list(i["carreras"]),
+                "fuente": _fuente(datos, i["fuente"]),
+            }
+            for i in datos["tecnica"]["instituciones"]
+        ]
+    }
+
+
+def _bloques(filas: list[dict[str, Any]], datos: dict[str, Any]) -> dict[str, Any]:
+    """Lo que se muestra según lo que el estudiante eligió (las líneas `CONTEXTO` lo dicen)."""
+    elegido = {(fila["dimension"], fila["valor"]) for fila in filas}
+    con_cifra = [
+        f["carrera"]
+        for f in filas
+        if (f["dimension"], f["valor"]) == FILA_BUEN_INGRESO
+        and f["carrera"] in datos["ingresos"]["carreras"]
+    ]
+    return {
+        "ingresos": _ingresos(con_cifra, datos),
+        "extranjero": _extranjero(datos) if FILA_EXTRANJERO in elegido else None,
+        "tecnica": _tecnica(datos) if FILA_TECNICA in elegido else None,
+    }
 
 
 def _faltantes(insuficientes: list[dict[str, Any]]) -> list[str]:
@@ -111,20 +170,26 @@ def _faltantes(insuficientes: list[dict[str, Any]]) -> list[str]:
     return [falta for falta in (FALTA_INTERESES, FALTA_HABILIDADES) if falta in vistos]
 
 
-def presentar(crudo: dict[str, Any] | None) -> dict[str, Any] | None:
-    """Convierte la salida de Prolog en `resultados` (CONTRATO §6); None si Prolog falló."""
+def presentar(
+    crudo: dict[str, Any] | None, datos: dict[str, Any] | None = None
+) -> dict[str, Any] | None:
+    """Convierte la salida de Prolog en `resultados` (CONTRATO §6); None si Prolog falló.
+
+    `datos` es `contexto_uns.cargar()` salvo que se inyecte otro.
+    """
     if crudo is None:
         return None
+    datos = datos or contexto_uns.cargar()
     nombres = {carrera["carrera"]: carrera["nombre"] for carrera in crudo["carreras"]}
     nucleo = _nucleo(crudo, nombres)
     insuficientes = _insuficientes(crudo, {item["carrera"] for item in nucleo})
-    avisos = _avisos_sin_datos(crudo["contexto"])
-    if not nucleo:
-        avisos.append(templates.aviso_sin_nucleo(_faltantes(insuficientes)))
+    avisos = [] if nucleo else [templates.aviso_sin_nucleo(_faltantes(insuficientes))]
+    contexto = _contexto_visible(crudo["contexto"], datos)
     return {
         "nucleo": nucleo,
-        "contexto": [dict(fila) for fila in crudo["contexto"]],
+        "contexto": contexto,
         "fuentes": [dict(fila) for fila in crudo["fuentes"]],
         "insuficientes": insuficientes,
         "avisos": avisos,
+        **_bloques(crudo["contexto"], datos),
     }

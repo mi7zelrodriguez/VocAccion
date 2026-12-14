@@ -140,7 +140,10 @@ def comprobar_resultados_a1(cuerpo: dict[str, Any]) -> None:
     """Sistemas primero con base 0.7875; las 15 sin evidencia suficiente en insuficientes."""
     assert cuerpo["accion"] == "MOSTRAR_RESULTADOS"
     resultados = cuerpo["resultados"]
-    assert set(resultados) == {"nucleo", "contexto", "fuentes", "insuficientes", "avisos"}
+    assert set(resultados) == {
+        "nucleo", "contexto", "fuentes", "insuficientes", "avisos", "ingresos", "extranjero",
+        "tecnica",
+    }  # fmt: skip
     assert [(i["carrera"], i["base"]) for i in resultados["nucleo"]] == NUCLEO_A1
     assert {item["carrera"] for item in resultados["insuficientes"]} == OTRAS_CARRERAS
     assert resultados["nucleo"][0]["nota"] is None  # los null anidados se conservan

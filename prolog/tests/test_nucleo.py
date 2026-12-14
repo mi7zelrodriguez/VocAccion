@@ -354,16 +354,17 @@ def test_contexto_coincide_y_no_registrado(evaluaciones: dict[str, Evaluacion]) 
     assert set(formacion_p2.values()) == {"sin_datos"}
 
 
-def test_contexto_sin_datos_si_ninguna_carrera_lo_registra(
-    evaluaciones: dict[str, Evaluacion],
-) -> None:
+def test_contexto_con_los_datos_de_contexto(evaluaciones: dict[str, Evaluacion]) -> None:
+    """D143: `buen_ingreso` solo en parte de las carreras y `extranjero` en todas."""
     p5 = evaluaciones["p5"]
     metas = estados_contexto(p5, "meta")
     movilidad = estados_contexto(p5, "movilidad")
     assert set(metas) == {(carrera, "buen_ingreso") for carrera in CARRERAS}
-    assert set(metas.values()) == {"sin_datos"}
+    assert set(metas.values()) == {"coincide", "no_registrado"}
+    assert metas[("ing_civil", "buen_ingreso")] == "coincide"
+    assert metas[("edu_inicial", "buen_ingreso")] == "no_registrado"
     assert set(movilidad) == {(carrera, "extranjero") for carrera in CARRERAS}
-    assert set(movilidad.values()) == {"sin_datos"}
+    assert set(movilidad.values()) == {"coincide"}
 
 
 def test_dimension_ausente_no_produce_linea(evaluaciones: dict[str, Evaluacion]) -> None:
@@ -438,8 +439,8 @@ def test_movilidad_ok_con_movilidad_libre_no_fuerza_indistinto() -> None:
         "findall(M, movilidad_ok(M, _), L), atomic_list_concat(L, ',', A), format('~w~n', [A])"
     )
     movilidades = salida.split(",")
-    assert len(movilidades) == len(CARRERAS)
-    assert set(movilidades) == {"peru"}
+    assert len(movilidades) == 2 * len(CARRERAS)  # peru y extranjero (D143)
+    assert set(movilidades) == {"peru", "extranjero"}
 
 
 # --- A8: códigos de salida (D34) ---------------------------------------------

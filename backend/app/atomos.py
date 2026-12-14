@@ -27,14 +27,14 @@ METAS: tuple[str, ...] = (
     "innovar_tecnologia",
     "buen_ingreso",
 )
-# Metas válidas que ninguna carrera respalda (D26): el sistema avisa que no tiene datos.
-METAS_SIN_DATOS: frozenset[str] = frozenset({"buen_ingreso", "estabilidad_laboral"})
+# Metas válidas sin fuente que las respalde: se entienden, pero no se ofrecen (D143).
+METAS_NO_OFRECIDAS: frozenset[str] = frozenset({"estabilidad_laboral"})
 FORMACIONES: tuple[str, ...] = ("universitaria", "tecnica")
-# Formaciones que alguna carrera del catálogo ofrece: con otra, aviso de «sin datos» (D138).
+# Formaciones que alguna carrera del catálogo ofrece; la técnica es solo informativa (D143).
 FORMACIONES_CATALOGO: frozenset[str] = frozenset({"universitaria"})
 MOVILIDADES: tuple[str, ...] = ("peru", "extranjero", "indistinto")
-# Movilidades que el catálogo respalda (D23: `indistinto` es solo del estudiante; D27).
-MOVILIDADES_CATALOGO: frozenset[str] = frozenset({"peru"})
+# Movilidades que el catálogo respalda (D23: `indistinto` es solo del estudiante; D143).
+MOVILIDADES_CATALOGO: frozenset[str] = frozenset({"peru", "extranjero"})
 
 # Carreras en el orden del catálogo: id → nombre visible (D30).
 CARRERAS: dict[str, str] = {

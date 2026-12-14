@@ -16,7 +16,7 @@ from backend.app.graph.state import Accion, Fase
 from backend.app.prolog_runner import PrologRunner
 from backend.app.puertos import Dependencias, ResultadoExtraccion
 from backend.app.settings import IaEstado
-from backend.app.templates import NOTA_INTERES_MAYOR, aviso_sin_datos
+from backend.app.templates import NOTA_INTERES_MAYOR
 
 RECURSION_LIMIT = 12
 MAX_TURNOS_A4 = 8
@@ -211,19 +211,18 @@ async def test_atomo_inventado_por_el_extractor_se_descarta() -> None:
     assert "carrera_elegida" not in extraccion
 
 
-# --- Metas y movilidad sin datos (A9) ---
+# --- Metas y movilidad sin datos (A9; D143: sin aviso) ---
 
 
-async def test_metas_y_movilidad_sin_datos_generan_aviso() -> None:
+async def test_metas_y_movilidad_sin_datos_no_avisan() -> None:
     grafo = crear_grafo()
     await iniciar(grafo, "s1")
     for texto in (*TEXTOS_INTERESES, TEXTO_HABILIDADES):
         await turno(grafo, "s1", texto)
     estado = await turno(grafo, "s1", "quiero ganar bien y un trabajo estable, en el extranjero")
-    avisos = estado["resultados"]["avisos"]
-    assert aviso_sin_datos("meta", "buen_ingreso") in avisos
-    assert aviso_sin_datos("meta", "estabilidad_laboral") in avisos
-    assert aviso_sin_datos("movilidad", "extranjero") in avisos
+    assert estado["resultados"]["avisos"] == []
+    filas = estado["resultados"]["contexto"]
+    assert {f["valor"] for f in filas} == {"buen_ingreso", "extranjero"}  # sin estabilidad
     assert estado["resultados"]["nucleo"]
 
 

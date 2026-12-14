@@ -74,7 +74,8 @@ def etiquetas() -> dict[str, dict[str, str]]:
         ("movilidad", atomos.MOVILIDADES, NOMBRE_MOVILIDAD),
     )
     etiquetas = {clave: {a: nombres[a] for a in validos} for clave, validos, nombres in grupos}
-    return {**etiquetas, "carreras": dict(atomos.CARRERAS)}
+    ofrecidas = {a: n for a, n in etiquetas["metas"].items() if a not in atomos.METAS_NO_OFRECIDAS}
+    return {**etiquetas, "metas_ofrecidas": ofrecidas, "carreras": dict(atomos.CARRERAS)}
 
 
 # --- Presentación ---
@@ -82,12 +83,6 @@ def etiquetas() -> dict[str, dict[str, str]]:
 NOTA_INTERES_MAYOR = "Te interesa más de lo que hoy muestras en práctica."
 NOTA_HABILIDAD_MAYOR = "Muestras en práctica más de lo que hoy te interesa."
 FALTA_TEXTO = {"intereses": "tus intereses", "habilidades": "tus habilidades"}
-
-
-def aviso_sin_datos(dimension: str, valor: str) -> str:
-    """Aviso de meta, formación o movilidad que ninguna carrera respalda (D26, D27, D138)."""
-    nombre = NOMBRE_POR_DIMENSION.get(dimension, {}).get(valor, valor).lower()
-    return f"No tengo información respaldada sobre «{nombre}», así que no la uso para comparar."
 
 
 def aviso_sin_nucleo(faltantes: list[str]) -> str:
@@ -145,7 +140,8 @@ def _chips_habilidades(creencias: dict[str, Any], pendiente: Any) -> list[Chip]:
 
 def _chips_contexto(creencias: dict[str, Any]) -> list[Chip]:
     # Con una meta ya registrada la dimensión está cubierta: no se vuelve a ofrecer (D77).
-    chips = [] if creencias.get("metas") else _chips_de("meta", NOMBRE_META)
+    ofrecidas = {m: n for m, n in NOMBRE_META.items() if m not in atomos.METAS_NO_OFRECIDAS}
+    chips = [] if creencias.get("metas") else _chips_de("meta", ofrecidas)
     if creencias.get("formacion") is None:
         chips += _chips_de("formacion", NOMBRE_FORMACION)
     if creencias.get("movilidad") is None:

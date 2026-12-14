@@ -33,7 +33,9 @@ export function crearCorreccion(etiquetas, alEnviar) {
     crearGrupoNiveles(`correccion-interes-${atomo}`, atomo, nombre, OPCIONES_NIVEL));
   const habilidades = Object.entries(etiquetas.habilidades).map(([atomo, nombre]) =>
     crearGrupoNiveles(`correccion-habilidad-${atomo}`, atomo, nombre));
-  const metas = grupoDeOpciones("checkbox", "correccion-meta", "Metas", etiquetas.metas);
+  // D143: solo las metas que se ofrecen; las demás que el estudiante escribió se conservan.
+  const ofrecidas = etiquetas.metas_ofrecidas ?? etiquetas.metas;
+  const metas = grupoDeOpciones("checkbox", "correccion-meta", "Metas", ofrecidas);
   const formacion = grupoDeOpciones("radio", "correccion-formacion", "Formación", etiquetas.formacion);
   const movilidad = grupoDeOpciones("radio", "correccion-movilidad", "Dónde estudiarías", etiquetas.movilidad);
   const estadoTexto = crear("p", { clase: "correccion-estado", atributos: { role: "status" } });
@@ -90,7 +92,10 @@ export function crearCorreccion(etiquetas, alEnviar) {
       habilidades: cambiosDeNiveles(habilidades, creencias.habilidades, valorDeNivel),
     };
     for (const [clave, valor] of Object.entries(niveles)) if (Object.keys(valor).length) resultado[clave] = valor;
-    if (!mismoConjunto(metasMarcadas(), creencias.metas ?? [])) resultado.metas = metasMarcadas();
+    const previas = creencias.metas ?? [];
+    if (!mismoConjunto(metasMarcadas(), previas.filter((meta) => meta in ofrecidas))) {
+      resultado.metas = [...metasMarcadas(), ...previas.filter((meta) => !(meta in ofrecidas))];
+    }
     for (const [clave, grupo] of [["formacion", formacion], ["movilidad", movilidad]]) {
       const valor = elegido(grupo);
       if (valor && valor !== creencias[clave]) resultado[clave] = valor;

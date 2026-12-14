@@ -1,0 +1,241 @@
+{
+  "fecha_consulta": "2026-12-14",
+  "fuentes": {
+    "src_ingresos_mtpe": {
+      "titulo": "MTPE - ¿Cuánto ganan los profesionales universitarios? Remuneración de jóvenes profesionales universitarios, 2022",
+      "url": "https://cdn.www.gob.pe/uploads/document/file/5512545/4882782-universidades-carreras-mejor-pagadas.pdf",
+      "fecha": "2026-12-14"
+    },
+    "src_clasificador_inei": {
+      "titulo": "INEI - Clasificador de Carreras de Educación Superior y Técnico Productivas (2014)",
+      "url": "https://www.inei.gob.pe/media/DocumentosPublicos/ClasificadorCarrerasEducacionSuperior_y_TecnicoProductivas.pdf",
+      "fecha": "2026-12-14"
+    },
+    "src_reglamento_movilidad": {
+      "titulo": "UNS - Reglamento de convalidación y homologación de asignaturas de pregrado (Res. 266-2017-CU-R-UNS)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/81a4525a9f61dd8883ad3176d344abcb.pdf",
+      "fecha": "2026-12-14"
+    },
+    "src_convenio_argentina": {
+      "titulo": "UNS - Convenio con la Universidad Nacional de General San Martín, Argentina (noticia del 2023-11-14)",
+      "url": "https://www.uns.edu.pe/#/logros/convenios/uns-firma-convenio-con-universidad-nacional-de-general-de-san-martin-de-argentina-para-intercambio",
+      "fecha": "2026-12-14"
+    },
+    "src_convenio_mexico": {
+      "titulo": "UNS - Convenio con la Universidad Xalapa, México (noticia del 2023-11-10)",
+      "url": "https://www.uns.edu.pe/#/logros/convenios/uns-firma-convenio-con-universidad-xalapa-de-mexico",
+      "fecha": "2026-12-14"
+    },
+    "src_senati": {
+      "titulo": "Pronabec - Lista de carreras en institutos y escuelas tecnológicas según EDO (2026)",
+      "url": "https://www.pronabec.gob.pe/wp-content/uploads/2026/03/Lista-de-carreras-en-institutos-y-escuelas-tecnologicas-segun-EDO.pdf",
+      "fecha": "2026-12-14"
+    },
+    "src_salazar": {
+      "titulo": "IESTP Carlos Salazar Romero - sitio oficial",
+      "url": "https://iescarlossalazarromero.edu.pe/",
+      "fecha": "2026-12-14"
+    },
+    "src_salazar_nosotros": {
+      "titulo": "IESTP Carlos Salazar Romero - Acerca de nosotros",
+      "url": "https://iescarlossalazarromero.edu.pe/acerca-nosotros",
+      "fecha": "2026-12-14"
+    }
+  },
+  "ingresos": {
+    "periodo": "2022",
+    "fuente": "src_ingresos_mtpe",
+    "clasificador": "src_clasificador_inei",
+    "poblacion": "Promedio mensual de jóvenes de 18 a 29 años con empleo dependiente, sector privado y público",
+    "nota": "referencia nacional de la familia de carrera, no de egresados UNS",
+    "carreras": {
+      "ing_energia": {
+        "cifra": 3892,
+        "familia": "Ingeniería Eléctrica",
+        "cita": "524 Ingeniería Eléctrica 3,892",
+        "cita_clasificador": "524056 Ingeniería en Energía"
+      },
+      "ing_agroindustrial": {
+        "cifra": 2509,
+        "familia": "Ingeniería en Agroindustria",
+        "cita": "523 Ingeniería en Agroindustria 2,509",
+        "cita_clasificador": "523026 Ingeniería Agroindustrial"
+      },
+      "ing_civil": {
+        "cifra": 3794,
+        "familia": "Ingeniería Civil",
+        "cita": "531 Ingeniería Civil 3,794",
+        "cita_clasificador": "531016 Ingeniería Civil"
+      },
+      "ing_sistemas": {
+        "cifra": 4170,
+        "familia": "Ingeniería de Sistemas y Cómputo",
+        "cita": "511 Ingeniería de Sistemas y Cómputo 4,170",
+        "cita_clasificador": "511056 Ingeniería de Sistemas e Informática"
+      },
+      "ing_agronoma": {
+        "cifra": 2853,
+        "familia": "Agropecuaria",
+        "cita": "611 Agropecuaria 2,853",
+        "cita_clasificador": "611106 Ingeniería Agrónoma"
+      },
+      "ing_mecanica": {
+        "cifra": 3847,
+        "familia": "Ingeniería Mecánica",
+        "cita": "526 Ingeniería Mecánica 3,847",
+        "cita_clasificador": "526036 Ingeniería Mecánica"
+      },
+      "enfermeria": {
+        "cifra": 4034,
+        "familia": "Enfermería",
+        "cita": "714 Enfermería 4,034",
+        "cita_clasificador": "714016 Enfermería"
+      },
+      "biologia_acuicultura": {
+        "cifra": 2905,
+        "familia": "Biología",
+        "cita": "411 Biología 2,905",
+        "cita_clasificador": "411026 Biología en Acuicultura"
+      },
+      "biotecnologia": {
+        "cifra": 2905,
+        "familia": "Biología",
+        "cita": "411 Biología 2,905",
+        "cita_clasificador": "411056 Biotecnología"
+      },
+      "medicina_humana": {
+        "cifra": 6745,
+        "familia": "Medicina",
+        "cita": "711 Medicina 6,745",
+        "cita_clasificador": "711026 Medicina Humana"
+      },
+      "edu_inicial": {
+        "cifra": 1936,
+        "familia": "Educación Inicial",
+        "cita": "111 Educación Inicial 1,936",
+        "cita_clasificador": "111026 Educación Inicial"
+      },
+      "edu_primaria": {
+        "cifra": 1892,
+        "familia": "Educación Primaria",
+        "cita": "112 Educación Primaria 1,892",
+        "cita_clasificador": "112016 Educación Primaria"
+      },
+      "edu_sec_lengua_literatura": {
+        "cifra": 2048,
+        "familia": "Educación Secundaria",
+        "cita": "121 Educación Secundaria 2,048",
+        "cita_clasificador": "121426 Educación Secundaria - Lengua y Literatura"
+      },
+      "edu_sec_matematica_fisica": {
+        "cifra": 2048,
+        "familia": "Educación Secundaria",
+        "cita": "121 Educación Secundaria 2,048",
+        "cita_clasificador": "121476 Educación Secundaria - Matemática, Computación y Física"
+      },
+      "edu_sec_historia_geografia": {
+        "cifra": 2048,
+        "familia": "Educación Secundaria",
+        "cita": "121 Educación Secundaria 2,048",
+        "cita_clasificador": "121316 Educación Secundaria - Historia, Geografía y Ciencias Sociales"
+      },
+      "edu_sec_filosofia_psicologia": {
+        "cifra": 2048,
+        "familia": "Educación Secundaria",
+        "cita": "121 Educación Secundaria 2,048",
+        "cita_clasificador": "121266 Educación Secundaria - Filosofía, Psicología y Ciencias Sociales"
+      },
+      "edu_sec_ingles_frances": {
+        "cifra": 2048,
+        "familia": "Educación Secundaria",
+        "cita": "121 Educación Secundaria 2,048",
+        "cita_clasificador": "121396 Educación Secundaria - Inglés y Francés"
+      },
+      "comunicacion_social": {
+        "cifra": 2967,
+        "familia": "Ciencias de la Comunicación",
+        "cita": "321 Ciencias de la Comunicación 2,967",
+        "cita_clasificador": "321036 Ciencias de la Comunicación Social"
+      },
+      "derecho_ciencias_politicas": {
+        "cifra": 3809,
+        "familia": "Derecho",
+        "cita": "351 Derecho 3,809",
+        "cita_clasificador": "351056 Derecho y Ciencias Políticas"
+      }
+    }
+  },
+  "extranjero": {
+    "texto": "La UNS registra convenios con instituciones de Argentina y México (2023); consulta su vigencia",
+    "evidencias": [
+      {
+        "fuente": "src_reglamento_movilidad",
+        "cita": "procedimientos de la convalidación y homologación de asignaturas de los estudiantes de pregrado"
+      },
+      {
+        "fuente": "src_reglamento_movilidad",
+        "cita": "En el marco de convenios suscritos entre una universidad extranjera y la UNS"
+      },
+      {
+        "fuente": "src_convenio_argentina",
+        "cita": "le permitirá acceder al intercambio de estudiantes de pregrado, maestría, doctorado"
+      },
+      {
+        "fuente": "src_convenio_mexico",
+        "cita": "permitirá la movilidad académica docente y estudiantil"
+      }
+    ]
+  },
+  "tecnica": {
+    "instituciones": [
+      {
+        "nombre": "SENATI, sede Nuevo Chimbote",
+        "gestion": "privada",
+        "fuente": "src_senati",
+        "fecha_dato": "2026-03",
+        "aviso": null,
+        "carreras": [
+          "Administración de Empresas",
+          "Administración Industrial",
+          "Administración Logística",
+          "Climatización y Refrigeración Industrial",
+          "Contabilidad",
+          "Diseño Gráfico Digital",
+          "Electricidad Industrial",
+          "Estructuras y Construcciones Metálicas",
+          "Ingeniería de Ciberseguridad",
+          "Ingeniería de Software con Inteligencia Artificial",
+          "Instrumentación y Control de Procesos Industriales",
+          "Mantenimiento de Plantas Industriales",
+          "Mecánico Automotriz",
+          "Mecatrónica Automotriz",
+          "Mecatrónica de Motores Diesel",
+          "Mecatrónica Industrial",
+          "Procesos de la Industria Alimentaria y Productos Hidrobiológicos",
+          "Seguridad Industrial y Prevención de Riesgos"
+        ]
+      },
+      {
+        "nombre": "IESTP Carlos Salazar Romero, Nuevo Chimbote",
+        "gestion": "pública",
+        "fuente": "src_salazar",
+        "fecha_dato": "2026-12-14",
+        "aviso": "Sin licenciamiento institucional: su propia web dice que todavía trabaja para alcanzarlo.",
+        "cita_aviso": {
+          "fuente": "src_salazar_nosotros",
+          "cita": "con el propósito de alcanzar el licenciamiento institucional"
+        },
+        "carreras": [
+          "Contabilidad",
+          "Desarrollo de Sistemas de Información",
+          "Enfermería Técnica",
+          "Electricidad Industrial",
+          "Electrónica Industrial",
+          "Mecánica de Producción Industrial",
+          "Mecatrónica Automotriz",
+          "Química Industrial"
+        ]
+      }
+    ]
+  }
+}

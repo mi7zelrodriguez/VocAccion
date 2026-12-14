@@ -54,6 +54,7 @@ CLAVES_ETIQUETAS = {
     "areas": atomos.AREAS,
     "habilidades": atomos.HABILIDADES,
     "metas": atomos.METAS,
+    "metas_ofrecidas": tuple(m for m in atomos.METAS if m not in atomos.METAS_NO_OFRECIDAS),
     "formacion": atomos.FORMACIONES,
     "movilidad": atomos.MOVILIDADES,
     "carreras": tuple(atomos.CARRERAS),
