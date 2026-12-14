@@ -31,3 +31,6 @@ vocaccion_*.pl
 
 # Cierres y revisiones de tickets (solo locales)
 traspasos/
+
+# PDF de las fuentes del catálogo (T15, D134): se descargan con scripts/verificar_fuentes.py
+fuentes_pdf/

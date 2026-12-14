@@ -1,0 +1,2665 @@
+{
+  "version": 1,
+  "fecha_consulta": "2026-12-13",
+  "lista_oficial": {
+    "programas": [
+      "Ingeniería en Energía",
+      "Ingeniería Agroindustrial",
+      "Ingeniería Civil",
+      "Ingeniería de Sistemas e Informática",
+      "Ingeniería Agrónoma",
+      "Ingeniería Mecánica",
+      "Enfermería",
+      "Biología en Acuicultura",
+      "Biotecnología",
+      "Medicina Humana",
+      "Educación Inicial",
+      "Educación Primaria",
+      "Educación Secundaria: Lengua y Literatura",
+      "Educación Secundaria: Matemática, Computación y Física",
+      "Educación Secundaria: Historia, Geografía y Ciencias Sociales",
+      "Educación Secundaria: Filosofía, Psicología y Ciencias Sociales",
+      "Educación Secundaria: Inglés y Francés",
+      "Comunicación Social",
+      "Derecho y Ciencias Políticas"
+    ],
+    "evidencia": {
+      "campo": "lista",
+      "atomo": "programas",
+      "fuente": "src_vacantes_2027",
+      "pagina": 1,
+      "cita": "APROBAR el CUADRO DE VACANTES PARA EL PROCESO DE ADMISIÓN DE ESTUDIANTES AL PREGRADO - FASE 2027-I Y FASE 2027-II",
+      "modo": "texto",
+      "inferida": false,
+      "nota": "Cuadro escaneado en la p. 2 (girada): 19 programas con vacantes propias (P01–P18 y P20), los mismos que en los cuadros 2025-I (boletín «Tendencias 2025») y 2026."
+    }
+  },
+  "fuentes": {
+    "src_vacantes_2027": {
+      "titulo": "UNS - Cuadro de vacantes para el proceso de admisión de estudiantes al pregrado, fases 2027-I y 2027-II",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/133bb72108af52f41e6b4484b3a05a5d.pdf",
+      "sha256": "22c93e7a1922a5c7ddc94c7b3ea1799ed733695cd53cf3a5dd7dbf4cbaaed305",
+      "tipo": "texto",
+      "documento": "Resolución N.º 476-2026-CU-R-UNS (06/07/2026), texto; cuadro de vacantes escaneado en la p. 2 (girada)"
+    },
+    "src_agroindustrial": {
+      "titulo": "UNS - Currículo por competencias de la Escuela Profesional de Ingeniería Agroindustrial (2018)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/491-2018-CU-R-UNS-2018.pdf",
+      "sha256": "36d0d7990132d8d440508617d6749e862fc399e0530dba9a31258bf3727f2018",
+      "tipo": "texto",
+      "documento": "Resolución N.º 491-2018-CU-R-UNS; modificada por la Resolución N.º 777-2019-CU-R-UNS (no cambia el perfil de egreso)"
+    },
+    "src_comunicacion": {
+      "titulo": "UNS - Currículo de la Escuela Profesional de Comunicación Social (2018)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/608-2018-CU-R-UNS-2018.pdf",
+      "sha256": "b332388bbf209c0e3967ac735c1ef8e7ebd3a11c7dbc64af25dd5940dd1bee6e",
+      "tipo": "texto",
+      "documento": "Resolución N.º 608-2018-CU-R-UNS"
+    },
+    "src_secundaria": {
+      "titulo": "UNS - Currículo basado en competencias de la Escuela Profesional de Educación Secundaria (2018)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/548-2018-CU-R-UNS-2018.pdf",
+      "sha256": "9e3a9d1ea0a15f569abb8b37ff7a800db9fdc3d268f027de6530336c3d2b2271",
+      "tipo": "texto",
+      "documento": "Resolución N.º 548-2018-CU-R-UNS; modificada por la Resolución N.º 774-2026-CU-R-UNS (sumillas y nombre de la asignatura del X ciclo; no cambia el perfil de egreso)"
+    },
+    "src_sec_ingles": {
+      "titulo": "UNS - Currículo basado en competencias de la especialidad de Idiomas: Inglés-Francés (2018)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/656-2018-CU-R-UNS-2018.pdf",
+      "sha256": "4ad8fd1d255159750490f00fc163fb8dda157eb87c6424ee29e956d259c02dbb",
+      "tipo": "texto",
+      "documento": "Resolución N.º 656-2018-CU-R-UNS; la Resolución N.º 774-2026-CU-R-UNS modifica los currículos de Educación Secundaria (5 especialidades) sin cambiar el perfil de egreso"
+    },
+    "src_sistemas": {
+      "titulo": "UNS - Currículo de la Escuela Profesional de Ingeniería de Sistemas e Informática (2025)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/fb3d4de3e28c7ec997303e8d15832e09.pdf",
+      "sha256": "9a79e026015cb7d1b999d877a50b646b5db5dc03cb79110a32fa8c4891835c7d",
+      "tipo": "visual",
+      "documento": "Resolución N.º 686-2026-CU-R-UNS (texto) y currículo anexo escaneado"
+    },
+    "src_civil": {
+      "titulo": "UNS - Currículo de la Escuela Profesional de Ingeniería Civil (2025)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/9ee437f1994417fb3201d997612e05d3.pdf",
+      "sha256": "60712b909f5ff74eb3437bc8ab689586318dd57f29286d4a61c5df1ff601e0ca",
+      "tipo": "visual",
+      "documento": "Resolución N.º 668-2026-CU-R-UNS (texto) y currículo anexo escaneado"
+    },
+    "src_mecanica": {
+      "titulo": "UNS - Plan curricular de la Escuela Profesional de Ingeniería Mecánica (2025)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/e5ea85008d063f93b0e4216f8503add8.pdf",
+      "sha256": "d6b0fedc9b42ed67feeb5555173b8155d2eaefc1ca667e81e7923f8cd83cafa8",
+      "tipo": "visual",
+      "documento": "Resolución N.º 576-2026-CU-R-UNS (texto) y plan curricular anexo escaneado (páginas apaisadas)"
+    },
+    "src_biotecnologia": {
+      "titulo": "UNS - Currículo del programa de estudios de Biotecnología (2025)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/b5f3c87d5a80eb99b7203240d18c3eac.pdf",
+      "sha256": "7379157c20d696232ce66009d9f494037765b6cf0aac3e5e43c261f9806a0027",
+      "tipo": "visual",
+      "documento": "Resolución N.º 217-2026-CU-R-UNS (texto) y currículo anexo escaneado"
+    },
+    "src_enfermeria": {
+      "titulo": "UNS - Currículo del programa de estudio de Enfermería (2025)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/8287a076d3a6728ffdc7549f101d56a0.pdf",
+      "sha256": "0a44e3120ed9aa55ee1a22ca04911ec7f68fa8caa5b17b0a1dcc0e82104843ce",
+      "tipo": "visual",
+      "documento": "Resolución N.º 381-2026-CU-R-UNS (texto) y currículo anexo escaneado"
+    },
+    "src_medicina": {
+      "titulo": "UNS - Plan curricular del programa de estudios de Medicina Humana (2025)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/f2b813b788efad9ac843e65238b94726.pdf",
+      "sha256": "047733f7bf4ccb8b268ba28ab80dd9ed1daeabd0da6a810f86c4e97cf62107fa",
+      "tipo": "visual",
+      "documento": "Resolución N.º 380-2026-CU-R-UNS (texto) y plan curricular anexo escaneado"
+    },
+    "src_derecho": {
+      "titulo": "UNS - Currículo de la Escuela Profesional de Derecho y Ciencias Políticas (2025)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/137b65adbbbc2beb48b63aeac04eb479.pdf",
+      "sha256": "0530c7c24530ff94d35441dfc142f64c3474e8597c8b140d0923ad9599836cd5",
+      "tipo": "visual",
+      "documento": "Resolución N.º 379-2026-CU-R-UNS (texto) y currículo anexo escaneado"
+    },
+    "src_energia": {
+      "titulo": "UNS - Currículo de la Escuela Profesional de Ingeniería en Energía (2025)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/29d5c06c03338e9c2a38c124f2966fdc.pdf",
+      "sha256": "aa82f830539d5296f9f25e538b6b165af2d568991397694091030568d5c6d111",
+      "tipo": "visual",
+      "documento": "Resolución N.º 707-2026-CU-R-UNS (texto) y currículo anexo escaneado (páginas invertidas)"
+    },
+    "src_acuicultura": {
+      "titulo": "UNS - Currículo de la Escuela Profesional de Biología en Acuicultura (2025)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/4c487c268a40e84b6d19506c24990962.pdf",
+      "sha256": "c0eb76806787fc844ade72afce44d46d81b589f06a4a1c745e7b1d476ae4d8e7",
+      "tipo": "visual",
+      "documento": "Resolución N.º 584-2026-CU-R-UNS (texto; deja sin efecto la 410-2026 por errores) y currículo anexo escaneado (páginas invertidas)"
+    },
+    "src_inicial": {
+      "titulo": "UNS - Currículo de la Escuela Profesional de Educación Inicial (2025)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/6e2a59d23bb40fe8df4973e4c4d9a49c.pdf",
+      "sha256": "377cffbf5e723f164bebdb70a9031e5d5e12fd54648e511d571afdaf1e58ba68",
+      "tipo": "visual",
+      "documento": "Resolución N.º 447-2026-CU-R-UNS (texto) y currículo anexo escaneado (páginas invertidas)"
+    },
+    "src_primaria": {
+      "titulo": "UNS - Currículo del programa de estudios de Educación Primaria (2025)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/0df740f996e3cec2964aba3593fa4cd0.pdf",
+      "sha256": "a85eefb09984ceb82588198715e1c17820fed441a04bfd053f0207fc0ac1ce28",
+      "tipo": "visual",
+      "documento": "Resolución N.º 763-2026-CU-R-UNS (texto) y currículo anexo escaneado (páginas giradas)"
+    },
+    "src_agronoma": {
+      "titulo": "UNS - Plan curricular de la Escuela Profesional de Ingeniería Agrónoma (2025)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/c8cb097d17be547db455cb2a18585d7d.pdf",
+      "sha256": "ac615b868cd2edbbfba0eb428ca3a4f2d2b2a67bea7840d065dd1f48de11c788",
+      "tipo": "visual",
+      "documento": "Resolución N.º 770-2026-CU-R-UNS (texto) y plan curricular anexo escaneado (páginas giradas)"
+    },
+    "src_sec_historia": {
+      "titulo": "UNS - Plan curricular del programa de estudios de Educación Secundaria: especialidad Historia, Geografía y Ciencias Sociales (2025)",
+      "url": "https://www.uns.edu.pe/transparencia/recursos/69e2e538c0222a9bc7767e170e2ac7ee.pdf",
+      "sha256": "9ad940f793793bd835bbd3aa2c2529cf7c675057c171ba4bcc467a873f31dab2",
+      "tipo": "visual",
+      "documento": "Resolución N.º 672-2026-CU-R-UNS (texto) y plan curricular anexo escaneado (páginas giradas)"
+    }
+  },
+  "carreras": [
+    {
+      "id": "ing_energia",
+      "nombre": "Ingeniería en Energía",
+      "programa": "Ingeniería en Energía",
+      "facultad": "Facultad de Ingeniería",
+      "areas": {
+        "ciencias_naturales": 0.45,
+        "gestion": 0.35,
+        "matematica": 0.2
+      },
+      "habilidades": [
+        "organizacion_liderazgo",
+        "creatividad",
+        "analisis_logico"
+      ],
+      "metas": [
+        "investigar",
+        "innovar_tecnologia"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "ciencias_naturales",
+          "fuente": "src_energia",
+          "pagina": 73,
+          "cita": "Desarrolla sistemas energéticos en generación, transmisión, transporte, distribución y comercialización de la energía renovable y convencional",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_energia",
+          "pagina": 73,
+          "cita": "Gestiona sistemas energéticos en generación, transmisión, transporte, distribución, comercialización y utilización de la energía",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "matematica",
+          "fuente": "src_energia",
+          "pagina": 84,
+          "cita": "CALCULO DIFERENCIAL QUIMICA GENERAL ALGEBRA MATRICIAL Y GEOMETRIA ANALITICA",
+          "modo": "visual",
+          "inferida": true,
+          "nota": "Estudios generales de la malla (también Cálculo integral y Física I)."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_energia",
+          "pagina": 75,
+          "cita": "El graduado lidera el diseño, implementación y gestión de infraestructuras energéticas sostenibles",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "creatividad",
+          "fuente": "src_energia",
+          "pagina": 73,
+          "cita": "el diseño con innovación tecnológica y responsabilidad social-ambiental",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_energia",
+          "pagina": 72,
+          "cita": "Comunica sus ideas con diversos interlocutores con pensamiento reflexivo, analítico y capacidad de síntesis",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_energia",
+          "pagina": 75,
+          "cita": "Investigar y diseñar sistemas, equipos, procesos e instrumentos para el uso de la energía en general",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "innovar_tecnologia",
+          "fuente": "src_energia",
+          "pagina": 75,
+          "cita": "aplicando tecnologías innovadoras tal como la cogeneración, poligeneración, Smart Grids, generación distribuida",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_energia",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE INGENIERÍA EN ENERGÍA DE LA FACULTAD DE INGENIERÍA DE LA UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Texto de la resolución que aprueba el currículo."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_energia",
+          "pagina": 1,
+          "cita": "Teléfonos: 311556-310787 Nuevo Chimbote – Ancash – Perú www.uns.edu.pe",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Encabezado de la resolución: sede de la UNS."
+        }
+      ],
+      "limitaciones": "El currículo menciona estudios de postgrado y pasantías en el extranjero (PDF p. 75); no se registra movilidad «extranjero» (regla 6)."
+    },
+    {
+      "id": "ing_agroindustrial",
+      "nombre": "Ingeniería Agroindustrial",
+      "programa": "Ingeniería Agroindustrial",
+      "facultad": "Facultad de Ingeniería",
+      "areas": {
+        "ciencias_naturales": 0.4,
+        "gestion": 0.35,
+        "matematica": 0.25
+      },
+      "habilidades": [
+        "organizacion_liderazgo",
+        "analisis_logico",
+        "creatividad"
+      ],
+      "metas": [
+        "emprender",
+        "investigar",
+        "innovar_tecnologia"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "ciencias_naturales",
+          "fuente": "src_agroindustrial",
+          "pagina": 61,
+          "cita": "Tiene predisposición para el estudio de las ciencias básicas: física, química, matemática y biología",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Perfil del ingresante."
+        },
+        {
+          "campo": "area",
+          "atomo": "ciencias_naturales",
+          "fuente": "src_agroindustrial",
+          "pagina": 61,
+          "cita": "transformación de recursos agropecuarios, hidrobiológicos y forestales",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_agroindustrial",
+          "pagina": 61,
+          "cita": "Gestiona y emprende empresas agroindustriales con proactividad.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "matematica",
+          "fuente": "src_agroindustrial",
+          "pagina": 61,
+          "cita": "con base en ciencia, tecnología, ingeniería y matemática, posee formación integral",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_agroindustrial",
+          "pagina": 62,
+          "cita": "Gestiona elementos económicos, recursos humanos y proyectos de manera eficiente",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_agroindustrial",
+          "pagina": 62,
+          "cita": "Identifica situaciones problemáticas en su ámbito del conocimiento, propone alternativas de solución, toma decisiones",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "creatividad",
+          "fuente": "src_agroindustrial",
+          "pagina": 61,
+          "cita": "Dirige, desarrolla e innova productos y procesos relacionados a la transformación de recursos agropecuarios",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "emprender",
+          "fuente": "src_agroindustrial",
+          "pagina": 61,
+          "cita": "Gestiona y emprende empresas agroindustriales con proactividad.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_agroindustrial",
+          "pagina": 63,
+          "cita": "Genera, planifica y evalúa investigaciones científicas y tecnológicas",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "innovar_tecnologia",
+          "fuente": "src_agroindustrial",
+          "pagina": 63,
+          "cita": "realiza mejoras introduciendo tecnologías nuevas y avanzadas para mejorar la práctica actual",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_agroindustrial",
+          "pagina": 2,
+          "cita": "UNIVERSIDAD NACIONAL DEL SANTA FACULTAD DE INGENIERÍA CURRICULO POR COMPETENCIAS DE LA ESCUELA PROFESIONAL DE INGENIERIA AGROINDUSTRIAL",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_agroindustrial",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE INGENIERIA AGROINDUSTRIAL NUEVO CHIMBOTE – PERÚ 2018",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        }
+      ],
+      "limitaciones": ""
+    },
+    {
+      "id": "ing_civil",
+      "nombre": "Ingeniería Civil",
+      "programa": "Ingeniería Civil",
+      "facultad": "Facultad de Ingeniería",
+      "areas": {
+        "matematica": 0.4,
+        "gestion": 0.3,
+        "ciencias_naturales": 0.3
+      },
+      "habilidades": [
+        "analisis_logico",
+        "organizacion_liderazgo",
+        "comunicacion_oral"
+      ],
+      "metas": [
+        "investigar",
+        "emprender"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "matematica",
+          "fuente": "src_civil",
+          "pagina": 18,
+          "cita": "Aplica principios de mecánica, análisis estructural y normativa vigente para diseñar estructuras de concreto, acero y albañilería",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_civil",
+          "pagina": 18,
+          "cita": "Planifica, programa, controla y evalúa proyectos de obras civiles aplicando herramientas de gestión, costos, presupuestos, seguridad y calidad.",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "ciencias_naturales",
+          "fuente": "src_civil",
+          "pagina": 18,
+          "cita": "Evalúa propiedades del suelo, diseña cimentaciones y obras de contención",
+          "modo": "visual",
+          "inferida": false,
+          "nota": "Geotecnia e hidráulica como ciencias naturales aplicadas: mejor aproximación (regla 8)."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_civil",
+          "pagina": 18,
+          "cita": "Aplica principios de mecánica, análisis estructural y normativa vigente para diseñar estructuras de concreto, acero y albañilería",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_civil",
+          "pagina": 17,
+          "cita": "Colabora en equipos multidisciplinarios, ejerce liderazgo con responsabilidad",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_civil",
+          "pagina": 17,
+          "cita": "Comunica efectivamente, oral y por escrito, proyectos técnicos y científicos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_civil",
+          "pagina": 17,
+          "cita": "Aplica y genera conocimientos mediante la investigación, creación, innovación y emprendimiento para proponer soluciones sostenibles",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "emprender",
+          "fuente": "src_civil",
+          "pagina": 17,
+          "cita": "Aplica y genera conocimientos mediante la investigación, creación, innovación y emprendimiento para proponer soluciones sostenibles",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_civil",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE INGENIERÍA CIVIL DE LA FACULTAD DE INGENIERÍA DE LA UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Texto de la resolución que aprueba el currículo."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_civil",
+          "pagina": 1,
+          "cita": "Teléfonos: 311556-310787 Nuevo Chimbote – Ancash – Perú www.uns.edu.pe",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Encabezado de la resolución: sede de la UNS."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_civil",
+          "pagina": 17,
+          "cita": "contribuyendo al desarrollo regional y nacional con sensibilidad ambiental y vocación de servicio",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        }
+      ],
+      "limitaciones": ""
+    },
+    {
+      "id": "ing_sistemas",
+      "nombre": "Ingeniería de Sistemas e Informática",
+      "programa": "Ingeniería de Sistemas e Informática",
+      "facultad": "Facultad de Ingeniería",
+      "areas": {
+        "informatica": 0.55,
+        "gestion": 0.25,
+        "matematica": 0.2
+      },
+      "habilidades": [
+        "programacion_tecnica",
+        "analisis_logico",
+        "organizacion_liderazgo"
+      ],
+      "metas": [
+        "innovar_tecnologia",
+        "emprender",
+        "investigar"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "informatica",
+          "fuente": "src_sistemas",
+          "pagina": 27,
+          "cita": "Diseña, desarrolla y gestiona software en la solución de problemas de las organizaciones públicas y privadas.",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_sistemas",
+          "pagina": 27,
+          "cita": "Gestiona de manera óptima sistemas de tecnologías de información a nivel empresarial.",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "matematica",
+          "fuente": "src_sistemas",
+          "pagina": 26,
+          "cita": "Resuelve problemas de Lógica matemática y álgebra lineal.",
+          "modo": "visual",
+          "inferida": false,
+          "nota": "Perfil de ingreso."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "programacion_tecnica",
+          "fuente": "src_sistemas",
+          "pagina": 27,
+          "cita": "Implementa metodologías de desarrollo de software en base a estándares nacionales e internacionales.",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_sistemas",
+          "pagina": 28,
+          "cita": "Desarrollar en los estudiantes las capacidades de análisis, diseño, desarrollo, implementación y evaluación de sistemas computacionales",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_sistemas",
+          "pagina": 27,
+          "cita": "Gestiona proyectos de software en las organizaciones basados en buenas prácticas de gestión de proyectos.",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "innovar_tecnologia",
+          "fuente": "src_sistemas",
+          "pagina": 27,
+          "cita": "Diseña, modela y despliega soluciones basadas en inteligencia artificial como soporte a la toma de decisiones.",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "emprender",
+          "fuente": "src_sistemas",
+          "pagina": 28,
+          "cita": "adquiera la habilidad de identificar y emprender modelos de negocios empresariales y sociales innovadores",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_sistemas",
+          "pagina": 28,
+          "cita": "para producir conocimiento en ciencia y tecnología a través de la investigación",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_sistemas",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE INGENIERÍA DE SISTEMAS E INFORMÁTICA DE LA FACULTAD DE INGENIERÍA DE LA UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Texto de la resolución que aprueba el currículo."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_sistemas",
+          "pagina": 1,
+          "cita": "Teléfonos: 311556-310787 Nuevo Chimbote – Ancash – Perú www.uns.edu.pe",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Encabezado de la resolución: sede de la UNS."
+        }
+      ],
+      "limitaciones": ""
+    },
+    {
+      "id": "ing_agronoma",
+      "nombre": "Ingeniería Agrónoma",
+      "programa": "Ingeniería Agrónoma",
+      "facultad": "Facultad de Ingeniería",
+      "areas": {
+        "ciencias_naturales": 0.6,
+        "gestion": 0.4
+      },
+      "habilidades": [
+        "analisis_logico",
+        "organizacion_liderazgo",
+        "trabajo_equipo"
+      ],
+      "metas": [
+        "investigar",
+        "innovar_tecnologia",
+        "emprender"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "ciencias_naturales",
+          "fuente": "src_agronoma",
+          "pagina": 20,
+          "cita": "Diseña, adapta e implementa tecnologías agrarias que optimizan la rentabilidad y eficiencia de los sistemas de producción agrícola",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_agronoma",
+          "pagina": 20,
+          "cita": "Promueve, diseña, gestiona y ejecuta proyectos de inversión en empresas agropecuarias, en el ámbito público y privado",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_agronoma",
+          "pagina": 20,
+          "cita": "es un profesional con conocimientos que analiza y evalúa el impacto dando soluciones a los problemas complejos en el sector agroalimentario",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_agronoma",
+          "pagina": 20,
+          "cita": "Realiza la programación, seguimiento y evaluación del desarrollo agrícola a nivel local, regional y nacional",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "trabajo_equipo",
+          "fuente": "src_agronoma",
+          "pagina": 20,
+          "cita": "integrándose a equipos profesionales con transparencia, ética y honestidad",
+          "modo": "visual",
+          "inferida": false,
+          "nota": "Sin una tercera habilidad más distintiva con respaldo (regla 5)."
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_agronoma",
+          "pagina": 20,
+          "cita": "Genera tecnologías, métodos y técnicas mediante la investigación científica aplicada",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "innovar_tecnologia",
+          "fuente": "src_agronoma",
+          "pagina": 20,
+          "cita": "Diseña, adapta e implementa tecnologías agrarias que optimizan la rentabilidad y eficiencia de los sistemas de producción agrícola",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "emprender",
+          "fuente": "src_agronoma",
+          "pagina": 21,
+          "cita": "Impulsar el emprendimiento y la gestión empresarial agraria, capacitando a los egresados para liderar iniciativas productivas",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_agronoma",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE INGENIERÍA AGRÓNOMA DE LA FACULTAD DE INGENIERÍA DE LA UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Texto de la resolución que aprueba el currículo."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_agronoma",
+          "pagina": 1,
+          "cita": "Teléfonos: 311556-310787 Nuevo Chimbote – Ancash – Perú www.uns.edu.pe",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Encabezado de la resolución: sede de la UNS."
+        }
+      ],
+      "limitaciones": ""
+    },
+    {
+      "id": "ing_mecanica",
+      "nombre": "Ingeniería Mecánica",
+      "programa": "Ingeniería Mecánica",
+      "facultad": "Facultad de Ingeniería",
+      "areas": {
+        "matematica": 0.4,
+        "ciencias_naturales": 0.4,
+        "informatica": 0.2
+      },
+      "habilidades": [
+        "analisis_logico",
+        "programacion_tecnica",
+        "organizacion_liderazgo"
+      ],
+      "metas": [
+        "investigar",
+        "innovar_tecnologia"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "matematica",
+          "fuente": "src_mecanica",
+          "pagina": 16,
+          "cita": "Aplica fundamentos científicos y tecnológicos en la solución de problemas de ingeniería mecánica, sustentados en matemáticas, física, química y estadística.",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "ciencias_naturales",
+          "fuente": "src_mecanica",
+          "pagina": 17,
+          "cita": "Optimiza sistemas energéticos de motores de combustión interna, transferencia de calor y masa",
+          "modo": "visual",
+          "inferida": false,
+          "nota": "La física (térmica, fluidos, materiales, calor) respalda 4 de las 8 competencias; la computación, 1: pesos 0.4 y 0.2."
+        },
+        {
+          "campo": "area",
+          "atomo": "informatica",
+          "fuente": "src_mecanica",
+          "pagina": 17,
+          "cita": "Emplea herramientas computacionales y de simulación numérica (CAD/CAE/CAM) para el modelado, análisis y optimización de procesos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_mecanica",
+          "pagina": 17,
+          "cita": "Diseña, modela y analiza sistemas mecánicos, máquinas y estructuras, aplicando normas técnicas",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "programacion_tecnica",
+          "fuente": "src_mecanica",
+          "pagina": 17,
+          "cita": "Emplea herramientas computacionales y de simulación numérica (CAD/CAE/CAM) para el modelado, análisis y optimización de procesos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": "Herramientas computacionales, no programación en sentido estricto: mejor aproximación (regla 8)."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_mecanica",
+          "pagina": 17,
+          "cita": "Planifica y ejecuta programas de mantenimiento industrial orientados a equipos, sistemas y procesos productivos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_mecanica",
+          "pagina": 16,
+          "cita": "Fomentar el desarrollo de la investigación, en nuevas tecnologías y métodos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "innovar_tecnologia",
+          "fuente": "src_mecanica",
+          "pagina": 16,
+          "cita": "en nuevas tecnologías y métodos para optimizar la producción y los procesos térmicos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_mecanica",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE INGENIERÍA MECÁNICA DE LA FACULTAD DE INGENIERÍA DE LA UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Texto de la resolución que aprueba el currículo."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_mecanica",
+          "pagina": 1,
+          "cita": "Teléfonos: 311556-310787 Nuevo Chimbote – Ancash – Perú www.uns.edu.pe",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Encabezado de la resolución: sede de la UNS."
+        }
+      ],
+      "limitaciones": "Plan curricular escaneado en páginas apaisadas: el OCR no sirve; revisión solo visual."
+    },
+    {
+      "id": "enfermeria",
+      "nombre": "Enfermería",
+      "programa": "Enfermería",
+      "facultad": "Facultad de Ciencias",
+      "areas": {
+        "ciencias_naturales": 0.6,
+        "gestion": 0.25,
+        "comunicacion": 0.15
+      },
+      "habilidades": [
+        "comunicacion_oral",
+        "organizacion_liderazgo",
+        "analisis_logico"
+      ],
+      "metas": [
+        "ayudar_personas",
+        "investigar"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "ciencias_naturales",
+          "fuente": "src_enfermeria",
+          "pagina": 20,
+          "cita": "Genera evidencia científica para mejorar el cuidado de enfermería y de salud, aplicando el método científico",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_enfermeria",
+          "pagina": 20,
+          "cita": "Gestiona la atención de salud y el cuidado de enfermería, en las diversas instituciones del sector público y privado",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "comunicacion",
+          "fuente": "src_enfermeria",
+          "pagina": 19,
+          "cita": "Planifica, ejecuta y evalúa actividades educativas en salud, dirigidas a la persona, familia, grupos y comunidad",
+          "modo": "visual",
+          "inferida": false,
+          "nota": "Educación para la salud como comunicación: mejor aproximación (regla 8)."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_enfermeria",
+          "pagina": 20,
+          "cita": "trabajando en equipo con comunicación asertiva, promoviendo la cultura del buen trato",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_enfermeria",
+          "pagina": 20,
+          "cita": "Planifica la atención de salud y el cuidado en los servicios de enfermería con liderazgo transformador y emprendimiento",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_enfermeria",
+          "pagina": 18,
+          "cita": "Comunica sus ideas con diversos interlocutores con pensamiento reflexivo, analítico y capacidad de síntesis",
+          "modo": "visual",
+          "inferida": false,
+          "nota": "Competencia general del perfil de egreso."
+        },
+        {
+          "campo": "meta",
+          "atomo": "ayudar_personas",
+          "fuente": "src_enfermeria",
+          "pagina": 19,
+          "cita": "Participa en la atención de salud y cuida las experiencias de vida de las personas",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_enfermeria",
+          "pagina": 20,
+          "cita": "Ejecuta un proyecto de investigación enfocado al cuidado de enfermería y de salud",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_enfermeria",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE ENFERMERÍA DE LA FACULTAD DE CIENCIAS DE LA UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Texto de la resolución que aprueba el currículo."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_enfermeria",
+          "pagina": 1,
+          "cita": "Teléfonos: 311556-310787 Nuevo Chimbote – Ancash – Perú www.uns.edu.pe",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Encabezado de la resolución: sede de la UNS."
+        }
+      ],
+      "limitaciones": ""
+    },
+    {
+      "id": "biologia_acuicultura",
+      "nombre": "Biología en Acuicultura",
+      "programa": "Biología en Acuicultura",
+      "facultad": "Facultad de Ciencias",
+      "areas": {
+        "ciencias_naturales": 0.7,
+        "gestion": 0.3
+      },
+      "habilidades": [
+        "analisis_logico",
+        "comunicacion_oral",
+        "organizacion_liderazgo"
+      ],
+      "metas": [
+        "investigar",
+        "emprender"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "ciencias_naturales",
+          "fuente": "src_acuicultura",
+          "pagina": 13,
+          "cita": "Investigar especies actuales y potenciales para diversificar la acuicultura y la conservación de los ecosistemas",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_acuicultura",
+          "pagina": 13,
+          "cita": "Gestionar sistemas de cultivo de organismos acuáticos en diversidad de ecosistemas con criterios de calidad, innovación y desarrollo sostenible.",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_acuicultura",
+          "pagina": 13,
+          "cita": "Comunica sus ideas con diversos interlocutores con pensamiento reflexivo, analítico y capacidad de síntesis",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_acuicultura",
+          "pagina": 13,
+          "cita": "Interpreta, redacta y comunica informes científicos y técnicos respetando las normas internacionales.",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_acuicultura",
+          "pagina": 14,
+          "cita": "Formar profesionales líderes con valores éticos y humanísticos capaces de gestionar de manera sostenida los procesos de producción",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_acuicultura",
+          "pagina": 13,
+          "cita": "Formula proyectos de investigación sobre ecosistemas y especies acuáticas",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "emprender",
+          "fuente": "src_acuicultura",
+          "pagina": 14,
+          "cita": "Genera empresas de acuicultura y afines en el desarrollo de sus actividades aplicando criterios de sostenibilidad",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_acuicultura",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE BIOLOGÍA EN ACUICULTURA DE LA FACULTAD DE CIENCIAS DE LA UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Texto de la resolución que aprueba el currículo."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_acuicultura",
+          "pagina": 1,
+          "cita": "Teléfonos: 311556-310787 Nuevo Chimbote – Ancash – Perú www.uns.edu.pe",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Encabezado de la resolución: sede de la UNS."
+        }
+      ],
+      "limitaciones": ""
+    },
+    {
+      "id": "biotecnologia",
+      "nombre": "Biotecnología",
+      "programa": "Biotecnología",
+      "facultad": "Facultad de Ciencias",
+      "areas": {
+        "ciencias_naturales": 0.7,
+        "gestion": 0.3
+      },
+      "habilidades": [
+        "analisis_logico",
+        "organizacion_liderazgo",
+        "creatividad"
+      ],
+      "metas": [
+        "investigar",
+        "emprender",
+        "innovar_tecnologia"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "ciencias_naturales",
+          "fuente": "src_biotecnologia",
+          "pagina": 29,
+          "cita": "Investiga en el campo de la biotecnología, de sistemas biológicos nativos o sintéticos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_biotecnologia",
+          "pagina": 30,
+          "cita": "Gestiona empresas productivas en biotecnología de sistemas biológicos y sus derivados nativos o sintéticos, ejerciendo liderazgo y responsabilidad social.",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_biotecnologia",
+          "pagina": 29,
+          "cita": "con diversos interlocutores con pensamiento reflexivo, analítico y capacidad de síntesis, orientado a la comprensión sistémica",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_biotecnologia",
+          "pagina": 30,
+          "cita": "Ejecuta sistemas de gestión en empresas biotecnológicas, liderando equipos de trabajo y supervisando el cumplimiento de metas.",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "creatividad",
+          "fuente": "src_biotecnologia",
+          "pagina": 29,
+          "cita": "Innova productos, procesos y negocios biotecnológicos de sistemas biológicos y sus derivados nativos o sintéticos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_biotecnologia",
+          "pagina": 29,
+          "cita": "Investiga en el campo de la biotecnología, de sistemas biológicos nativos o sintéticos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "emprender",
+          "fuente": "src_biotecnologia",
+          "pagina": 30,
+          "cita": "Implementa empresas biotecnológicas a diferente escala, enfocado en la innovación y sostenibilidad",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "innovar_tecnologia",
+          "fuente": "src_biotecnologia",
+          "pagina": 29,
+          "cita": "Innova productos, procesos y negocios biotecnológicos de sistemas biológicos y sus derivados nativos o sintéticos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_biotecnologia",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE BIOTECNOLOGÍA DE LA FACULTAD DE CIENCIAS DE LA UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Texto de la resolución que aprueba el currículo."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_biotecnologia",
+          "pagina": 1,
+          "cita": "Teléfonos: 311556-310787 Nuevo Chimbote – Ancash – Perú www.uns.edu.pe",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Encabezado de la resolución: sede de la UNS."
+        }
+      ],
+      "limitaciones": ""
+    },
+    {
+      "id": "medicina_humana",
+      "nombre": "Medicina Humana",
+      "programa": "Medicina Humana",
+      "facultad": "Facultad de Medicina Humana",
+      "areas": {
+        "ciencias_naturales": 0.75,
+        "gestion": 0.25
+      },
+      "habilidades": [
+        "analisis_logico",
+        "organizacion_liderazgo",
+        "comunicacion_oral"
+      ],
+      "metas": [
+        "ayudar_personas",
+        "investigar"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "ciencias_naturales",
+          "fuente": "src_medicina",
+          "pagina": 17,
+          "cita": "brinda atención médica integral a individuos, familias y comunidades en los diferentes niveles de atención, aplicando el razonamiento clínico",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_medicina",
+          "pagina": 17,
+          "cita": "organiza, administra y lidera servicios y programas de salud en los distintos niveles de atención",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_medicina",
+          "pagina": 17,
+          "cita": "identifica y analiza problemas prioritarios de salud individual y colectiva",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_medicina",
+          "pagina": 17,
+          "cita": "organiza, administra y lidera servicios y programas de salud en los distintos niveles de atención",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_medicina",
+          "pagina": 16,
+          "cita": "Se comunica de manera efectiva, reflexiva y crítica con diversos interlocutores empleando medios orales, escritos y digitales.",
+          "modo": "visual",
+          "inferida": false,
+          "nota": "Competencia general del perfil de egreso; más distintiva que «trabajo_equipo» (regla 5)."
+        },
+        {
+          "campo": "meta",
+          "atomo": "ayudar_personas",
+          "fuente": "src_medicina",
+          "pagina": 17,
+          "cita": "con el propósito de promover la salud, prevenir enfermedades, facilitar la recuperación y rehabilitación",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_medicina",
+          "pagina": 17,
+          "cita": "formula y ejecuta proyectos de investigación biomédica, clínica y epidemiológica con rigor científico y metodológico",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_medicina",
+          "pagina": 16,
+          "cita": "con compromiso hacia el desarrollo sostenible de la región Áncash, del Perú",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_medicina",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE MEDICINA HUMANA ADSCRITO A LA FACULTAD DE MEDICINA HUMANA DE LA UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Texto de la resolución que aprueba el currículo."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_medicina",
+          "pagina": 1,
+          "cita": "Teléfonos: 311556-310787 Nuevo Chimbote – Ancash – Perú www.uns.edu.pe",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Encabezado de la resolución: sede de la UNS."
+        }
+      ],
+      "limitaciones": ""
+    },
+    {
+      "id": "edu_inicial",
+      "nombre": "Educación Inicial",
+      "programa": "Educación Inicial",
+      "facultad": "Facultad de Educación y Humanidades",
+      "areas": {
+        "comunicacion": 0.6,
+        "gestion": 0.4
+      },
+      "habilidades": [
+        "comunicacion_oral",
+        "organizacion_liderazgo",
+        "creatividad"
+      ],
+      "metas": [
+        "ayudar_personas",
+        "investigar",
+        "emprender"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "comunicacion",
+          "fuente": "src_inicial",
+          "pagina": 15,
+          "cita": "Gestiona el proceso de enseñanza aprendizaje de los niños de 0 a 6 años con los contenidos disciplinares",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_inicial",
+          "pagina": 16,
+          "cita": "Gestiona proyectos educativos innovadores, inclusivos con liderazgo pedagógico, administrativo y comunal",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_inicial",
+          "pagina": 16,
+          "cita": "Socializa los informes de investigación, de innovación y emprendimiento a diversas audiencias",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_inicial",
+          "pagina": 16,
+          "cita": "Gestiona proyectos educativos innovadores, inclusivos con liderazgo pedagógico, administrativo y comunal",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "creatividad",
+          "fuente": "src_inicial",
+          "pagina": 16,
+          "cita": "Conduce el proceso de aprendizaje con actividades atractivas o desafiantes acorde a los enfoques pedagógicos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "ayudar_personas",
+          "fuente": "src_inicial",
+          "pagina": 15,
+          "cita": "Planifica experiencias de enseñanza aprendizaje adaptadas al contexto y las características individuales de los niños de 0 a 6 años",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_inicial",
+          "pagina": 16,
+          "cita": "Gestiona la investigación científica desde diversos enfoques para la solución de los problemas en diversos contextos educativos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "emprender",
+          "fuente": "src_inicial",
+          "pagina": 16,
+          "cita": "para generar alternativas de solución y/o iniciativas emprendedoras e innovadoras en el ámbito educativo",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_inicial",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE EDUCACIÓN INICIAL DE LA FACULTAD DE EDUCACIÓN Y HUMANIDADES DE LA UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Texto de la resolución que aprueba el currículo."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_inicial",
+          "pagina": 1,
+          "cita": "Teléfonos: 311556-310787 Nuevo Chimbote – Ancash – Perú www.uns.edu.pe",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Encabezado de la resolución: sede de la UNS."
+        }
+      ],
+      "limitaciones": "La docencia no tiene átomo de área: enseñar se aproxima a «comunicacion» y la gestión educativa a «gestion» (regla 8, D133)."
+    },
+    {
+      "id": "edu_primaria",
+      "nombre": "Educación Primaria",
+      "programa": "Educación Primaria",
+      "facultad": "Facultad de Educación y Humanidades",
+      "areas": {
+        "comunicacion": 0.6,
+        "gestion": 0.4
+      },
+      "habilidades": [
+        "organizacion_liderazgo",
+        "comunicacion_oral",
+        "analisis_logico"
+      ],
+      "metas": [
+        "ayudar_personas",
+        "investigar"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "comunicacion",
+          "fuente": "src_primaria",
+          "pagina": 12,
+          "cita": "Gestiona el proceso de enseñanza aprendizaje, con criterio técnico, pedagógico y científico e inclusivo",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_primaria",
+          "pagina": 12,
+          "cita": "Gestiona la conducción de la institución educativa y los recursos disponibles, con criterio democrático, crítico y colaborativo",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_primaria",
+          "pagina": 12,
+          "cita": "Gestiona la conducción de la institución educativa y los recursos disponibles, con criterio democrático, crítico y colaborativo",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_primaria",
+          "pagina": 12,
+          "cita": "Diseñar, ejecutar y comunicar investigaciones educativas, sustentadas en avances científicos y tecnológicos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_primaria",
+          "pagina": 12,
+          "cita": "con un enfoque crítico y prospectivo para brindar soluciones a las necesidades y demandas educativas",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "ayudar_personas",
+          "fuente": "src_primaria",
+          "pagina": 12,
+          "cita": "para potenciar el desarrollo cognitivo, personal y social de los estudiantes",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_primaria",
+          "pagina": 12,
+          "cita": "Genera y desarrolla investigaciones educativas basadas en los avances de la ciencia y tecnología",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_primaria",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE EDUCACIÓN PRIMARIA DE LA FACULTAD DE EDUCACIÓN Y HUMANIDADES DE LA UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Texto de la resolución que aprueba el currículo."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_primaria",
+          "pagina": 1,
+          "cita": "Teléfonos: 311556-310787 Nuevo Chimbote – Ancash – Perú www.uns.edu.pe",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Encabezado de la resolución: sede de la UNS."
+        }
+      ],
+      "limitaciones": "La docencia no tiene átomo de área: enseñar se aproxima a «comunicacion» y la gestión educativa a «gestion» (regla 8, D133)."
+    },
+    {
+      "id": "edu_sec_lengua_literatura",
+      "nombre": "Educación Secundaria: Lengua y Literatura",
+      "programa": "Educación Secundaria: Lengua y Literatura",
+      "facultad": "Facultad de Educación y Humanidades",
+      "areas": {
+        "comunicacion": 0.75,
+        "gestion": 0.25
+      },
+      "habilidades": [
+        "comunicacion_oral",
+        "creatividad",
+        "organizacion_liderazgo"
+      ],
+      "metas": [
+        "ayudar_personas",
+        "investigar"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "comunicacion",
+          "fuente": "src_secundaria",
+          "pagina": 169,
+          "cita": "DIDÁCTICA DE LA GRAMÁTICA, REDACCIÓN Y EXPRESIÓN ORAL",
+          "modo": "texto",
+          "inferida": true,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "comunicacion",
+          "fuente": "src_secundaria",
+          "pagina": 169,
+          "cita": "MALLA CURRICULAR DEL PLAN DE ESTUDIOS DE LA ESPECIALIDAD DE LENGUA Y LITERATURA",
+          "modo": "texto",
+          "inferida": true,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_secundaria",
+          "pagina": 64,
+          "cita": "Gestiona el proceso educativo institucional, desde el aspecto direccional y administrativo",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Perfil de egreso común: gestor institucional."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_secundaria",
+          "pagina": 65,
+          "cita": "Capacidad de comunicación oral y escrita",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Competencia de la carrera común a las especialidades."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "creatividad",
+          "fuente": "src_secundaria",
+          "pagina": 64,
+          "cita": "Diseña, aplica y genera innovaciones en distintos ámbitos del sistema educativo",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_secundaria",
+          "pagina": 64,
+          "cita": "Gestiona el proceso educativo institucional, desde el aspecto direccional y administrativo con enfoque de liderazgo pedagógico y transformacional",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "ayudar_personas",
+          "fuente": "src_secundaria",
+          "pagina": 64,
+          "cita": "Gestiona e implementa acciones educativas que integran a personas con necesidades educativas específicas y especiales",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_secundaria",
+          "pagina": 65,
+          "cita": "Capacidad para investigar en su área de su profesión.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_secundaria",
+          "pagina": 2,
+          "cita": "UNIVERSIDAD NACIONAL DEL SANTA Facultad de Educación y Humanidades CURRÍCULO BASADO EN COMPETENCIAS DE LA ESCUELA PROFESIONAL DE EDUCACIÓN SECUNDARIA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_secundaria",
+          "pagina": 2,
+          "cita": "Química y Física CHIMBOTE – PERÚ 2018 UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        }
+      ],
+      "limitaciones": "Perfil de egreso común a las especialidades de Educación Secundaria; la especialidad solo se distingue por la malla (nombres de curso). Perfiles parecidos entre especialidades: limitación aceptada (D133)."
+    },
+    {
+      "id": "edu_sec_matematica_fisica",
+      "nombre": "Educación Secundaria: Matemática, Computación y Física",
+      "programa": "Educación Secundaria: Matemática, Computación y Física",
+      "facultad": "Facultad de Educación y Humanidades",
+      "areas": {
+        "matematica": 0.55,
+        "informatica": 0.25,
+        "ciencias_naturales": 0.2
+      },
+      "habilidades": [
+        "analisis_logico",
+        "programacion_tecnica",
+        "comunicacion_oral"
+      ],
+      "metas": [
+        "ayudar_personas",
+        "investigar"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "matematica",
+          "fuente": "src_secundaria",
+          "pagina": 170,
+          "cita": "ARITMÉTICA GEOMETRÍA PLANA GEOMETRÍA DEL ESPACIO GEOMETRÍA ANALÍTICA Y MODERNA",
+          "modo": "texto",
+          "inferida": true,
+          "nota": "Nombres de curso contiguos en el texto extraído de la malla."
+        },
+        {
+          "campo": "area",
+          "atomo": "informatica",
+          "fuente": "src_secundaria",
+          "pagina": 170,
+          "cita": "METODOLOGÍA DE LA ELABORACIÓN DE SOFTWARE EDUCATIVO",
+          "modo": "texto",
+          "inferida": true,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "ciencias_naturales",
+          "fuente": "src_secundaria",
+          "pagina": 170,
+          "cita": "ALGEBRA II FÍSICA I FÍSICA II FÍSICA III",
+          "modo": "texto",
+          "inferida": true,
+          "nota": "Nombres de curso contiguos en el texto extraído de la malla; la física respalda el área."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_secundaria",
+          "pagina": 65,
+          "cita": "Capacidad de abstracción, análisis y síntesis.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Competencia genérica común a las especialidades."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "programacion_tecnica",
+          "fuente": "src_secundaria",
+          "pagina": 170,
+          "cita": "METODOLOGÍA DE LA ELABORACIÓN DE SOFTWARE EDUCATIVO",
+          "modo": "texto",
+          "inferida": true,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_secundaria",
+          "pagina": 65,
+          "cita": "Capacidad de comunicación oral y escrita",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Competencia de la carrera común a las especialidades."
+        },
+        {
+          "campo": "meta",
+          "atomo": "ayudar_personas",
+          "fuente": "src_secundaria",
+          "pagina": 64,
+          "cita": "Gestiona e implementa acciones educativas que integran a personas con necesidades educativas específicas y especiales",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_secundaria",
+          "pagina": 65,
+          "cita": "Capacidad para investigar en su área de su profesión.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_secundaria",
+          "pagina": 2,
+          "cita": "UNIVERSIDAD NACIONAL DEL SANTA Facultad de Educación y Humanidades CURRÍCULO BASADO EN COMPETENCIAS DE LA ESCUELA PROFESIONAL DE EDUCACIÓN SECUNDARIA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_secundaria",
+          "pagina": 2,
+          "cita": "Química y Física CHIMBOTE – PERÚ 2018 UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        }
+      ],
+      "limitaciones": "Perfil de egreso común a las especialidades de Educación Secundaria; la especialidad solo se distingue por la malla (nombres de curso). Perfiles parecidos entre especialidades: limitación aceptada (D133)."
+    },
+    {
+      "id": "edu_sec_historia_geografia",
+      "nombre": "Educación Secundaria: Historia, Geografía y Ciencias Sociales",
+      "programa": "Educación Secundaria: Historia, Geografía y Ciencias Sociales",
+      "facultad": "Facultad de Educación y Humanidades",
+      "areas": {
+        "comunicacion": 0.5,
+        "gestion": 0.3,
+        "ciencias_naturales": 0.2
+      },
+      "habilidades": [
+        "analisis_logico",
+        "organizacion_liderazgo",
+        "comunicacion_oral"
+      ],
+      "metas": [
+        "ayudar_personas",
+        "investigar"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "comunicacion",
+          "fuente": "src_sec_historia",
+          "pagina": 19,
+          "cita": "Demuestra dominio en el conocimiento científico de la Historia y Ciencias Sociales, evidenciando idoneidad cognitiva",
+          "modo": "visual",
+          "inferida": false,
+          "nota": "Historia y ciencias sociales sin átomo propio: «comunicacion» como aproximación (regla 8)."
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_sec_historia",
+          "pagina": 18,
+          "cita": "Gestiona instituciones educativas con liderazgo pedagógico, orientado a la mejora continua",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "ciencias_naturales",
+          "fuente": "src_sec_historia",
+          "pagina": 19,
+          "cita": "Demuestra dominio crítico en el conocimiento de la ciencia geográfica, abordando la Geografía del Perú",
+          "modo": "visual",
+          "inferida": false,
+          "nota": "Geografía como ciencia natural: aproximación (regla 8)."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_sec_historia",
+          "pagina": 19,
+          "cita": "evidenciando idoneidad cognitiva, pensamiento analítico y compromiso ético",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_sec_historia",
+          "pagina": 18,
+          "cita": "Gestiona instituciones educativas con liderazgo pedagógico, orientado a la mejora continua",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_sec_historia",
+          "pagina": 19,
+          "cita": "Ejecuta, evalúa y comunica resultados de investigación, mediante informes académicos y productos científicos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "ayudar_personas",
+          "fuente": "src_sec_historia",
+          "pagina": 18,
+          "cita": "Gestiona el bienestar emocional y el desarrollo integral de los estudiantes",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_sec_historia",
+          "pagina": 19,
+          "cita": "Diseña e implementa proyectos de investigación y producción científica",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_sec_historia",
+          "pagina": 2,
+          "cita": "ESPECIALIDAD DE HISTORIA, GEOGRAFÍA Y CIENCIAS SOCIALES DE LA FACULTAD DE EDUCACIÓN Y HUMANIDADES DE LA UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Texto de la resolución que aprueba el currículo."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_sec_historia",
+          "pagina": 1,
+          "cita": "Teléfonos: 311556-310787 Nuevo Chimbote – Ancash – Perú www.uns.edu.pe",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Encabezado de la resolución: sede de la UNS."
+        }
+      ],
+      "limitaciones": "La docencia no tiene átomo de área: enseñar se aproxima a «comunicacion» y la gestión educativa a «gestion» (regla 8, D133)."
+    },
+    {
+      "id": "edu_sec_filosofia_psicologia",
+      "nombre": "Educación Secundaria: Filosofía, Psicología y Ciencias Sociales",
+      "programa": "Educación Secundaria: Filosofía, Psicología y Ciencias Sociales",
+      "facultad": "Facultad de Educación y Humanidades",
+      "areas": {
+        "comunicacion": 0.7,
+        "gestion": 0.3
+      },
+      "habilidades": [
+        "analisis_logico",
+        "comunicacion_oral",
+        "organizacion_liderazgo"
+      ],
+      "metas": [
+        "ayudar_personas",
+        "investigar"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "comunicacion",
+          "fuente": "src_secundaria",
+          "pagina": 172,
+          "cita": "ANÁLISIS E INTERPRETACIÓN DE TEXTOS FILOSÓFICOS SEMINARIO DE SISTEMAS FILOSÓFICOS",
+          "modo": "texto",
+          "inferida": true,
+          "nota": "Las humanidades no tienen átomo propio; «comunicacion» es la mejor aproximación (regla 8). Pesa más que «gestion» porque los cursos de la especialidad (filosofía y psicología) dominan la malla."
+        },
+        {
+          "campo": "area",
+          "atomo": "comunicacion",
+          "fuente": "src_secundaria",
+          "pagina": 172,
+          "cita": "PSICOLOGÍA DEL ADOLESCENTE FILOSOFÍA DE LA CIENCIAS NEUROPSICOLOGÍA APLICADA A LA EDUCACIÓN",
+          "modo": "texto",
+          "inferida": true,
+          "nota": "Psicología sin átomo propio: aproximación (regla 8)."
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_secundaria",
+          "pagina": 64,
+          "cita": "Gestiona el proceso educativo institucional, desde el aspecto direccional y administrativo",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Perfil de egreso común: gestor institucional."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_secundaria",
+          "pagina": 65,
+          "cita": "Capacidad de abstracción, análisis y síntesis.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Competencia genérica común a las especialidades."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_secundaria",
+          "pagina": 65,
+          "cita": "Capacidad de comunicación oral y escrita",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Competencia de la carrera común a las especialidades."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_secundaria",
+          "pagina": 64,
+          "cita": "Gestiona el proceso educativo institucional, desde el aspecto direccional y administrativo con enfoque de liderazgo pedagógico y transformacional",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "ayudar_personas",
+          "fuente": "src_secundaria",
+          "pagina": 64,
+          "cita": "Gestiona e implementa acciones educativas que integran a personas con necesidades educativas específicas y especiales",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_secundaria",
+          "pagina": 65,
+          "cita": "Capacidad para investigar en su área de su profesión.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_secundaria",
+          "pagina": 2,
+          "cita": "UNIVERSIDAD NACIONAL DEL SANTA Facultad de Educación y Humanidades CURRÍCULO BASADO EN COMPETENCIAS DE LA ESCUELA PROFESIONAL DE EDUCACIÓN SECUNDARIA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_secundaria",
+          "pagina": 2,
+          "cita": "Química y Física CHIMBOTE – PERÚ 2018 UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        }
+      ],
+      "limitaciones": "Perfil de egreso común a las especialidades de Educación Secundaria; la especialidad solo se distingue por la malla (nombres de curso). Perfiles parecidos entre especialidades: limitación aceptada (D133). Filosofía y psicología encajan mal en los átomos de área (sin humanidades ni ciencias sociales)."
+    },
+    {
+      "id": "edu_sec_ingles_frances",
+      "nombre": "Educación Secundaria: Inglés y Francés",
+      "programa": "Educación Secundaria: Inglés y Francés",
+      "facultad": "Facultad de Educación y Humanidades",
+      "areas": {
+        "comunicacion": 0.8,
+        "gestion": 0.2
+      },
+      "habilidades": [
+        "comunicacion_oral",
+        "creatividad",
+        "organizacion_liderazgo"
+      ],
+      "metas": [
+        "investigar",
+        "ayudar_personas"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "comunicacion",
+          "fuente": "src_sec_ingles",
+          "pagina": 36,
+          "cita": "Demuestra dominio de las habilidades comunicativas y lingüísticas del idioma inglés.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_sec_ingles",
+          "pagina": 35,
+          "cita": "Gestiona instituciones centradas en el liderazgo pedagógico y según normas vigentes.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_sec_ingles",
+          "pagina": 35,
+          "cita": "Practica las habilidades orales y escritas del idioma inglés desde el nivel básico al avanzado.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "creatividad",
+          "fuente": "src_sec_ingles",
+          "pagina": 34,
+          "cita": "Desarrolla su capacidad de reflexión, autocrítica y crítica, creatividad e innovación",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_sec_ingles",
+          "pagina": 35,
+          "cita": "Analiza, organiza, dirige y supervisa los servicios que se brindan a través de las I.E.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_sec_ingles",
+          "pagina": 35,
+          "cita": "Investiga en educación y aplica los resultados en la transformación sistemática de las prácticas educativas.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "ayudar_personas",
+          "fuente": "src_sec_ingles",
+          "pagina": 36,
+          "cita": "para contribuir con el desarrollo evolutivo del niño, adolescente, joven y adulto en su formación integral",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_sec_ingles",
+          "pagina": 2,
+          "cita": "UNIVERSIDAD NACIONAL DEL SANTA Facultad de Educación y Humanidades ESCUELA ACADÉMICO PROFESIONAL DE EDUCACIÓN SECUNDARIA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_sec_ingles",
+          "pagina": 2,
+          "cita": "3380. IDIOMAS: INGLÉS-FRANCÉS CHIMBOTE – PERÚ 2018",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_sec_ingles",
+          "pagina": 36,
+          "cita": "y a la formación y desarrollo de una conciencia nacional y democrática.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        }
+      ],
+      "limitaciones": "La lista oficial la llama «Inglés y Francés»; el currículo, «Idiomas: Inglés-Francés»."
+    },
+    {
+      "id": "comunicacion_social",
+      "nombre": "Comunicación Social",
+      "programa": "Comunicación Social",
+      "facultad": "Facultad de Educación y Humanidades",
+      "areas": {
+        "comunicacion": 0.6,
+        "arte_diseno": 0.2,
+        "gestion": 0.2
+      },
+      "habilidades": [
+        "comunicacion_oral",
+        "creatividad",
+        "organizacion_liderazgo"
+      ],
+      "metas": [
+        "investigar",
+        "emprender"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "comunicacion",
+          "fuente": "src_comunicacion",
+          "pagina": 46,
+          "cita": "comunicación para el desarrollo y comunicación organizacional, periodismo, marketing y publicidad y producción audiovisual",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "arte_diseno",
+          "fuente": "src_comunicacion",
+          "pagina": 47,
+          "cita": "Conoce y aplica las técnicas para crear mensajes audiovisuales en los procesos creativos",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_comunicacion",
+          "pagina": 47,
+          "cita": "Capacidad para formular y gestionar proyectos comunicacionales",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_comunicacion",
+          "pagina": 46,
+          "cita": "Manejar habilidades comunicativas y capacidad para el trabajo en equipo.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Perfil del ingresante; el perfil de egreso no nombra la expresión oral, pero toda la carrera es comunicación (área)."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "creatividad",
+          "fuente": "src_comunicacion",
+          "pagina": 47,
+          "cita": "Crea mensajes y gestiona procesos de innovación creativa para la industria audiovisual",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_comunicacion",
+          "pagina": 46,
+          "cita": "Capacidad para planificar, organizar, ejecutar y evaluar aspectos del campo comunicativo. Capacidad para tomar decisiones.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Competencias metodológicas del egresado."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_comunicacion",
+          "pagina": 47,
+          "cita": "Dirige y administra estratégicamente la realización publicitaria, analizando y seleccionando la mejor opción",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_comunicacion",
+          "pagina": 46,
+          "cita": "Capacidad de aplicar los conocimientos en la práctica. Capacidad de investigación.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "emprender",
+          "fuente": "src_comunicacion",
+          "pagina": 47,
+          "cita": "Genera proyectos de gestión y emprendimiento comercial basados en mensajes audiovisuales.",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_comunicacion",
+          "pagina": 2,
+          "cita": "UNIVERSIDAD NACIONAL DEL SANTA FACULTAD DE EDUCACIÓN Y HUMANIDADES CURRÍCULO DE LA ESCUELA PROFESIONAL DE COMUNICACIÓN SOCIAL",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_comunicacion",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE COMUNICACIÓN SOCIAL Nuevo Chimbote – Perú 2018",
+          "modo": "texto",
+          "inferida": false,
+          "nota": ""
+        }
+      ],
+      "limitaciones": ""
+    },
+    {
+      "id": "derecho_ciencias_politicas",
+      "nombre": "Derecho y Ciencias Políticas",
+      "programa": "Derecho y Ciencias Políticas",
+      "facultad": "Facultad de Derecho y Ciencias Políticas",
+      "areas": {
+        "comunicacion": 0.5,
+        "gestion": 0.5
+      },
+      "habilidades": [
+        "analisis_logico",
+        "comunicacion_oral",
+        "organizacion_liderazgo"
+      ],
+      "metas": [
+        "ayudar_personas",
+        "investigar",
+        "emprender"
+      ],
+      "rutas": [
+        "universitaria"
+      ],
+      "movilidad": [
+        "peru"
+      ],
+      "evidencias": [
+        {
+          "campo": "area",
+          "atomo": "comunicacion",
+          "fuente": "src_derecho",
+          "pagina": 44,
+          "cita": "la administración de justicia y la argumentación fáctica y jurídica",
+          "modo": "visual",
+          "inferida": false,
+          "nota": "El derecho no tiene átomo propio; la argumentación se aproxima a «comunicacion» (regla 8)."
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_derecho",
+          "pagina": 44,
+          "cita": "Asesora jurídicamente a empresas y sociedades en la constitución, organización, gestión y disolución de personas jurídicas",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "area",
+          "atomo": "gestion",
+          "fuente": "src_derecho",
+          "pagina": 45,
+          "cita": "Gestor en derecho preventivo con enfoque ético; Gestor corporativo; Gestor de políticas del estado",
+          "modo": "visual",
+          "inferida": false,
+          "nota": "Seis de las nueve competencias genéricas son de gestión: «gestion» pesa igual que «comunicacion»."
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "analisis_logico",
+          "fuente": "src_derecho",
+          "pagina": 44,
+          "cita": "Comprende, identifica y gestiona la solución de problemas y conflictos de naturaleza jurídica",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_derecho",
+          "pagina": 44,
+          "cita": "Interpreta y aplica normas jurídicas que reconocen, protegen y promueven la diversidad cultural, desarrollando ponencias",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "comunicacion_oral",
+          "fuente": "src_derecho",
+          "pagina": 45,
+          "cita": "Conciliador, mediador y árbitro; Gestor en consultoría y gestor de procesos",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "habilidad",
+          "atomo": "organizacion_liderazgo",
+          "fuente": "src_derecho",
+          "pagina": 45,
+          "cita": "Diseña, gestiona y lidera emprendimientos, servicios y proyectos de carácter jurídico o social",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "ayudar_personas",
+          "fuente": "src_derecho",
+          "pagina": 44,
+          "cita": "contribuyendo a mejorar la calidad de vida de las personas y comunidades",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "investigar",
+          "fuente": "src_derecho",
+          "pagina": 44,
+          "cita": "Gestiona y desarrolla iniciativas, propuestas y proyectos de investigación jurídica",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "meta",
+          "atomo": "emprender",
+          "fuente": "src_derecho",
+          "pagina": 45,
+          "cita": "Diseña, gestiona y lidera emprendimientos, servicios y proyectos de carácter jurídico o social",
+          "modo": "visual",
+          "inferida": false,
+          "nota": ""
+        },
+        {
+          "campo": "ruta",
+          "atomo": "universitaria",
+          "fuente": "src_derecho",
+          "pagina": 2,
+          "cita": "ESCUELA PROFESIONAL DE DERECHO Y CIENCIAS POLÍTICAS ADSCRITO A LA FACULTAD DE DERECHO Y CIENCIAS POLÍTICAS DE LA UNIVERSIDAD NACIONAL DEL SANTA",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Texto de la resolución que aprueba el currículo."
+        },
+        {
+          "campo": "movilidad",
+          "atomo": "peru",
+          "fuente": "src_derecho",
+          "pagina": 1,
+          "cita": "Teléfonos: 311556-310787 Nuevo Chimbote – Ancash – Perú www.uns.edu.pe",
+          "modo": "texto",
+          "inferida": false,
+          "nota": "Encabezado de la resolución: sede de la UNS."
+        }
+      ],
+      "limitaciones": "El derecho y la ciencia política no tienen átomo de área: comunicación y gestión son aproximaciones (regla 8, D133)."
+    }
+  ],
+  "excluidas": []
+}

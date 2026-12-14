@@ -7,7 +7,7 @@ Alcance, orden de trabajo, riesgos y criterios de terminado. El proceso está en
 Se entrega un sistema **robusto, reproducible y verificable**, ejecutado en una máquina local. No se promete escalado, autenticación ni despliegue en la nube. El criterio de terminado está en la sección "Criterios de producción local".
 
 ## Orden y tiempos
-v1.0 entregada (etiqueta `v1.0-final`, D111). Desde D112 se desarrolla sobre `main` hacia v1.1+, **sin fecha límite**: prima la calidad. Se mantiene un ticket a la vez y el flujo de FLUJO.md. Orden: T11 → T12 → T13 → T14 → T15 → T16 → T17.
+v1.0 entregada (etiqueta `v1.0-final`, D111). Desde D112 se desarrolla sobre `main` hacia v1.1+, **sin fecha límite**: prima la calidad. Se mantiene un ticket a la vez y el flujo de FLUJO.md. Orden: T11 → T12 → T13 → T15 → T15b → T17; T14 y T16 aplazados sin fecha (D129, D131).
 
 ## Recortes (si el tiempo aprieta, en este orden)
 
@@ -26,9 +26,8 @@ v1.0 entregada (etiqueta `v1.0-final`, D111). Desde D112 se desarrolla sobre `ma
 - Instalar SWI-Prolog (comprobar `swipl --version` y que esté en el PATH de Windows) y crear el repo en GitHub.
 - Tras el push de cada ticket, copiar `ESTADO.md` y los documentos estables modificados al Proyecto de Claude.
 - Poner la clave de Gemini en `.env` y confirmar el modelo elegido.
-- Abrir cada fuente del catálogo y confirmar carreras y pesos.
 - Hacer al docente las preguntas de la sección final, cuanto antes.
-- Probar con personas reales cuando un ticket lo pida (T13, T15).
+- Probar con personas reales cuando un ticket lo pida (T13, T15b). Las fuentes del catálogo UNS no las confirma el humano: las valida un segundo Opus en un chat aparte (D130).
 - Revisar qué datos se envían a Gemini y el aviso de privacidad.
 - Aprobar el plan de cada ticket y el diff de ESTADO.md.
 - Tener Node LTS ≥ 22.12 para desarrollar (en la práctica ≥ 22.22.2 en la rama 22, por jsdom; D123); no hace falta para ejecutar la aplicación.
@@ -46,7 +45,7 @@ v1.0 entregada (etiqueta `v1.0-final`, D111). Desde D112 se desarrolla sobre `ma
 | Demasiado proceso para el tiempo disponible | Revisión completa en los tickets críticos (D113) |
 | Una mejora rompe lo entregado | `v1.0-final` es inmutable; revisión completa en tickets críticos; CI verde antes de cada squash |
 | La guardia de lista blanca deja pasar invenciones | Marcadores rellenados por el backend; conjunto adversario en los tests; ante la duda, plantilla |
-| El catálogo UNS cambia áreas y habilidades | Primero se edita CONTRATO; se regeneran frases, perfiles y dorados; validación con un segundo Opus |
+| El catálogo UNS cambia áreas y habilidades | Sin cambio de átomos (D133); validación con un segundo Opus (D130); perfiles parecidos y empates documentados como limitación; en T15b se regeneran perfiles y fixtures |
 | La búsqueda web filtra datos o introduce falsedades | Consultas solo con átomos del catálogo, nunca texto del estudiante; hechos marcados «no verificado»; nunca entran al núcleo vocacional |
 
 ## Tickets
@@ -138,25 +137,33 @@ Cada ticket es una tarea grande con su propio ciclo. Los criterios de aceptació
 - **Nota (T13):** se resolvió sin endpoint nuevo, fase `CORRECCION` ni `APLICAR_CORRECCION`: `correccion` en `POST /mensaje` y texto en `RESULTADOS` con los agentes como secundarios (D124–D128). Una corrección de tres dimensiones cuesta 4 `swipl`; se reduce en T14.
 
 ### T14 — Rendimiento
+**APLAZADO sin fecha (D129).**
 - **Depende de:** T13 · **Rev:** completa · **Modelo:** Opus
 - **Entregables:** un solo `swipl` por turno; paralelismo donde el grafo lo permita (agentes secundarios y RESULTADOS); p50 y p95 en `off` y `live` con `medir_latencia.py` y `evaluar_perfiles.py`.
 - **Aceptación:** ≤ 1 `swipl` por turno (test); resultados idénticos antes y después; p95 en `live` por debajo de 15,1 s con el mismo método; tests de concurrencia verdes.
 - **Riesgos:** reductores con ramas paralelas; la cola del p95 la marca el plazo de Gemini.
 
-### T15 — Catálogo UNS
-- **Depende de:** T14 · **Rev:** completa + humana · **Modelo:** Opus (uno propone y otro valida en un chat aparte, D104)
-- **Entregables:** todas las carreras de la UNS con fuentes oficiales (PDF, cita de página, comprobación automática de URL); posible revisión de áreas y habilidades en CONTRATO; fichas, `catalogo.pl`, `atomos.py`, frases, perfiles y dorados regenerados; incluye la deuda de fuentes de T01.
-- **Aceptación:** cada afirmación con fuente y página; `test_atomos` verde; perfiles con el ranking esperado; el usuario confirma las fuentes.
-- **Riesgos:** es el ticket más largo; cambia la discriminación y el coste de Prolog (volver a medir T14).
+### T15 — Catálogo UNS: fuentes y fichas
+- **Depende de:** T13 · **Rev:** completa · **Modelo:** Opus (uno propone, otro valida en un chat aparte y otro revisa; D130)
+- **Entregables:** `scripts/verificar_fuentes.py` (descarga a `fuentes_pdf/`, URL con PDF y sha256, cada cita de 5 a 25 palabras en su página del archivo PDF, `--generar-fichas`); `docs/catalogo/evidencias_uns.json` (lista oficial, fuentes, carreras y excluidas; D134); `docs/catalogo/fichas_uns.md` generado; `backend/tests/test_evidencias.py`; `pypdf` solo de desarrollo; sin cambiar el comportamiento de la aplicación (la integración es T15b). Incluye la deuda de fuentes de T01.
+- **Aceptación:** A1 cada programa de la lista oficial está en «carreras» o en «excluidas» con motivo, y la lista tiene su fuente citada; A2 cada carrera con 2–3 áreas que suman 1.0, 3 habilidades, átomos válidos e id único sin colisión (test); A3 cada área, habilidad, meta, ruta y movilidad con al menos una evidencia con fuente, página y cita (test); A4 `verificar_fuentes.py` termina con código 0 y lista las evidencias visuales; A5 `fichas_uns.md` se genera desde el JSON y un test detecta si difieren; A6 el validador (segundo Opus) emite VALIDADO; A7 el diff no toca `prolog/`, `backend/app/` ni `frontend/`, y pytest, ruff, npm test y CI en verde sin red en los tests nuevos; A8 locks coherentes y ningún PDF en git; A9 documentos al día.
+- **Riesgos:** currículos 2026 escaneados (revisión visual); cuota (lotes de 3 carreras con commit local, D131).
+
+### T15b — Catálogo UNS: integración
+- **Depende de:** T15 · **Rev:** completa · **Modelo:** Opus
+- **Entregables:** `catalogo.pl`, `atomos.py`, `fichas.md`, perfiles Prolog y de conversación, fixtures, `ALIAS_CARRERAS` y listas de la guardia desde `evidencias_uns.json`; bienvenida sin lista de carreras; lista plegable en la barra; resumen con 5 carreras y «Ver las demás»; aviso cuando la formación elegida no la cubre ninguna carrera; consultas guardadas antiguas sin romperse; medición de latencia en `off` antes y después. Frases y dorados solo si algún test lo exige. Administración y Diseño gráfico salen salvo que figuren en la oferta oficial (D132).
+- **Aceptación:** `test_atomos` verde; perfiles con el ranking esperado; flujo completo en `off` y `mock`; prueba con una persona.
+- **Riesgos:** cambia la discriminación y el coste de Prolog; perfiles parecidos y empates (D133).
 
 ### T16 — Búsqueda web para el contexto
+**APLAZADO sin fecha (D129).**
 - **Depende de:** T15 · **Rev:** completa · **Modelo:** Opus
 - **Entregables:** búsqueda web solo para el contexto (metas, formación, movilidad), con hechos marcados «no verificado», fuente y fecha; nunca en el núcleo vocacional; apagada por defecto; funciona sin red.
 - **Aceptación:** consultas construidas solo con átomos (test); sin red o sin clave el flujo sigue igual; ranking idéntico con y sin búsqueda; el frontend distingue lo verificado de lo que no.
 - **Riesgos:** privacidad, coste y términos del proveedor (verificarlos); aislamiento del núcleo («Prolog decide»).
 
 ### T17 — Docker y navegadores
-- **Depende de:** T16 · **Rev:** ligera · **Modelo:** Sonnet
+- **Depende de:** T15b · **Rev:** ligera · **Modelo:** Sonnet
 - **Entregables:** `Dockerfile` con SWI-Prolog anclado (D17), que usa el lockfile; prueba en Firefox; README actualizado.
 - **Aceptación:** `docker run` arranca y completa el flujo en `off`; el criterio «Reproducible» queda completo; Firefox sin errores de consola.
 - **Riesgos:** versión de SWI-Prolog en la imagen; Docker Desktop en Windows.

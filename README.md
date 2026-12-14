@@ -118,6 +118,18 @@ Si cambia la forma de las respuestas de la API, `pytest` falla en `test_fixtures
 .\.venv\Scripts\python.exe scripts\generar_fixtures_frontend.py
 ```
 
+### Fuentes del catálogo UNS (T15)
+
+`docs/catalogo/evidencias_uns.json` guarda, para cada carrera de la UNS, la fuente oficial (PDF de uns.edu.pe), la página del archivo PDF y una cita literal de cada afirmación. `scripts/verificar_fuentes.py` lo comprueba (necesita red y `pypdf`, que va en `requirements-dev.lock.txt`):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\verificar_fuentes.py                  # descarga los PDF a fuentes_pdf\ y verifica URL, sha256 y citas
+.\.venv\Scripts\python.exe scripts\verificar_fuentes.py --sin-descarga    # usa los PDF ya descargados
+.\.venv\Scripts\python.exe scripts\verificar_fuentes.py --generar-fichas  # regenera docs\catalogo\fichas_uns.md desde el JSON
+```
+
+Termina con código 0 si todo cuadra y lista las evidencias «visuales» (currículos escaneados, a revisar a ojo con `--imagen ID --paginas N`). `fuentes_pdf\` está ignorada por git: los PDF no se suben. Si una descarga falla tras reintentar, el script escribe `fuentes_pdf\pendientes.html` con el enlace de cada PDF y el nombre con el que guardarlo; no escribe fuera de `fuentes_pdf\` (salvo `--generar-fichas`). Las opciones con ID (`--descargar`, `--buscar`, `--extraer`, `--imagen`) solo aceptan ids de `fuentes` del JSON. Si cambias el JSON, regenera las fichas; si no, `pytest` falla en `test_evidencias.py`. La CI no ejecuta este script (necesita red): córrelo a mano antes de T15b y cuando cambie el JSON; si el portal de la UNS retira o cambia un PDF, fallará sin que cambie el repo.
+
 ### Dependencias y lockfiles
 
 `requirements.txt` (ejecución) y `requirements-dev.txt` (tests y CI) son la entrada: solo dependencias directas, con `==`. Lo que se instala sale de los locks, con todas las versiones exactas y sus hashes: `requirements.lock.txt` (arranque) y `requirements-dev.lock.txt` (CI). Sirven para Windows, Linux y macOS y para Python 3.11 o posterior.
@@ -180,9 +192,8 @@ Mediciones y lista completa en [docs/EVALUACION.md](docs/EVALUACION.md).
 
 Hoja de ruta completa en [docs/PLAN.md](docs/PLAN.md) (sección «Hoja de ruta v1.1+»).
 
-- **T14:** rendimiento.
-- **T15:** catálogo completo de carreras de la UNS.
-- **T16:** búsqueda web solo para el contexto, con los hechos marcados «no verificado» y nunca en el núcleo vocacional.
+- **T15b:** integración del catálogo UNS (19 carreras con fuentes verificadas en T15) en Prolog, átomos, fichas, perfiles y la interfaz.
+- **T14 (rendimiento) y T16 (búsqueda web solo para el contexto):** aplazados sin fecha (D129).
 - **T17:** Docker y más navegadores.
 
 ## Más documentación

@@ -177,6 +177,28 @@ Comentario libre: La persona pudo cambiar los datos y obtener un resultado coher
 
 **Resultado:** realizada el 2026-12-13 en Edge con `GEMINI_MODE=off`; 5 de 5 criterios en «sí». Registrado por el usuario.
 
+## Verificación de fuentes del catálogo UNS · T15 (2026-12-13)
+
+**Método.** Lista oficial: cuadro de vacantes de Admisión 2027 (fases I y II), aprobado por la Resolución N.º 476-2026-CU-R-UNS: 19 programas con vacantes propias, los mismos que en los cuadros 2025-I y 2026. La cita es del texto de la resolución (p. 1); el cuadro está escaneado (p. 2). Fuente de cada carrera: el currículo más reciente publicado en el portal de transparencia de la UNS (resoluciones del Consejo Universitario). Cada afirmación (área, habilidad, meta, ruta, movilidad) lleva una cita literal de 5 a 25 palabras y la página del archivo PDF. `python scripts/verificar_fuentes.py` descarga los 18 PDF, comprueba que cada URL responde con un PDF y su sha256, busca cada cita de modo `texto` en su página (normalizando espacios, mayúsculas, tildes y guiones), comprueba que cada cita tiene de 5 a 25 palabras y que la página de cada cita `visual` no tiene texto extraíble. Los currículos aprobados en 2026 están escaneados: sus citas son de modo `visual`, leídas en la imagen de la página (OCR de Windows solo para localizar páginas, nunca como evidencia), y las valida un segundo Opus en un chat aparte (D130). La ruta `universitaria` y la movilidad `peru` de los currículos escaneados se citan del texto de la resolución que los aprueba, que sí es verificable.
+
+**Resultados reales** (`verificar_fuentes.py`, código 0):
+
+| Medida | Valor |
+|---|---|
+| Programas en la lista oficial | 19 |
+| Carreras con ficha | 19 |
+| Excluidas | 0 |
+| Fuentes (PDF) | 18: la resolución del cuadro de vacantes 2027 y 4 currículos de 2018 con texto; 13 currículos de 2026 escaneados, con su resolución en texto |
+| Citas verificadas automáticamente | 90 |
+| Citas visuales (revisión a ojo) | 106 |
+| Evidencias inferidas de nombres de curso | 9 (8 de área y 1 de habilidad: especialidades de Secundaria 2018 y matemática de Ingeniería en Energía) |
+| Validación (segundo Opus, D130), ronda 1 | 101 citas visuales revisadas a ojo, ninguna falsa; 3 hallazgos importantes y 7 menores: corregidos, salvo V5 y V8, parciales |
+| Validación, ronda 2 (base `2d9cd1c`) | **VALIDADO**: 0 bloqueantes, 0 importantes; 5 menores residuales (R1–R5 del validador), anotados como deuda |
+| V5 (movilidad), parcial | Civil, Medicina e Inglés-Francés citan el perfil de egreso; las otras 16 carreras apoyan `peru` solo en el membrete o la portada |
+| V8 (citas de malla), parcial | La cita de `ciencias_naturales` de Secundaria Matemática empieza por «ALGEBRA II» y la de `matematica` de Energía incluye «QUIMICA GENERAL»: mezclan disciplinas |
+
+**Limitaciones.** Los átomos no cambian (D133): derecho, historia, filosofía y docencia no tienen área propia y se aproximan con `comunicacion` y `gestion`; ninguna carrera queda con perfil idéntico a otra, pero Educación Primaria, Filosofía-Psicología y Derecho comparten habilidades y solo difieren en los pesos (Derecho añade `emprender`), igual que Lengua-Literatura e Inglés-Francés (posibles empates en T15b). Las especialidades de Secundaria 2018 comparten el perfil de egreso y se distinguen solo por la malla. Las citas visuales no las comprueba el script.
+
 ## Discusión
 
 - El ranking no falló en ningún perfil (6/6 en `off` y `live`), aun con datos de extracción perdidos. Con 6 perfiles hechos para separar carreras, esto muestra que el flujo funciona, no que la recomendación sea correcta para estudiantes reales.
@@ -194,7 +216,7 @@ Comentario libre: La persona pudo cambiar los datos y obtener un resultado coher
 - El filtro contra instrucciones es un patrón (etiquetas, «sistema:», «system:»): una orden escrita sin esa forma puede pasar. El contexto no cambia el puntaje y el efecto queda en la sesión de quien escribe.
 - **Sin confirmar con el docente:** las 3 preguntas de `docs/PLAN.md` (agentes dirigidos por LLM, patrón multiagente, Gemini con datos de estudiantes reales) y D02 (arquitectura multiagente con supervisor sin LLM).
 - En `live`, los turnos lentos tardan hasta el plazo de 15 s.
-- Un turno que registra en varias dimensiones lanza un `swipl` por agente (p50 177 ms cada uno); una corrección de las tres dimensiones son 4 `swipl` (3 de cobertura + 1 de evaluación), hasta T14.
+- Un turno que registra en varias dimensiones lanza un `swipl` por agente (p50 177 ms cada uno); una corrección de las tres dimensiones son 4 `swipl` (3 de cobertura + 1 de evaluación); reducirlo era T14, aplazado sin fecha (D129).
 - Sin navegador real en CI: jsdom no maqueta; la comprobación visual (CSS, desplazamiento, móvil) es manual hasta T17 (D121).
 - El mínimo de Python vive en `verificar_entorno.py`, `arrancar.ps1` y `arrancar.sh`, no en `settings.py`: se comprueba antes de poder importarlo.
 - Tras los resultados (T13, D125) un texto se registra solo con marcador explícito en intereses y habilidades («ya no me gusta el arte» sí; una habilidad sin nivel no), las metas por texto solo se añaden y formación y movilidad no se pueden borrar; para el resto está «Cambiar mis datos». El texto libre en CONTEXTO y un interés sin marcador dicho en otra fase siguen sin registrarse (D79, D126).

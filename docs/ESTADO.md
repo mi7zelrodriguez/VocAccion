@@ -2,7 +2,7 @@
 
 **Fuente de verdad del estado.** Vive en el repo y se actualiza **siempre, antes del commit** de cada ticket. Tras el push se copia a mano al Proyecto de Claude, reemplazando la copia anterior. Regla completa en `FLUJO.md`, sección 4.
 
-**Última sincronización:** T13 CERRADO · 2026-12-13
+**Última sincronización:** T15 CERRADO · 2026-12-14
 
 **Estados:** `PENDIENTE` · `EN CURSO` · `EN REVISIÓN` · `CAMBIOS` · `CERRADO`
 
@@ -23,12 +23,18 @@
 | T11 | Correcciones v1.1 | CERRADO | completa | 2 + extra |
 | T12 | Red de pruebas: lockfile y tests de `app.js` | CERRADO | ligera | 1 |
 | T13 | Corrección puntual de datos | CERRADO | completa | 2 |
+| T15 | Catálogo UNS: fuentes y fichas | CERRADO | completa | 2 |
+| T15b | Catálogo UNS: integración | PENDIENTE | completa | — |
 
 ## Ticket actual
-Ninguno. Siguiente: T14 — Rendimiento.
+T15 — Catálogo UNS: fuentes y fichas, CERRADO (ronda 2). Siguiente: T15b. T14 y T16 aplazados sin fecha (D129).
 
 ## Deuda técnica abierta
-- MENOR · T01 · Fuentes más sólidas para Enfermería (solo plan de estudios), Comunicación (UNICA, Ica) y Diseño (UTP, Lima, sin fecha visible); tras T02, si sobra tiempo.
+- MENOR · T01 · Fuentes más sólidas para Enfermería (solo plan de estudios), Comunicación (UNICA, Ica) y Diseño (UTP, Lima, sin fecha visible). T15 deja las fuentes UNS en `evidencias_uns.json`; se cierra al integrarlas en T15b.
+- MENOR · T15 · Residual R1 del validador (V8 parcial): citas inferidas que mezclan disciplinas: `ciencias_naturales` de `edu_sec_matematica_fisica` empieza por «ALGEBRA II» y `matematica` de `ing_energia` (p. 84) incluye «QUIMICA GENERAL». Recortarlas al reabrir el JSON (exige revalidar).
+- MENOR · T15 · Residual R2 del validador: las citas visuales de `derecho_ciencias_politicas` en la p. 45 omiten las letras de la lista («b.», «e.», «f.»); no son estrictamente literales.
+- MENOR · T15 · Residual R3 del validador (V5 parcial): 16 carreras apoyan `movilidad: peru` solo en el membrete o la portada (regla 6, respaldo débil); solo Civil, Medicina e Inglés-Francés citan el perfil de egreso.
+- MENOR · T15b · Residual R4 del validador: Educación Primaria ≈ Filosofía-Psicología ≈ Derecho y Ciencias Políticas (mismas habilidades; áreas 0.6/0.4, 0.7/0.3 y 0.5/0.5; Derecho añade la meta `emprender`) y Lengua-Literatura ≈ Inglés-Francés (solo difieren en los pesos): átomos sin humanidades ni docencia (D133); medir empates al integrar.
 - MENOR · T17 · `arrancar.ps1 -SoloComprobar` probado solo en PowerShell 5.1; falta PowerShell 7 (D105).
 - MENOR · T17 · Comprobación visual en navegador real de la caja y el formulario de corrección (D121); la prueba con una persona en Edge no la sustituye.
 - MENOR · T14 · Calidad del extractor live en RESULTADOS sin medir.
@@ -36,12 +42,13 @@ Ninguno. Siguiente: T14 — Rendimiento.
 ### Limitaciones aceptadas (sin trabajo previsto; detalle en `docs/EVALUACION.md`)
 - Respaldo léxico (T04 R9 y R11): dudas, matices, sinónimos y negación en contexto; 11/20 en las frases.
 - Latencia en live: p95 15.1 s (plazo de IA del turno).
-- Un `swipl` por agente cuando un turno registra en varias dimensiones: 4 `swipl` por corrección de las tres dimensiones (3 de cobertura + 1 de evaluación), hasta T14.
+- Un `swipl` por agente cuando un turno registra en varias dimensiones: 4 `swipl` por corrección de las tres dimensiones (3 de cobertura + 1 de evaluación); reducirlo era T14, aplazado sin fecha (D129).
 - Regla de marcador explícito de los secundarios (D79, D126): el texto libre en CONTEXTO pasa a resultados en el mismo turno (regla e) y un interés sin marcador dicho en otra fase no se registra; el remedio es la corrección tras los resultados.
 - Tras los resultados, las metas por texto solo se añaden (quitar una se hace con «Cambiar mis datos»); formación y movilidad no se pueden borrar, solo cambiar a otro valor (D124).
 - Sin navegador real en CI: jsdom no maqueta; la comprobación visual (CSS, desplazamiento, móvil) es manual hasta T17 (D121).
 - `PYTHON_MINIMO` en `verificar_entorno.py`, `arrancar.ps1` y `arrancar.sh`: justificado, se comprueba antes de importar settings.
 - Guardia del redactor: carrera en minúsculas fuera de las listas de settings, URL deletreada («punto info») y romanos que son palabras del español («vi», «x») pueden pasar (riesgo residual, ARQUITECTURA).
+- Evidencias «visuales» del catálogo UNS (106 citas de currículos escaneados): se aceptan con la revisión página a página del validador; el script no comprueba su texto y no hay lista de revisión por evidencia (D135).
 - Causa del fallo de la prueba humana: probable (C1 + C2 + diseño de CONTEXTO/RESULTADOS); no se anotó el momento del fallo.
 
 Resuelto en T10: log de la guardia, R12, timeout del test de cancelación (T07 R7) y caja desplazada (T05b; no se reprodujo en la prueba humana).
@@ -52,7 +59,7 @@ Resuelto en T11: datos añadidos que no se tenían en cuenta (registro secundari
 Ninguno bloquea el desarrollo. Pendiente humano: preguntas 1–3 al docente (`PLAN.md`), confirmar D02 y consultar la Ley 29733.
 
 ## Última sesión
-2026-12-13 · T13 · CERRADO, ronda 2. pytest 1068, Vitest 46, ruff limpio; CI verde en la rama; prueba con una persona 5/5 en off. Siguiente: T14.
+2026-12-14 · T15 · CERRADO, ronda 2. 19 carreras UNS y 0 excluidas en `evidencias_uns.json` (90 citas automáticas, 106 visuales); validador VALIDADO (ronda 2), revisor APROBADO (ronda 2); pytest 1139, Vitest 46, ruff limpio. Siguiente: T15b.
 
 ## Mapa del código
 
@@ -63,8 +70,8 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `scripts/verificar_entorno.py` | Comprueba Python, swipl, git, clave y modelo; T07: aviso de trazado externo (lee `settings.trazado_externo`) | T00, T07 | ESTABLE |
 | `.github/workflows/ci.yml` | Corre `ruff`, `pytest`, `verificar_entorno.py --sin-red` y `arrancar.sh --solo-comprobar` (Python 3.13, SWI-Prolog por PPA); T09: paso de arranque; T12: instala solo `requirements-dev.lock.txt` con `--require-hashes` y job `frontend` (Node de `.nvmrc`, `npm ci`, `npm test`) | T00, T09, T12 | ESTABLE |
 | `requirements.txt`, `.env.example` | Dependencias directas ancladas (T03: `langgraph-checkpoint`, `aiosqlite`; T12: solo entrada de los locks) y variables de entorno (T03: `RUTA_SESIONES`, `RECURSION_LIMIT`) | T00, T03, T12 | ESTABLE |
-| `requirements-dev.txt` | Dependencias de desarrollo y CI ancladas (`pytest`, `pytest-asyncio`, `ruff`; T12: `uv` solo para regenerar los locks) | T00, T12 | ESTABLE |
-| `requirements.lock.txt`, `requirements-dev.lock.txt` | Locks universales con hashes (`uv pip compile --universal --generate-hashes --python-version 3.11`, comando en la cabecera); el primero lo instala el arranque, el segundo la CI (D119) | T12 | CREADO |
+| `requirements-dev.txt` | Dependencias de desarrollo y CI ancladas (`pytest`, `pytest-asyncio`, `ruff`; T12: `uv` solo para regenerar los locks; T15: `pypdf` para `verificar_fuentes.py`) | T00, T12, T15 | ESTABLE |
+| `requirements.lock.txt`, `requirements-dev.lock.txt` | Locks universales con hashes (`uv pip compile --universal --generate-hashes --python-version 3.11`, comando en la cabecera); el primero lo instala el arranque, el segundo la CI (D119); T15: `pypdf` en el lock de desarrollo | T12, T15 | CREADO |
 | `package.json`, `package-lock.json`, `.nvmrc`, `vitest.config.js` | Tests del frontend: Vitest 5.1.2, Vite 8.4.2 y jsdom 31.3.0 exactos, `npm test` = `vitest run`, Node 26 en CI y `engines` según jsdom (D120, D123) | T12 | CREADO |
 | `tests/frontend/` | Vitest + jsdom sobre el body real de `index.html`: `ayudas.js` (fetch simulado que falla ante una URL no prevista, espera sin mover relojes), `api.test.js`, `dom.test.js`, `app.test.js` (404, 429, red, 500, reinicio, resultados; T13: R1, D127, «Cambiar mis datos», caja en RESULTADOS, «Mis consultas» sin duplicado y 429 en la corrección) y `fixtures/*.json` generadas desde el backend (D122; T13: `mensaje_correccion.json`) | T12, T13 | CREADO |
 | `tests/frontend/correccion.test.js` | Formulario «Cambiar mis datos»: marcado con las creencias, envía solo lo cambiado, sin cambios no envía, `sin_experiencia`, bloqueo y seguridad DOM | T13 | CREADO |
@@ -72,11 +79,15 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `backend/tests/test_lockfile.py` | Pines directos idénticos en los locks, `==` y hash en todo paquete, pines comunes iguales y cabecera de regeneración | T12 | CREADO |
 | `backend/tests/test_fixtures_frontend.py` | Compara la forma (claves y tipos) de cada fixture del frontend con la respuesta real de la API | T12 | CREADO |
 | `pyproject.toml` | Configuración de `ruff` y `pytest` (imports `backend.app.*` desde la raíz; `testpaths` incluye `prolog/tests`) | T00, T02 | ESTABLE |
-| `.gitignore`, `.gitattributes` | Archivos ignorados (secretos, SQLite, temporales, `traspasos/`) y finales de línea LF (T05: `*.woff2 binary`; `*.sqlite-wal` y `*.sqlite-shm` ignorados; T09: `*.sh` LF; T12: `node_modules/`, `coverage/` y `.vitest/` ignorados; `package-lock.json`, `*.lock.txt` y `.nvmrc` en LF) | T00, T05, T09, T12 | ESTABLE |
+| `.gitignore`, `.gitattributes` | Archivos ignorados (secretos, SQLite, temporales, `traspasos/`) y finales de línea LF (T05: `*.woff2 binary`; `*.sqlite-wal` y `*.sqlite-shm` ignorados; T09: `*.sh` LF; T12: `node_modules/`, `coverage/` y `.vitest/` ignorados; `package-lock.json`, `*.lock.txt` y `.nvmrc` en LF; T15: `fuentes_pdf/` ignorada) | T00, T05, T09, T12, T15 | ESTABLE |
 | `backend/tests/test_humo.py` | Humo: imports, estructura de carpetas, `.env.example`, versiones exactas | T00 | ESTABLE |
 | `scripts/evaluar_frases.py` | Mide el extractor con las 20 frases (`--modo live\|mock\|off`, N/20) y, con `--guardar-dorados`, escribe en `mock_gemini.json` solo las respuestas correctas de `live` (D84) | T06 | ESTABLE |
 | `scripts/exportar_grafo.py` | Regenera `docs/grafo.md` desde el grafo compilado (`get_graph(xray=True)`) | T03 | ESTABLE |
-| `docs/catalogo/fichas.md` | Fichas de las 5 carreras con fuentes (pesos de `ing_sistemas` ajustados en T02, D35) | T01, T02 | ESTABLE |
+| `docs/catalogo/fichas.md` | Fichas de las 5 carreras con fuentes (pesos de `ing_sistemas` ajustados en T02, D35); vigente hasta T15b | T01, T02 | ESTABLE |
+| `docs/catalogo/evidencias_uns.json` | Catálogo UNS (D134): lista oficial (cuadro de vacantes de Admisión 2027, Res. 476-2026), 18 fuentes con sha256, 19 carreras con áreas, habilidades, metas, rutas, movilidad y evidencias (fuente, página del PDF, cita, modo texto/visual), excluidas | T15 | CREADO |
+| `docs/catalogo/fichas_uns.md` | Fichas UNS generadas desde el JSON (`verificar_fuentes.py --generar-fichas`); no se edita a mano | T15 | CREADO |
+| `scripts/verificar_fuentes.py` | Descarga los PDF a `fuentes_pdf/` (ignorada), comprueba URL con PDF, sha256, citas de 5 a 25 palabras y cada cita de texto en su página normalizada; lista las visuales y falla si su página tiene texto; si una descarga falla escribe `fuentes_pdf/pendientes.html` (nada fuera de `fuentes_pdf/` salvo las fichas); las opciones con ID solo aceptan ids de `fuentes` del JSON; `--sin-descarga`, `--descargar`, `--buscar`, `--extraer`, `--imagen`, `--citas`, `--generar-fichas`; código ≠ 0 si falla | T15 | CREADO |
+| `backend/tests/test_evidencias.py` | Sin red: lista oficial completa (A1), forma y átomos de cada carrera (A2), evidencia por afirmación (A3), fichas generadas iguales (A5), normalización de citas, detección de páginas escaneadas, descargas pendientes solo en `fuentes_pdf/` e ids rechazados | T15 | CREADO |
 | `prolog/catalogo.pl` | Datos: carreras, perfiles, metas, rutas, movilidad, fuentes, `cobertura_minima/1`, `nivel_maximo/1` | T02 | ESTABLE |
 | `prolog/intereses.pl` | `evidencia_interes/5`, `puntaje_interes/4` | T02 | ESTABLE |
 | `prolog/habilidades.pl` | `evidencia_habilidad/4`, `puntaje_habilidad/4` | T02 | ESTABLE |
@@ -125,11 +136,11 @@ Una fila por archivo o carpeta. El implementador actualiza las filas que toca en
 | `backend/app/fases.py` | `Fase`, `Accion` y `ORDEN_FASES`, módulo neutral para grafo y servicios | T07 | CREADO |
 | `backend/app/sesiones.py` | `Sesiones` (candados, turno, TTL), `CheckpointerPrivado` y `limpiar_estado` (sin texto en disco), `Limitador` | T07 | CREADO |
 | `scripts/medir_latencia.py` | p50 y p95 por turno y por nodo con N flujos en proceso | T07 | CREADO |
-| `scripts/arrancar.ps1`, `scripts/arrancar.sh`, `README.md` | Arranque en un paso (comprueba swipl y Python, `.venv`, `.env`, `verificar_entorno`, uvicorn en el puerto de CORS; `-SoloComprobar` / `--solo-comprobar`) y guía de instalación; T12: instala `requirements.lock.txt` con `--require-hashes` (error claro si falta) y README con sección «Desarrollo»; T13: README con «Cambiar mis datos» y limitaciones nuevas (los scripts no cambian) | T09, T12, T13 | ESTABLE |
+| `scripts/arrancar.ps1`, `scripts/arrancar.sh`, `README.md` | Arranque en un paso (comprueba swipl y Python, `.venv`, `.env`, `verificar_entorno`, uvicorn en el puerto de CORS; `-SoloComprobar` / `--solo-comprobar`) y guía de instalación; T12: instala `requirements.lock.txt` con `--require-hashes` (error claro si falta) y README con sección «Desarrollo»; T13: README con «Cambiar mis datos» y limitaciones nuevas (los scripts no cambian); T15: «Fuentes del catálogo UNS» en Desarrollo y «Trabajo futuro» con T15b, T17 y T14/T16 aplazados | T09, T12, T13, T15 | ESTABLE |
 | `scripts/evaluar_perfiles.py` | Recorre los 6 perfiles (`--modo off\|live`, `--json`, `--pausa`): precisión, top 1 contra Prolog, respaldo por componente y latencias | T10 | CREADO |
 | `backend/tests/perfiles_conversacion.json` | 6 perfiles ficticios: mensajes por fase y creencias esperadas (la carrera la calcula Prolog) | T10 | CREADO |
 | `backend/tests/test_perfiles_conversacion.py` | En `off`, los 6 perfiles completan el flujo; Prolog da la carrera para la que se diseñó cada uno; live sin clave sale con mensaje | T10 | CREADO |
-| `docs/EVALUACION.md` | Método, mediciones, prueba n=1, limitaciones y checklist de producción local; T11: diagnóstico de la prueba humana y remedición live de la guardia; T13: prueba con una persona de la corrección y limitaciones nuevas | T10, T11, T13 | CREADO |
+| `docs/EVALUACION.md` | Método, mediciones, prueba n=1, limitaciones y checklist de producción local; T11: diagnóstico de la prueba humana y remedición live de la guardia; T13: prueba con una persona de la corrección y limitaciones nuevas; T15: verificación de fuentes del catálogo UNS | T10, T11, T13, T15 | CREADO |
 | `docs/DECISIONES.md` | Una página con las decisiones de arquitectura clave; la lista completa sigue en `ESTADO.md`; T13: D124–D125 | T09, T13 | ESTABLE |
 
 ## Decisiones
@@ -264,3 +275,10 @@ Una línea por decisión: `ID · fecha · ticket · decisión — motivo`.
 - D126 · 2026-12-13 · T13 · La regla de marcador explícito de los secundarios (D79) se mantiene también para el texto libre en CONTEXTO y en otras fases; el remedio es la corrección tras los resultados — quitarla registraría falsos positivos. Pasa a limitaciones aceptadas.
 - D127 · 2026-12-13 · T13 · D99 se precisa: «Nueva consulta» se apaga solo si el 429 viene de POST /sesion (límite por IP); tras un 429 en /mensaje sigue activa, porque la sesión nueva no comparte el límite de la anterior; test añadido. R1 de T12 cubierto por test (Enter durante la espera no envía).
 - D128 · 2026-12-13 · T13 · «Mis consultas» reemplaza la consulta de la misma sesión tras una corrección, sin duplicarla.
+- D129 · 2026-12-13 · T15 · T14 y T16 se aplazan sin fecha: en off la latencia ya es baja, la cola en live la marca Gemini y la búsqueda web es la de más riesgo; orden nuevo T15 → T17.
+- D130 · 2026-12-13 · T15 · En T15 no hay confirmación humana de fuentes: un Opus propone y otro Opus, en un chat aparte, valida y verifica cada afirmación (URL comprobada y cita de página); sustituye la tarea humana de PLAN.
+- D131 · 2026-12-13 · T15 · T15 se parte en T15 (fuentes y fichas) y T15b (integración) para no agotar la cuota a mitad; orden T15 → T15b → T17. Precisa D129.
+- D132 · 2026-12-13 · T15 · El catálogo es solo UNS (D104). Administración y Diseño gráfico salen en T15b salvo que figuren en la oferta oficial; v1.0-final los conserva.
+- D133 · 2026-12-13 · T15 · T15 y T15b no cambian átomos (CONTRATO §1). Los perfiles parecidos y los empates se documentan como limitación; no se deforman pesos para separarlos.
+- D134 · 2026-12-13 · T15 · La evidencia vive en `docs/catalogo/evidencias_uns.json` (fuente, página del archivo PDF y cita literal); `catalogo.pl` y el formato D33 no cambian. Los PDF no se suben a git.
+- D135 · 2026-12-14 · T15 · Las evidencias «visuales» se aceptan con la revisión página a página del validador; el script solo comprueba su URL y sha256, no el texto, y no hay lista de revisión por evidencia. Se documenta como limitación.

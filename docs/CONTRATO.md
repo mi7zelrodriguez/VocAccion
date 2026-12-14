@@ -391,14 +391,22 @@ El catálogo es el mayor riesgo del proyecto: es **investigación**, no código.
 
 ### Reglas de contenido
 
-1. **5 carreras** (si el tiempo aprieta, 3 completas el día 1 y 2 más el día 3).
+1. **Todas las carreras de pregrado de la UNS (T15).** La lista sale del documento oficial más reciente (cuadro de vacantes de admisión); una entrada por programa con vacantes propias. Hasta T15b la aplicación sigue con las 5 carreras de `docs/catalogo/fichas.md`.
 2. Cada carrera lleva **al menos una fuente documentada con fecha de consulta**: página oficial de la universidad o institución, o fuente oficial (por ejemplo, ministerio o entidad reguladora). Nada de blogs como única fuente.
 3. **Prohibido** incluir salarios, tasas de empleo o cifras que no estén en una fuente citada.
 4. Los **pesos de interés** (suman 1.0) y las **3 habilidades** de cada carrera se justifican en una línea, basada en el perfil de ingreso, el plan de estudios o el perfil del egresado publicado.
 5. Todo átomo usado debe existir en la lista de átomos de la sección 1.
 6. Rutas formativas (`universitaria`, `tecnica`) y movilidad (`peru`, `extranjero`) solo si la fuente respalda.
 
-### Carreras candidatas (CONFIRMAR con el equipo y el docente)
+### Evidencias del catálogo UNS (T15, D134)
+
+- **Archivo:** `docs/catalogo/evidencias_uns.json`, fuente de verdad del catálogo UNS. Claves: `lista_oficial` (programas y su evidencia), `fuentes` (`titulo`, `url` de uns.edu.pe, `sha256`, `tipo` `texto` o `visual`, `documento`), `carreras` (`id`, `nombre`, `programa`, `facultad`, `areas` átomo→peso, `habilidades`, `metas`, `rutas`, `movilidad`, `evidencias`, `limitaciones`) y `excluidas` (`programa`, `motivo`).
+- **Evidencia:** `campo` (`area`, `habilidad`, `meta`, `ruta`, `movilidad`), `atomo`, `fuente`, `pagina`, `cita` literal de 5 a 25 palabras, `modo` (`texto` o `visual`), `inferida` (nombres de curso) y `nota`. Cada afirmación de la carrera tiene al menos una.
+- **Página:** la del **archivo PDF**, contada desde 1 (no la impresa en el pie).
+- **Verificación:** `scripts/verificar_fuentes.py` descarga los PDF a `fuentes_pdf/` (ignorada por git; si una descarga falla, deja allí `pendientes.html` con los enlaces), comprueba que cada URL responde con un PDF, su sha256 y que cada cita de modo `texto` está en su página (normaliza espacios, mayúsculas, tildes y guiones); que cada cita tiene de 5 a 25 palabras; las de modo `visual` (PDF escaneado) se listan para revisión a ojo y fallan si su página tiene texto extraíble. Código distinto de 0 si algo falla. `--generar-fichas` escribe `docs/catalogo/fichas_uns.md`; un test falla si difiere del JSON.
+- **Sin cambios:** átomos (§1), `catalogo.pl` y el formato D33. `fichas.md` sigue vigente hasta T15b.
+
+### Carreras candidatas (CONFIRMAR con el equipo y el docente) — histórico de T01
 
 Elegir 5 que cubran distintas áreas, para que el ranking varíe según el perfil. Una combinación posible:
 
