@@ -2,6 +2,26 @@
 
 Orientación vocacional preuniversitaria con un sistema multiagente (curso Agentes Inteligentes, UNS). Prolog decide puntajes, orden de carreras y explicaciones; Gemini, si se activa, solo interpreta y redacta. Es una herramienta exploratoria que corre en tu máquina.
 
+## Capturas
+
+Consulta de ejemplo en modo `off`, sin Gemini.
+
+**Conversación.** El sistema anota los intereses mientras escribes y los muestra en «Tu perfil».
+
+![Conversación con los intereses detectados y el panel Tu perfil](docs/capturas/conversacion.png)
+
+**Habilidades.** «Nunca lo probé» no cuenta como cero.
+
+<img src="docs/capturas/habilidades.png" alt="Pantalla para marcar el nivel de las seis habilidades" width="600">
+
+**Resultados.** Las carreras más afines, con su puntaje y los empates señalados.
+
+<img src="docs/capturas/resultados.png" alt="Resumen de resultados con Ingeniería de Sistemas e Informática en primer lugar" width="600">
+
+**Detalle.** Qué datos y pesos produjeron cada puntaje, y las fuentes consultadas.
+
+<img src="docs/capturas/detalle.png" alt="Detalle del puntaje de dos carreras, con sus motivos y fuentes" width="600">
+
 ## Requisitos
 
 - Python 3.13 recomendado (es el de la CI); mínimo 3.11 ([python.org](https://www.python.org/downloads/))
